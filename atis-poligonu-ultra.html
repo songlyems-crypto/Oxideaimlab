@@ -388,6 +388,34 @@ if(activeBiome==='snow'){
 }
 // Anıtların çevresine konteyner ve servis yapıları
 for(let i=0;i<8;i++){const x=-62+i*17,z=56+(i%2)*5;monumentBlock(x,z,7,2.5,3,activeBiome==='desert'?0x987044:0x65736e)}
+// Ada genelindeki keşif anıtları: özgün, sadeleştirilmiş çevre modelleri (silahsız)
+const wildlandPOIs=[
+ ['OUTPOST',12,8,'safe'],['BANDIT CAMP',72,18,'safe'],
+ ['FISHING VILLAGE',-82,18,'coast'],['LARGE BARN',-72,72,'safe'],
+ ['RANCH',74,70,'safe'],['SUPERMARKET',-86,-34,'small'],
+ ['GAS STATION',86,-34,'small'],['MINING OUTPOST',-16,-86,'small'],
+ ['QUARRY',38,-88,'industrial'],['HARBOR',-108,-48,'coast'],
+ ['JUNKYARD',108,38,'industrial'],['POWER PLANT',0,-108,'industrial'],
+ ['SATELLITE DISH',80,-100,'industrial'],['DOME',-78,-100,'industrial'],
+ ['TRAIN YARD',0,104,'industrial'],['WATER TREATMENT',108,-72,'industrial'],
+ ['AIRFIELD',-108,76,'industrial'],['ARCTIC BASE',0,-130,'industrial']
+];
+for(const [name,x,z,type] of wildlandPOIs){
+ if(type==='safe'){
+  monumentBlock(x,z,10,3.2,8,0x68766b);
+  monumentBlock(x+5,z+3,5,2.4,5,0x8b8068);
+ }else if(type==='coast'){
+  monumentBlock(x,z,14,4,9,0x697b78);
+  monumentTank(x+5,z-3,1.2,7,0xb7b6a7);
+ }else if(type==='small'){
+  monumentBlock(x,z,12,3.5,9,0x7c7667);
+  monumentBlock(x-4,z+5,4,2,4,0x5b625d);
+ }else{
+  monumentBlock(x,z,16,5,12,0x626d6b);
+  monumentTank(x+6,z-5,1.8,8,0x89928e);
+  monumentTank(x-6,z+5,1.2,5,0x9a8a6e);
+ }
+}
 // Keşif noktaları: fiziksel erzak sandıkları, geri dönüşüm istasyonu ve güvenli başlangıç alanı
 function monumentCrate(x,z,color=0x68766d){
  const y=groundAt(x,z);
@@ -1019,7 +1047,7 @@ const pos=(x,z)=>({x:(x+150)*SCALE,y:(z+150)*SCALE});
 function remember(){if(typeof mode==='undefined'||mode!==5||!Number.isFinite(px)||!Number.isFinite(pz))return;const cx=Math.floor((px+150)/10),cz=Math.floor((pz+150)/10);let changed=false;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const x=cx+dx,z=cz+dz;if(x>=0&&x<30&&z>=0&&z<30){const k=x+','+z;if(!explored.has(k)){explored.add(k);changed=true}}}if(changed){try{localStorage.setItem(exploredKey,JSON.stringify([...explored]))}catch(e){}}}
 function colorAt(x,z){if(Math.hypot(x,z)>136)return '#173e50';const h=groundAt(x,z);if(activeBiome==='snow')return h>8?'#dce6e6':h>4?'#aebfc0':'#718e91';if(activeBiome==='desert')return h>8?'#8e7652':h>4?'#b48d59':'#d0ae72';if(activeBiome==='swamp')return h>5?'#65745a':h>1?'#526b4b':'#405b48';return h>8?'#687a55':h>4?'#718c4d':'#78945a'}
 function marker(x,z,label,color){const p=pos(x,z);ctx.fillStyle=color;ctx.strokeStyle='#101a18';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='bold 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#101a18';ctx.strokeText(label,p.x+9,p.y-7);ctx.fillStyle='#fff0d8';ctx.fillText(label,p.x+9,p.y-7)}
-function paint(){remember();ctx.clearRect(0,0,SIZE,SIZE);ctx.save();ctx.translate(300,300);ctx.scale(zoom,zoom);ctx.translate(-300,-300);ctx.fillStyle='#102b3b';ctx.fillRect(0,0,SIZE,SIZE);for(let z=-150;z<150;z+=3)for(let x=-150;x<150;x+=3){const p=pos(x,z);ctx.globalAlpha=Math.hypot(x+1.5,z+1.5)>136?.96:.62;ctx.fillStyle=colorAt(x+1.5,z+1.5);ctx.fillRect(p.x,p.y,6.2,6.2)}ctx.globalAlpha=1;for(const k of explored){const a=k.split(',').map(Number);if(a.length!==2)continue;const p=pos(a[0]*10-150,a[1]*10-150);ctx.fillStyle='rgba(230,222,166,.28)';ctx.fillRect(p.x,p.y,20,20);ctx.strokeStyle='rgba(242,224,167,.28)';ctx.lineWidth=.7;ctx.strokeRect(p.x,p.y,20,20)}ctx.strokeStyle='#b9d7cf';ctx.lineWidth=2;ctx.beginPath();ctx.arc(300,300,272,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;for(let n=0;n<=600;n+=100){ctx.beginPath();ctx.moveTo(n,0);ctx.lineTo(n,600);ctx.moveTo(0,n);ctx.lineTo(600,n);ctx.stroke()}marker(-48,-38,'ENDÜSTRİ','#f2a65a');marker(48,-42,'İSTASYON','#8fd0d2');marker(12,58,'GERİ DÖNÜŞÜM','#8fd0d2');marker(-8,58,'ERZAK','#e5d18a');marker(-25,-12,'KAYNAK','#a9d8a2');marker(0,3,'GÜVENLİ BÖLGE','#72c78b');if(Number.isFinite(px)&&Number.isFinite(pz)){const p=pos(px,pz);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(typeof yaw==='number'?-yaw:0);ctx.fillStyle='#fff';ctx.strokeStyle='#14211d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,10);ctx.lineTo(0,6);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}ctx.restore()}
+function paint(){remember();ctx.clearRect(0,0,SIZE,SIZE);ctx.save();ctx.translate(300,300);ctx.scale(zoom,zoom);ctx.translate(-300,-300);ctx.fillStyle='#102b3b';ctx.fillRect(0,0,SIZE,SIZE);for(let z=-150;z<150;z+=3)for(let x=-150;x<150;x+=3){const p=pos(x,z);ctx.globalAlpha=Math.hypot(x+1.5,z+1.5)>136?.96:.62;ctx.fillStyle=colorAt(x+1.5,z+1.5);ctx.fillRect(p.x,p.y,6.2,6.2)}ctx.globalAlpha=1;for(const k of explored){const a=k.split(',').map(Number);if(a.length!==2)continue;const p=pos(a[0]*10-150,a[1]*10-150);ctx.fillStyle='rgba(230,222,166,.28)';ctx.fillRect(p.x,p.y,20,20);ctx.strokeStyle='rgba(242,224,167,.28)';ctx.lineWidth=.7;ctx.strokeRect(p.x,p.y,20,20)}ctx.strokeStyle='#b9d7cf';ctx.lineWidth=2;ctx.beginPath();ctx.arc(300,300,272,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;for(let n=0;n<=600;n+=100){ctx.beginPath();ctx.moveTo(n,0);ctx.lineTo(n,600);ctx.moveTo(0,n);ctx.lineTo(600,n);ctx.stroke()}const poiMarkers=[['OUTPOST',12,8,'#72c78b'],['BANDIT CAMP',72,18,'#72c78b'],['FISHING VILLAGE',-82,18,'#8fd0d2'],['LARGE BARN',-72,72,'#72c78b'],['RANCH',74,70,'#72c78b'],['SUPERMARKET',-86,-34,'#e5d18a'],['GAS STATION',86,-34,'#e5d18a'],['MINING OUTPOST',-16,-86,'#e5d18a'],['QUARRY',38,-88,'#f2a65a'],['HARBOR',-108,-48,'#8fd0d2'],['JUNKYARD',108,38,'#f2a65a'],['POWER PLANT',0,-108,'#f2a65a'],['SATELLITE DISH',80,-100,'#f2a65a'],['DOME',-78,-100,'#f2a65a'],['TRAIN YARD',0,104,'#f2a65a'],['WATER TREATMENT',108,-72,'#8fd0d2'],['AIRFIELD',-108,76,'#f2a65a'],['ARCTIC BASE',0,-130,'#8fd0d2']];poiMarkers.forEach(p=>marker(p[1],p[2],p[0],p[3]));marker(12,58,'GERİ DÖNÜŞÜM','#8fd0d2');marker(-8,58,'ERZAK','#e5d18a');marker(-25,-12,'KAYNAK','#a9d8a2');marker(0,3,'GÜVENLİ BÖLGE','#72c78b');if(Number.isFinite(px)&&Number.isFinite(pz)){const p=pos(px,pz);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(typeof yaw==='number'?-yaw:0);ctx.fillStyle='#fff';ctx.strokeStyle='#14211d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,10);ctx.lineTo(0,6);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}ctx.restore()}
 mini.title='Büyük haritayı aç';mini.addEventListener('click',()=>{overlay.classList.add('open');zoom=1;paint()});document.getElementById('wildMapClose').onclick=()=>overlay.classList.remove('open');document.getElementById('wildMapZoomIn').onclick=()=>{zoom=Math.min(4,zoom*1.25);paint()};document.getElementById('wildMapZoomOut').onclick=()=>{zoom=Math.max(.7,zoom/1.25);paint()};setInterval(()=>{if(overlay.classList.contains('open'))paint();else remember()},1500);
 const tracker=document.createElement('div');tracker.id='wildServerTracker';tracker.innerHTML='<strong>SUNUCU TAKİBİ</strong><div id="wildServerStats">Sunucu verileri bekleniyor…</div><small id="wildServerUpdated">Otomatik yenileme açık</small>';const browser=document.getElementById('serverBrowser'),refresh=document.getElementById('serverRefresh'),list=document.getElementById('serverList');if(browser&&list){browser.insertBefore(tracker,list);const update=()=>{const rows=[...list.querySelectorAll('.serverRow')],total=rows.length,online=rows.filter(r=>r.dataset.wfOnline!=='0').length,players=rows.reduce((n,r)=>n+Number(r.dataset.wfPlayers||0),0),capacity=rows.reduce((n,r)=>n+Number(r.dataset.wfMaxPlayers||0),0);const stats=document.getElementById('wildServerStats');if(stats)stats.textContent=total?total+' sunucu · '+online+' çevrimiçi · '+players+'/'+capacity+' oyuncu':'Sunucu listesi bekleniyor…';const stamp=document.getElementById('wildServerUpdated');if(stamp)stamp.textContent='Son kontrol: '+new Date().toLocaleTimeString('tr-TR')};new MutationObserver(update).observe(list,{childList:true,subtree:true,characterData:true});update();setInterval(()=>{const p=document.getElementById('onlinePanel');if(p&&getComputedStyle(p).display!=='none'&&refresh)refresh.click()},20000)}
 })();</script>
