@@ -5,7 +5,7 @@ const { rooms, createRoom, joinRoom, leaveRoom, joinQueue, removeFromQueues } = 
 
 const PORT = Number(process.env.PORT) || 3000;
 const server = http.createServer((req, res) => {
-  if (req.url === "/health") {
+  if (req.url.startsWith("/health")) {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ ok: true, service: "oxide-aimlab-server" }));
     return;
