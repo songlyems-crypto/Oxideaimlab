@@ -1,3 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
-<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#26344f"/><stop offset=".48" stop-color="#e17a48"/><stop offset="1" stop-color="#f5b45c"/></linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#31545b"/><stop offset="1" stop-color="#101e28"/></linearGradient><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#05090e" stop-opacity=".18"/><stop offset="1" stop-color="#05090e" stop-opacity=".85"/></linearGradient></defs>
-<rect width="1600" height="900" fill="url(#sky)"/><circle cx="1290" cy="455" r="100" fill="#ffd17a"/><path d="M0 490 190 270 340 450 530 180 760 490 930 245 1130 480 1320 270 1600 500V900H0Z" fill="#26333a"/><path d="m0 560 220-150 190 100 230-210 230 210 200-140 190 130 210-170 130 140v430H0Z" fill="#1b3434"/><path d="M0 620Q260 540 480 610T930 610T1600 590V900H0Z" fill="url(#sea)"/><path d="M0 690Q220 620 450 700T900 680T1300 700T1600 670" fill="none" stroke="#f5bd75" stroke-width="5" opacity=".35"/><g fill="#101d20"><path d="m130 590 70-180 70 180zm70-95 55 140H145zM330 640l65-170 65 170zm65-90 50 125H345zM1120 640l75-190 75 190zm75-100 55 140h-110zM1380 650l70-180 70 180zm70-95 55 130h-110z"/></g><g fill="#6a4936" stroke="#241d1a" stroke-width="10"><path d="M1040 600h180v130h-180zM1020 600l110-80 110 80zM1060 650h40v80h-40zM1150 650h40v80h-40z"/><path d="M210 470h100v130H210zM190 470l70-55 70 55z"/></g><g fill="#e8a65b"><rect x="1070" y="645" width="25" height="35"/><rect x="1160" y="645" width="25" height="35"/><rect x="245" y="505" width="25" height="35"/></g><path d="M0 755 260 690 440 735 620 680 790 740 990 680 1200 750 1440 690 1600 735V900H0Z" fill="#10191c"/><g transform="translate(360 590)" fill="#101417"><circle cx="0" cy="-55" r="30"/><path d="M-40-20 40-20 58 130H-58Z"/><path d="M-35 0-95 100-70 112-15 50M35 0 90 80 110 70 65-15" stroke="#101417" stroke-width="24" fill="none"/><path d="M-25 130-40 235h28l35-105M20 130l35 105h28L52 130" /></g><path d="M0 0H1600V900H0Z" fill="url(#shade)"/><text x="800" y="180" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="126" font-weight="900" letter-spacing="7" fill="#f6ead2" stroke="#171b1d" stroke-width="8" paint-order="stroke">WILDLAND</text><text x="800" y="300" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="130" font-weight="900" letter-spacing="5" fill="#e63d2e" stroke="#171b1d" stroke-width="9" paint-order="stroke">SURVIVAL</text><text x="800" y="365" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" letter-spacing="8" fill="#fff0d7">BUILD • EXPLORE • SURVIVE</text><text x="800" y="845" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" letter-spacing="6" fill="#f3e5cd">AN OPEN WORLD ADVENTURE</text></svg>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263c5c"/><stop offset=".5" stop-color="#f28a51"/><stop offset="1" stop-color="#f4c078"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#315b62"/><stop offset="1" stop-color="#101b23"/></linearGradient>
+ <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#05090e" stop-opacity=".05"/><stop offset=".55" stop-color="#05090e" stop-opacity=".18"/><stop offset="1" stop-color="#05090e" stop-opacity=".96"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#9a9b91"/><stop offset="1" stop-color="#41494a"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="585" cy="440" r="100" fill="#ffd27e" opacity=".45" filter="url(#glow)"/><circle cx="585" cy="440" r="54" fill="#ffe4a0"/>
+<path d="M0 520 180 305 330 465 535 190 760 505 940 270 1135 495 1330 270 1600 500V900H0Z" fill="#344149"/>
+<path d="m0 580 220-160 190 100 230-210 230 210 200-140 190 130 210-170 130 140v320H0Z" fill="#1c3838"/>
+<path d="M0 635Q260 555 480 625T930 620T1600 600V900H0Z" fill="url(#sea)"/>
+<path d="M0 700Q220 630 450 710T900 690T1300 710T1600 680" fill="none" stroke="#ffd18b" stroke-width="5" opacity=".42"/>
+<g fill="#142323"><path d="m80 660 80-220 80 220zm80-115 60 155H100zM285 670l75-190 75 190zm75-105 55 135H305zM980 655l80-210 80 210zm80-115 58 150h-116zM1430 680l75-205 75 205z"/></g>
+<!-- airdrop -->
+<g transform="translate(230 175)"><path d="M-82 40Q0-90 82 40" fill="none" stroke="#292f34" stroke-width="8"/><path d="M-82 40Q0-8 82 40L0 66Z" fill="#b9b7a6"/><path d="M-82 40 0 66 82 40" fill="none" stroke="#3b4143" stroke-width="4"/><path d="M0 66V116" stroke="#eee1c5" stroke-width="4"/><rect x="-31" y="116" width="62" height="48" rx="5" fill="#9a4a2c" stroke="#2a2521" stroke-width="6"/></g>
+<!-- distant radio tower -->
+<g transform="translate(1190 330)" stroke="#252e32" stroke-width="9" fill="none"><path d="M0 0-70 190M0 0 70 190M-42 110H42M-55 155H55M0 0V-75"/><path d="M-34-55Q0-90 34-55M-52-75Q0-130 52-75" stroke="#f4d09b" stroke-width="5"/></g>
+<!-- helicopter silhouette -->
+<g transform="translate(1370 230)" fill="#263238"><path d="M-70 0q30-32 82-15l45 10 22 20-16 14h-90l-25 16h-24l20-27z"/><path d="M-5-18V-52M-88-50H80" stroke="#263238" stroke-width="8"/><path d="M-50 35l-14 18M32 28l18 24" stroke="#263238" stroke-width="7"/></g>
+<!-- fortified settlement -->
+<g transform="translate(1110 545)" stroke="#251f1b" stroke-width="10" fill="#765039">
+ <path d="M0 100V-30H80V100M80 100V-95H260V100M260 100V-15H330V100" />
+ <path d="m65-95 105-75 105 75zM-12-30 40-80 92-30zM250-15l45-55 45 55z"/>
+ <path d="M108-95v-55h105v55" fill="#49372c"/><path d="M150-145v-100" stroke="#332b25" stroke-width="8"/>
+ <path d="M150-242h95l-20 42h-75z" fill="#a92e26" stroke="none"/>
+ <rect x="30" y="35" width="38" height="65" fill="#302820"/><rect x="125" y="5" width="48" height="95" fill="#302820"/><rect x="220" y="35" width="38" height="65" fill="#302820"/>
+ <rect x="137" y="25" width="24" height="32" fill="#e9a65b" stroke="none"/><rect x="40" y="45" width="18" height="28" fill="#e9a65b" stroke="none"/>
+</g>
+<!-- survivor with backpack -->
+<g transform="translate(360 560)" fill="#171e20" stroke="#0e1517" stroke-linejoin="round">
+ <path d="M-70-100q-20-58 20-83 42-12 62 28l-4 55z" fill="#4a3b30" stroke-width="8"/>
+ <path d="M-42-148q-5-53 30-55 39 0 45 42l-18 31z" fill="#c18b68" stroke-width="7"/>
+ <path d="M-40-105 28-115 76 28 47 120-69 115-92 12z" fill="#34413a" stroke-width="12"/>
+ <path d="M-84-80-145-42-128 45-92 50-66-4M58-84l72 50-15 60-38 5-32-65" fill="#4a4b3c" stroke-width="14"/>
+ <path d="M-72 104-92 245-43 245-8 122M8 119 38 245h48L53 102" fill="#292d2b" stroke-width="12"/>
+ <path d="M-130 43-164 90-148 102-105 62M100 45l50 50 17-15-32-62" fill="none" stroke="#c18b68" stroke-width="20"/>
+ <path d="M138 74 200 122M174 100l26-12" stroke="#6d533b" stroke-width="16"/>
+ <rect x="-86" y="-72" width="70" height="102" rx="12" fill="#68513b" stroke-width="8"/>
+ <path d="M-78-45h54M-78-8h54" stroke="#b08a5c" stroke-width="6"/>
+</g>
+<path d="M0 0H1600V900H0Z" fill="url(#shade)"/>
+<text x="825" y="158" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="136" font-weight="900" letter-spacing="8" fill="#f6ead2" stroke="#171b1d" stroke-width="10" paint-order="stroke">WILDLAND</text>
+<text x="825" y="292" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="145" font-weight="900" letter-spacing="7" fill="#e63d2e" stroke="#171b1d" stroke-width="12" paint-order="stroke">SURVIVAL</text>
+<text x="825" y="355" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" letter-spacing="10" fill="#fff0d7">BUILD • EXPLORE • SURVIVE</text>
+<g font-family="Arial,sans-serif" fill="#f8f0e3" text-anchor="middle" font-weight="700">
+ <g transform="translate(150 770)"><circle r="27" fill="none" stroke="#f8f0e3" stroke-width="5"/><path d="M-25 0H25M0-27Q-18 0 0 27M0-27Q18 0 0 27" fill="none" stroke="#f8f0e3" stroke-width="3"/><text y="65" font-size="22">AÇIK DÜNYA</text><text y="92" font-size="18">ADA HARİTASI</text></g>
+ <g transform="translate(410 770)"><path d="M-22-20 20 20M-28-12l16-16 43 43-16 16z" fill="none" stroke="#f8f0e3" stroke-width="7"/><text y="65" font-size="22">İNŞA SİSTEMİ</text><text y="92" font-size="18">ÜS KUR</text></g>
+ <g transform="translate(675 770)"><path d="M-25-22h50v48h-50zM-25-22 0-39 25-22" fill="none" stroke="#f8f0e3" stroke-width="6"/><text y="65" font-size="22">CRAFT</text><text y="92" font-size="18">ÜRETİM</text></g>
+ <g transform="translate(940 770)"><path d="M0-36 29-25 25 12 0 35-25 12-29-25z" fill="none" stroke="#f8f0e3" stroke-width="6"/><text y="65" font-size="22">RAID</text><text y="92" font-size="18">ÜS SAVUNMASI</text></g>
+ <g transform="translate(1200 770)"><rect x="-28" y="-28" width="56" height="18" rx="4" fill="none" stroke="#f8f0e3" stroke-width="5"/><rect x="-28" y="0" width="56" height="18" rx="4" fill="none" stroke="#f8f0e3" stroke-width="5"/><text y="65" font-size="22">ÇOKLU SUNUCU</text><text y="92" font-size="18">1X • 50X LOOT</text></g>
+ <g transform="translate(1450 770)"><circle cy="-20" r="18" fill="none" stroke="#f8f0e3" stroke-width="5"/><circle cx="-28" cy="-5" r="13" fill="none" stroke="#f8f0e3" stroke-width="5"/><circle cx="28" cy="-5" r="13" fill="none" stroke="#f8f0e3" stroke-width="5"/><text y="65" font-size="22">HESAP SİSTEMİ</text><text y="92" font-size="18">KARAKTERİNİ SEÇ</text></g>
+</g>
+<path d="M0 885H1600" stroke="#e9b56e" stroke-width="4"/>
+<text x="800" y="875" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="900" letter-spacing="7" fill="#fff0d7">HAYATTA KAL • İNŞA ET • KEŞFET</text>
+</svg>
