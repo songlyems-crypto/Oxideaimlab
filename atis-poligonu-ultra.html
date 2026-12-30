@@ -654,7 +654,6 @@ requestAnimationFrame(loop);
    <button id="wmServers">SUNUCU TARAYICISI <span style="float:right">›</span></button>
    <button id="wmSettings">AYARLAR <span style="float:right">›</span></button>
    <button id="wmCharacter">KARAKTER <span style="float:right">›</span></button>
-   <button id="wmSystems">HAYATTA KALMA REHBERİ <span style="float:right">›</span></button>
   </nav>
   <div class="wm-foot" style="grid-column:1/-1">WILDLAND SURVIVAL · ANDROID</div>
  </div>
@@ -905,7 +904,6 @@ requestAnimationFrame(loop);
  $('wmServers').addEventListener('click',openServers);
  $('wmSettings').addEventListener('click',()=>{hideHome();$('gear').click();});
  $('wmCharacter').addEventListener('click',()=>{hideHome();$('characterOpen').click();});
- $('wmSystems').addEventListener('click',()=>{hideHome();$('wildlandSystemsOpen').click();});
  $('onlineOpen').addEventListener('click',hideHome);
  $('onlineClose').addEventListener('click',()=>{const t=$('onlineStatus')?.textContent||'';if(t.includes('sunucusuna katıldın')||t.includes('Eşleşme hazır'))home.hidden=true;else showHome();});
  $('close').addEventListener('click',()=>{if(!document.hidden)showHome();});
