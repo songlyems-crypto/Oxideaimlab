@@ -83,6 +83,7 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <div id="dmg" class="h" style="left:50%;top:50%;width:200px;height:200px;margin:-100px;border-radius:50%;border:6px solid #0000;border-top-color:#f33;opacity:0"></div>
 <button id="gear">Ayarlar</button>
 <div id="menu" class="pan">
+<label>Harita biyomu<select id="biome"><option value="forest">Yeşil / Orman</option><option value="snow">Karlı</option><option value="desert">Çöl</option><option value="swamp">Bataklık</option></select></label>
 <label>Mod<select id="mode"><option value="0">Sabit hedef</option><option value="1">Hareketli hedef</option><option value="2">Geri tepme</option><option value="3">Küre avı</option><option value="4">Bot savaşı</option><option value="5">Açık dünya (Ada)</option><option value="6">Antrenman: Boşluk Arenası</option></select></label>
 <label>Bot zorluğu<select id="df"><option value="0">Kolay</option><option value="1" selected>Orta</option><option value="2">Zor</option></select></label>
 <label>Hassasiyet<input type="range" id="sn" min="0.3" max="3" step="0.1"></label>
@@ -344,19 +345,23 @@ const grass=skin('#687d45',x=>{for(let i=0;i<900;i++){x.fillStyle=i%2?'#7d9152':
 walls.forEach(o=>o.m.material=planks);rangeFloor.material=grass;
 function mesh(geo,c,x,y,z){const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:c,flatShading:true}));m.position.set(x,y,z);S.add(m);return m}
 function inst(geo,c,l){const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:c,flatShading:true}),l.length),o=new T.Object3D();l.forEach(([x,y,z,w,h],i)=>{o.position.set(x,y,z);o.scale.set(w,h,w);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;S.add(m)}
-// Açık dünya adası: yükseltili arazi, sahil, orman ve kayalık biyomları
+// WILDLAND SURVIVAL: wipe biyomlu açık dünya prototipi
+const activeBiome=localStorage.getItem('wildlandBiome')||'forest';
+const biomeSelect=document.getElementById('biome');if(biomeSelect){biomeSelect.value=activeBiome;biomeSelect.onchange=()=>{localStorage.setItem('wildlandBiome',biomeSelect.value);location.reload()}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function groundAt(x,z){
  const r=Math.hypot(x,z),shore=clamp((136-r)/25,0,1);
  const hill=(cx,cz,rx,rz,h)=>h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
- const peaks=hill(38,-42,27,34,7.5)+hill(-58,-18,24,38,5.8)+hill(22,65,32,26,4.5)+hill(-8,-92,35,23,3.2);
- const ridge=1.1*Math.sin(x*.045+z*.022)*Math.cos(z*.038);
- return -2.1+shore*(3.25+peaks+ridge);
+ const peaks=hill(38,-42,27,34,activeBiome==='snow'?13:activeBiome==='desert'?5.5:activeBiome==='swamp'?2.8:7.5)+hill(-58,-18,24,38,activeBiome==='snow'?10:activeBiome==='desert'?3.5:activeBiome==='swamp'?2:5.8)+hill(22,65,32,26,activeBiome==='snow'?8:activeBiome==='desert'?4:activeBiome==='swamp'?2.5:4.5)+hill(-8,-92,35,23,3.2);
+ const ridge=(activeBiome==='snow'?2.1:activeBiome==='desert'?1.5:activeBiome==='swamp'?.35:1.1)*Math.sin(x*.045+z*.022)*Math.cos(z*.038);
+ const wet=activeBiome==='swamp'?-.7*Math.sin(x*.075)*Math.cos(z*.06):0;
+ return -2.1+shore*(3.25+peaks+ridge+wet);
 }
 const islandWorld=new T.Group(),islandStart=S.children.length;
 {
  const N=100,step=3,verts=[],cols=[],idx=[];
- const grassA=new T.Color(0x71894a),grassB=new T.Color(0x526c3b),sandC=new T.Color(0xc5b17c),rockC=new T.Color(0x777b78),snowC=new T.Color(0xd6dedb);
+ const palettes={forest:[0x71894a,0x526c3b,0xc5b17c,0x777b78,0xd6dedb],snow:[0xb9c8d0,0x839ba6,0x9da8aa,0x626d75,0xf0f4f5],desert:[0xc6a15e,0x967044,0xd8bd83,0x8b7760,0xd5c6a4],swamp:[0x586b3d,0x354d36,0x82764e,0x625f50,0x9da49a]};
+ const pal=palettes[activeBiome]||palettes.forest,grassA=new T.Color(pal[0]),grassB=new T.Color(pal[1]),sandC=new T.Color(pal[2]),rockC=new T.Color(pal[3]),snowC=new T.Color(pal[4]);
  for(let iz=0;iz<=N;iz++)for(let ix=0;ix<=N;ix++){
   const x=(ix-N/2)*step,z=(iz-N/2)*step,y=groundAt(x,z),r=Math.hypot(x,z);
   verts.push(x,y,z);
@@ -371,7 +376,7 @@ const islandWorld=new T.Group(),islandStart=S.children.length;
 }
 mesh(new T.PlaneGeometry(600,600),0x286b83,0,-2.25,0).rotation.x=-Math.PI/2;
 const tr=[],lv=[],rocks=[];
-let seed=84217;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+let seed=+(localStorage.getItem('wildlandWipeSeed')||84217);const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 for(let i=0;i<340;i++){
  const ang=rand()*Math.PI*2,rad=28+Math.sqrt(rand())*94,x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
  if(Math.hypot(x,z)<30&&rand()<.78)continue;
@@ -379,8 +384,8 @@ for(let i=0;i<340;i++){
  const h=1.4+rand()*1.7;tr.push([x,y+h,z,.75+rand()*.45,h]);
  for(let n=0;n<3;n++)lv.push([x,y+(2.05+n*.78)*h,z,(1.55-n*.34)*h,h*.8]);
 }
-inst(new T.CylinderGeometry(.16,.28,2,7),0x62452d,tr);
-inst(new T.ConeGeometry(1,2,8),0x315b3b,lv);
+inst(new T.CylinderGeometry(.16,.28,2,7),activeBiome==='snow'?0x554d45:activeBiome==='desert'?0x755438:activeBiome==='swamp'?0x493c2d:0x62452d,tr);
+inst(new T.ConeGeometry(1,2,8),activeBiome==='snow'?0x29434a:activeBiome==='desert'?0x7c713d:activeBiome==='swamp'?0x34452d:0x315b3b,lv);
 for(let i=0;i<105;i++){
  const ang=rand()*Math.PI*2,rad=18+Math.sqrt(rand())*112,x=Math.cos(ang)*rad,z=Math.sin(ang)*rad,y=groundAt(x,z);
  if(y<.25)continue;const size=.35+rand()*1.25;
@@ -391,7 +396,8 @@ for(let i=0;i<28;i++){
  const x=(rand()-.5)*230,z=(rand()-.5)*230,y=groundAt(x,z);
  if(y>4)mesh(new T.DodecahedronGeometry(1.8+rand()*3,1),0x777b78,x,y+1.2,z);
 }
-const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3f7fb8');g.addColorStop(.5,'#b9d6da');x.fillStyle=g;x.fillRect(0,0,4,256)}S.background=new T.CanvasTexture(sky);S.fog.color.set(0xb0cdd2);
+// Biyoma göre atmosfer ve sis
+const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),g=x.createLinearGradient(0,0,0,256);const skyStops={forest:['#3f7fb8','#b9d6da'],snow:['#718da8','#dce8ec'],desert:['#b8753e','#e8c58d'],swamp:['#394b48','#84918a']};g.addColorStop(0,skyStops[activeBiome][0]);g.addColorStop(.5,skyStops[activeBiome][1]);x.fillStyle=g;x.fillRect(0,0,4,256)}S.background=new T.CanvasTexture(sky);S.fog.color.set(activeBiome==='snow'?0xb9c9d0:activeBiome==='desert'?0xc7a276:activeBiome==='swamp'?0x66766c:0xb0cdd2);S.fog.near=activeBiome==='swamp'?55:130;S.fog.far=activeBiome==='swamp'?210:340;
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.position.set(14,22,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-30,right:30,top:35,bottom:-35,near:.5,far:100});
 S.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});C.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});
 for(const child of S.children.slice(islandStart))islandWorld.add(child);S.add(islandWorld);
