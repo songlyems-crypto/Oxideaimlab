@@ -6,6 +6,11 @@ const database = require("./db");
 
 const PORT = Number(process.env.PORT) || 3000;
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith("/stats")) {
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" });
+    res.end(JSON.stringify({ activePlayers: clients.size, maxPlayers: 1000 }));
+    return;
+  }
   if (req.url.startsWith("/servers")) {
     res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
     res.end(JSON.stringify({ servers: getServerList() }));
