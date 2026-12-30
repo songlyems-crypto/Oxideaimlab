@@ -17,6 +17,7 @@ android {
 
 tasks.register('copyGameAssets', Copy) {
     from(rootProject.file('wildland-cover.svg'))
+    from(rootProject.file('three.min.js'))
     from(rootProject.file('atis-poligonu-ultra.html')) {
         rename { 'index.html' }
     }
