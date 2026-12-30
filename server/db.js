@@ -147,4 +147,43 @@ async function removeWorldStructure(serverId, piece) {
 async function close() {
   await Promise.allSettled(Array.from(new Set(poolsByUrl.values()), pool => pool.end()));
 }
-module.exports = { initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, close, SERVER_IDS };
+
+function accountPool() { return poolFor(SERVER_IDS[0]); }
+async function createAccount(username, passwordHash, salt) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
+  const client=await pool.connect(); const playerId=crypto.randomUUID();
+  try {
+    await client.query("BEGIN");
+    await client.query("INSERT INTO players(id,display_name) VALUES($1,$2)",[playerId,username]);
+    await client.query("INSERT INTO accounts(player_id,username,password_hash,password_salt,profile) VALUES($1,$2,$3,$4,$5::jsonb)",[playerId,username.toLowerCase(),passwordHash,salt,JSON.stringify({name:username,preset:"traveler"})]);
+    await client.query("COMMIT");
+    return {playerId,profile:{name:username,preset:"traveler"}};
+  } catch(error) { await client.query("ROLLBACK"); if(error.code==="23505") throw new Error("USERNAME_TAKEN"); throw error; }
+  finally { client.release(); }
+}
+async function findAccount(username) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
+  const r=await pool.query("SELECT player_id,username,password_hash,password_salt,profile FROM accounts WHERE username=$1",[username.toLowerCase()]);
+  return r.rows[0]||null;
+}
+async function createAccountSession(playerId, tokenHash, expiresAt) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
+  await pool.query("INSERT INTO account_sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)",[tokenHash,playerId,expiresAt]);
+}
+async function getAccountSession(tokenHash) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
+  const r=await pool.query("SELECT a.player_id,a.username,a.profile FROM account_sessions s JOIN accounts a ON a.player_id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash]);
+  return r.rows[0]||null;
+}
+async function deleteAccountSession(tokenHash) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) return false;
+  await pool.query("DELETE FROM account_sessions WHERE token_hash=$1",[tokenHash]); return true;
+}
+async function updateAccountProfile(playerId, profile) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
+  await pool.query("UPDATE accounts SET profile=$2::jsonb,updated_at=NOW() WHERE player_id=$1",[playerId,JSON.stringify(profile)]);
+  await pool.query("UPDATE players SET display_name=$2,last_seen_at=NOW() WHERE id=$1",[playerId,profile.name]);
+  return true;
+}
+
+module.exports = { createAccount, findAccount, createAccountSession, getAccountSession, deleteAccountSession, updateAccountProfile, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, close, SERVER_IDS };
