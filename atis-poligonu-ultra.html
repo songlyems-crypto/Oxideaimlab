@@ -953,7 +953,7 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
  $('onlineOpen').addEventListener('click',()=>{onlineWasInGame=document.body.classList.contains('game-active');hideHome()});
  $('onlineClose').addEventListener('click',()=>{panel.style.display='none';if(onlineWasInGame){home.hidden=true;document.body.classList.add('game-active')}else if(inOnlineMatch()){home.hidden=true;document.body.classList.add('game-active')}else showHome();});
  const inOnlineMatch=()=>{const t=$('onlineStatus')?.textContent||'';return t.includes('sunucusuna katıldın')||t.includes('Eşleşme hazır')};
- $('go').addEventListener('click',()=>{returnHomeOnClose=false});$('edit').addEventListener('click',()=>{returnHomeOnClose=false});
+ $('go').addEventListener('click',()=>{returnHomeOnClose=false});$('done').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
  $('close').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
  $('charClose').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
  $('wildlandSystemsOpen').addEventListener('click',()=>{returnHomeOnClose=!home.hidden;});
