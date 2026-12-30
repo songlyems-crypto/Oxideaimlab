@@ -5,6 +5,11 @@ const { rooms, createRoom, joinRoom, leaveRoom, joinQueue, removeFromQueues } = 
 
 const PORT = Number(process.env.PORT) || 3000;
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith("/servers")) {
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+    res.end(JSON.stringify({ servers: getServerList() }));
+    return;
+  }
   if (req.url.startsWith("/health")) {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ ok: true, service: "oxide-aimlab-server" }));
@@ -17,6 +22,20 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, maxPayload: 8192 });
 const clients = new Map();
 const playerRooms = new Map();
+const playerServers = new Map();
+const serverPlayers = new Map();
+const SERVER_DEFS = [
+  { id: "official-1x", name: "Resmî 1X", category: "official", multiplier: 1, maxPlayers: 100, map: "Ada" },
+  { id: "loot-2x", name: "2X Loot", category: "community", multiplier: 2, maxPlayers: 100, map: "Ada" },
+  { id: "loot-3x", name: "3X Loot", category: "community", multiplier: 3, maxPlayers: 100, map: "Ada" },
+  { id: "loot-5x", name: "5X Loot", category: "community", multiplier: 5, maxPlayers: 100, map: "Ada" },
+  { id: "loot-10x", name: "10X Loot", category: "community", multiplier: 10, maxPlayers: 100, map: "Ada" },
+  { id: "loot-50x", name: "50X Loot", category: "community", multiplier: 50, maxPlayers: 100, map: "Ada" }
+];
+for (const def of SERVER_DEFS) serverPlayers.set(def.id, new Set());
+function getServerList() {
+  return SERVER_DEFS.map(s => ({ ...s, players: serverPlayers.get(s.id).size, online: true }));
+}
 const lastMessageAt = new Map();
 
 function send(ws, type, data = {}) {
@@ -36,6 +55,13 @@ function assignRoom(room) {
 }
 function removePlayer(id) {
   removeFromQueues(id);
+  const serverId = playerServers.get(id);
+  if (serverId) {
+    const members = serverPlayers.get(serverId);
+    if (members) members.delete(id);
+    playerServers.delete(id);
+    for (const otherId of (members || [])) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId: id, serverId }); }
+  }
   const code = playerRooms.get(id);
   if (code) {
     const room = leaveRoom(code, id);
@@ -68,6 +94,27 @@ wss.on("connection", ws => {
     }
 
     try {
+      if (msg.type === "list_servers") { send(ws, "server_list", { servers: getServerList() }); return; }
+      if (msg.type === "join_server") {
+        const serverId = typeof msg.serverId === "string" ? msg.serverId : "";
+        const def = SERVER_DEFS.find(s => s.id === serverId);
+        if (!def) throw new Error("SERVER_NOT_FOUND");
+        if (playerRooms.has(playerId)) throw new Error("LEAVE_CURRENT_ROOM_FIRST");
+        const members = serverPlayers.get(serverId);
+        if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId) }); return; }
+        if (members.size >= def.maxPlayers) throw new Error("SERVER_FULL");
+        const previous = playerServers.get(playerId);
+        if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
+        members.add(playerId); playerServers.set(playerId, serverId);
+        send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId) });
+        for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "server_player_joined", { playerId, serverId }); } }
+        return;
+      }
+      if (msg.type === "leave_server") {
+        const serverId = playerServers.get(playerId);
+        if (serverId) { const members = serverPlayers.get(serverId); if (members) { members.delete(playerId); for (const otherId of members) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId }); } } playerServers.delete(playerId); }
+        send(ws, "server_left"); return;
+      }
       if (msg.type === "create_room") {
         if (!validTeamSize(msg.teamSize)) throw new Error("INVALID_TEAM_SIZE");
         if (playerRooms.has(playerId)) throw new Error("ALREADY_IN_ROOM");
@@ -119,9 +166,6 @@ wss.on("connection", ws => {
       }
       if (msg.type === "ping") { send(ws, "pong", { at: now }); return; }
       if (msg.type === "player_state") {
-        const code = playerRooms.get(playerId);
-        const room = code && rooms.get(code);
-        if (!room || !room.started) throw new Error("NOT_IN_ACTIVE_MATCH");
         const s = msg.state;
         if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("INVALID_STATE");
         const state = {
@@ -131,6 +175,16 @@ wss.on("connection", ws => {
           yaw: Number.isFinite(s.yaw) ? s.yaw : 0,
           pitch: Number.isFinite(s.pitch) ? Math.max(-1.5, Math.min(1.5, s.pitch)) : 0
         };
+        const serverId = playerServers.get(playerId);
+        if (serverId) {
+          for (const otherId of serverPlayers.get(serverId) || []) {
+            if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "player_state", { playerId, state, serverId }); }
+          }
+          return;
+        }
+        const code = playerRooms.get(playerId);
+        const room = code && rooms.get(code);
+        if (!room || !room.started) throw new Error("NOT_IN_ACTIVE_MATCH");
         for (const otherId of room.players) {
           if (otherId !== playerId) {
             const other = clients.get(otherId);
