@@ -28,7 +28,7 @@ async function accountFromRequest(req) {
   const token=bearer(req); if(!token)return null;
   return database.getAccountSession(crypto.createHash("sha256").update(token).digest("hex"));
 }
-async function handleApi(req,res) {
+const authAttempts = new Map();\nasync function handleApi(req,res) {
   const path=new URL(req.url,"http://localhost").pathname;
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS"});res.end();return true;}
   if(path.startsWith("/auth/")) {
