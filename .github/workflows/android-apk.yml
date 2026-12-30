@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2-rust-core]
     paths:
       - "index.html"
       - "css/**"
