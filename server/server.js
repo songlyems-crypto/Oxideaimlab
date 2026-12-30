@@ -168,12 +168,20 @@ wss.on("connection", ws => {
       if (msg.type === "player_state") {
         const s = msg.state;
         if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("INVALID_STATE");
+        const appearance = s.appearance && typeof s.appearance === "object" ? {
+          skin: /^#[0-9a-fA-F]{6}$/.test(s.appearance.skin || "") ? s.appearance.skin : "#d9ad87",
+          hair: /^#[0-9a-fA-F]{6}$/.test(s.appearance.hair || "") ? s.appearance.hair : "#68452c",
+          outfit: /^#[0-9a-fA-F]{6}$/.test(s.appearance.outfit || "") ? s.appearance.outfit : "#526b54",
+          hairStyle: ["short", "long", "shaved"].includes(s.appearance.hairStyle) ? s.appearance.hairStyle : "short",
+          hat: s.appearance.hat === "yes" ? "yes" : "no"
+        } : null;
         const state = {
           x: Number.isFinite(s.x) ? Math.max(-1000, Math.min(1000, s.x)) : 0,
           y: Number.isFinite(s.y) ? Math.max(-1000, Math.min(1000, s.y)) : 0,
           z: Number.isFinite(s.z) ? Math.max(-1000, Math.min(1000, s.z)) : 0,
           yaw: Number.isFinite(s.yaw) ? s.yaw : 0,
-          pitch: Number.isFinite(s.pitch) ? Math.max(-1.5, Math.min(1.5, s.pitch)) : 0
+          pitch: Number.isFinite(s.pitch) ? Math.max(-1.5, Math.min(1.5, s.pitch)) : 0,
+          appearance
         };
         const serverId = playerServers.get(playerId);
         if (serverId) {
