@@ -1,0 +1,161 @@
+const http = require("node:http");
+const crypto = require("node:crypto");
+const { WebSocketServer, WebSocket } = require("ws");
+const { rooms, createRoom, joinRoom, leaveRoom, joinQueue, removeFromQueues } = require("./rooms");
+
+const PORT = Number(process.env.PORT) || 3000;
+const server = http.createServer((req, res) => {
+  if (req.url === "/health") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true, service: "oxide-aimlab-server" }));
+    return;
+  }
+  res.writeHead(404);
+  res.end("Not found");
+});
+
+const wss = new WebSocketServer({ server, maxPayload: 8192 });
+const clients = new Map();
+const playerRooms = new Map();
+const lastMessageAt = new Map();
+
+function send(ws, type, data = {}) {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...data }));
+}
+function broadcast(room, type, data = {}) {
+  for (const id of room.players) {
+    const client = clients.get(id);
+    if (client) send(client, type, data);
+  }
+}
+function validTeamSize(value) {
+  return Number.isInteger(value) && [1, 2, 3, 4, 5].includes(value);
+}
+function assignRoom(room) {
+  for (const id of room.players) playerRooms.set(id, room.code);
+}
+function removePlayer(id) {
+  removeFromQueues(id);
+  const code = playerRooms.get(id);
+  if (code) {
+    const room = leaveRoom(code, id);
+    playerRooms.delete(id);
+    if (room) broadcast(room, "room_updated", { code, players: room.players.length });
+  }
+  clients.delete(id);
+  lastMessageAt.delete(id);
+}
+
+wss.on("connection", ws => {
+  const playerId = crypto.randomUUID();
+  clients.set(playerId, ws);
+  send(ws, "connected", { playerId });
+
+  ws.on("message", raw => {
+    const now = Date.now();
+    if (now - (lastMessageAt.get(playerId) || 0) < 80) {
+      send(ws, "error", { code: "RATE_LIMITED" });
+      return;
+    }
+    lastMessageAt.set(playerId, now);
+
+    let msg;
+    try { msg = JSON.parse(raw.toString()); }
+    catch { send(ws, "error", { code: "INVALID_JSON" }); return; }
+    if (!msg || typeof msg.type !== "string") {
+      send(ws, "error", { code: "INVALID_MESSAGE" });
+      return;
+    }
+
+    try {
+      if (msg.type === "create_room") {
+        if (!validTeamSize(msg.teamSize)) throw new Error("INVALID_TEAM_SIZE");
+        if (playerRooms.has(playerId)) throw new Error("ALREADY_IN_ROOM");
+        const room = createRoom(playerId, msg.teamSize, true);
+        assignRoom(room);
+        send(ws, "room_created", { code: room.code, teamSize: room.teamSize, players: 1 });
+        return;
+      }
+      if (msg.type === "join_room") {
+        if (playerRooms.has(playerId)) throw new Error("ALREADY_IN_ROOM");
+        if (typeof msg.code !== "string" || msg.code.length > 12) throw new Error("INVALID_ROOM_CODE");
+        const room = joinRoom(msg.code, playerId);
+        playerRooms.set(playerId, room.code);
+        broadcast(room, "room_updated", { code: room.code, players: room.players.length, capacity: room.teamSize * 2 });
+        return;
+      }
+      if (msg.type === "leave_room") {
+        const code = playerRooms.get(playerId);
+        if (code) {
+          const room = leaveRoom(code, playerId);
+          playerRooms.delete(playerId);
+          if (room) broadcast(room, "room_updated", { code, players: room.players.length });
+        }
+        send(ws, "left_room");
+        return;
+      }
+      if (msg.type === "join_queue") {
+        if (!validTeamSize(msg.teamSize)) throw new Error("INVALID_TEAM_SIZE");
+        if (playerRooms.has(playerId)) throw new Error("ALREADY_IN_ROOM");
+        const room = joinQueue(playerId, msg.teamSize);
+        if (!room) { send(ws, "queue_joined", { teamSize: msg.teamSize }); return; }
+        assignRoom(room);
+        broadcast(room, "match_found", {
+          code: room.code,
+          teamSize: room.teamSize,
+          players: room.players.map((id, index) => ({ id, team: index < room.teamSize ? 1 : 2 }))
+        });
+        return;
+      }
+      if (msg.type === "cancel_queue") {
+        removeFromQueues(playerId);
+        send(ws, "queue_cancelled");
+        return;
+      }
+      if (msg.type === "ping") { send(ws, "pong", { at: now }); return; }
+      if (msg.type === "player_state") {
+        const code = playerRooms.get(playerId);
+        const room = code && rooms.get(code);
+        if (!room || !room.started) throw new Error("NOT_IN_ACTIVE_MATCH");
+        const s = msg.state;
+        if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("INVALID_STATE");
+        const state = {
+          x: Number.isFinite(s.x) ? Math.max(-1000, Math.min(1000, s.x)) : 0,
+          y: Number.isFinite(s.y) ? Math.max(-1000, Math.min(1000, s.y)) : 0,
+          z: Number.isFinite(s.z) ? Math.max(-1000, Math.min(1000, s.z)) : 0,
+          yaw: Number.isFinite(s.yaw) ? s.yaw : 0,
+          pitch: Number.isFinite(s.pitch) ? s.pitch : 0
+        };
+        for (const otherId of room.players) {
+          if (otherId !== playerId) {
+            const other = clients.get(otherId);
+            if (other) send(other, "player_state", { playerId, state });
+          }
+        }
+        return;
+      }
+      send(ws, "error", { code: "UNKNOWN_MESSAGE_TYPE" });
+    } catch (error) {
+      send(ws, "error", { code: error.message || "REQUEST_FAILED" });
+    }
+  });
+
+  ws.on("close", () => removePlayer(playerId));
+  ws.on("error", () => removePlayer(playerId));
+});
+
+const heartbeat = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.readyState === WebSocket.OPEN) send(ws, "heartbeat");
+  }
+}, 25000);
+
+server.listen(PORT, () => console.log("Oxide AimLab server listening on " + PORT));
+
+function shutdown() {
+  clearInterval(heartbeat);
+  wss.close();
+  server.close(() => process.exit(0));
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
