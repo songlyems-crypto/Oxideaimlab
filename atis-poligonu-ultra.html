@@ -309,7 +309,7 @@ const islandSolid=(x,z,r=.38)=>mode===5&&(tr.some(o=>Math.hypot(x-o[0],z-o[2])<r
 const blocked=(x,z)=>walls.some(o=>(!(mode===5||mode===6)||!rangeWalls.includes(o))&&over(o,x,z,.35)&&o.m.visible&&py<(o.y||0)+o.h-.41&&py+(crouch?1.1:1.7)>(o.y||0))||islandSolid(x,z)|| (mode===5?(Math.abs(x)>145||Math.abs(z)>145||groundAt(x,z)<-.15):mode===6?(Math.abs(x)>28.1||z<-56.1||z>20.1):(Math.abs(x)>25||z>15));
 let last=performance.now(),lastFrame=0,eye=1.6,appPaused=document.hidden;
 document.addEventListener('visibilitychange',()=>{appPaused=document.hidden;last=performance.now();firing=0;joy={x:0,y:0};Object.keys(ptr).forEach(k=>delete ptr[k]);});
-function loop(now){requestAnimationFrame(loop);if(appPaused){last=now;lastFrame=now;return}const frameInterval=1000/Math.max(30,Math.min(120,+cfg.targetFps||60));if(lastFrame&&now-lastFrame<frameInterval-1.5)return;const dt=Math.min(.05,(now-last)/1000);last=now;lastFrame=now;const a=W[w];
+function loop(now){requestAnimationFrame(loop);if(appPaused||document.getElementById('onlinePanel')?.style.display==='block'){last=now;lastFrame=now;return}const frameInterval=1000/Math.max(30,Math.min(120,+cfg.targetFps||60));if(lastFrame&&now-lastFrame<frameInterval-1.5)return;const dt=Math.min(.05,(now-last)/1000);last=now;lastFrame=now;const a=W[w];
 wait=Math.max(0,wait-dt);since+=dt;if(since>.3)shot=0;
 if(reload){reload-=dt;if(reload<=0){reload=0;ammo[w]=a[3]}}
 if(firing>0&&a[5]&&!wait&&!reload&&!edit)shoot();
@@ -687,11 +687,20 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
   const el=id=>document.getElementById(id);
   const status=el('onlineStatus');
   let socket=null, playerId=null, inMatch=false, lastSend=0, currentServerId=null, identified=false;
+  let handshakeTimer=null,listTimer=null,listRequestPending=false;
   const pendingMessages=[];
   const playerKey=(()=>{try{let k=localStorage.getItem('wildlandPlayerKey');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(k||'')){k='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)});localStorage.setItem('wildlandPlayerKey',k)}return k}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)})}})();
   const remotes=new Map();
   try{const saved=localStorage.getItem('oxideOnlineUrl');el('onlineUrl').value=saved||'https://wildland-survival-server.onrender.com'}catch(e){el('onlineUrl').value='https://wildland-survival-server.onrender.com'}
   function say(t){status.textContent=t}
+  function clearNetTimers(){clearTimeout(handshakeTimer);clearTimeout(listTimer);handshakeTimer=null;listTimer=null}
+  function requestServerList(){
+    if(listRequestPending){say('Sunucu listesi isteği bekleniyor…');return}
+    listRequestPending=true;
+    if(socket&&socket.readyState===WebSocket.OPEN&&identified)send({type:'list_servers'});
+    else{if(!pendingMessages.some(m=>m&&m.type==='list_servers'))pendingMessages.push({type:'list_servers'});if(!socket||socket.readyState===WebSocket.CLOSED||socket.readyState===WebSocket.CLOSING)connect()}
+    listTimer=setTimeout(()=>{listRequestPending=false;for(let i=pendingMessages.length-1;i>=0;i--)if(pendingMessages[i]?.type==='list_servers')pendingMessages.splice(i,1);const list=el('serverList');if(list&&!list.querySelector('.serverRow'))list.textContent='Sunucu listesi zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.';say('Sunucu listesi yanıt vermedi (zaman aşımı).')},15000);
+  }
   function wsAddress(){
     let value=el('onlineUrl').value.trim();
     if(value.startsWith('https://'))value='wss://'+value.slice(8);
@@ -706,13 +715,14 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
     try{localStorage.setItem('oxideOnlineUrl',el('onlineUrl').value.trim())}catch(e){}
     try{socket=new WebSocket(address)}catch(e){say('Bağlantı kurulamadı: '+e.message);return}
     say('Sunucuya bağlanılıyor…');
-    socket.onopen=()=>{identified=false;say('Sunucuya bağlanılıyor…')};
+    socket.onopen=()=>{identified=false;say('Bağlantı kuruldu. Sunucu kimliği bekleniyor…');clearTimeout(handshakeTimer);handshakeTimer=setTimeout(()=>{if(!identified){say('Sunucu kimlik doğrulama yanıtı vermedi.');try{socket.close()}catch(e){}}},12000)};
     socket.onmessage=event=>{
       let msg;try{msg=JSON.parse(event.data)}catch(e){return}
-      if(msg.type==='connected'){identified=false;playerId=msg.playerId;send({type:'identify',playerKey});return}
+      if(msg.type==='connected'){clearTimeout(handshakeTimer);identified=false;playerId=msg.playerId;send({type:'identify',playerKey});handshakeTimer=setTimeout(()=>{if(!identified){say('Kimlik doğrulama zaman aşımına uğradı.');try{socket.close()}catch(e){}}},8000);return}
       if(msg.type==='identified'){
-        identified=true;send({type:'list_servers'});
-        while(pendingMessages.length)send(pendingMessages.shift());
+        clearTimeout(handshakeTimer);handshakeTimer=null;identified=true;say('Kimlik doğrulandı. Sunucu listesi alınıyor…');
+        if(!listRequestPending)requestServerList();
+        while(pendingMessages.length){const queued=pendingMessages.shift();send(queued)}
         return;
       }
       if(msg.type==='player_restore'){if(msg.state){window.wildlandRestoredPosition={x:msg.state.x,z:msg.state.z,y:msg.state.y,yaw:msg.state.yaw};px=Number.isFinite(msg.state.x)?msg.state.x:px;pz=Number.isFinite(msg.state.z)?msg.state.z:pz;py=Number.isFinite(msg.state.y)?msg.state.y:py;yaw=Number.isFinite(msg.state.yaw)?msg.state.yaw:yaw;if(msg.serverId)currentServerId=msg.serverId;say('Son konumun geri yüklendi. Sunucuya yeniden katılabilirsin.')}return}
@@ -765,12 +775,14 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
       if(msg.type==='error'){say('Sunucu: '+msg.code);return}
       if(msg.type==='heartbeat'){send({type:'ping'});return}
     };
-    socket.onclose=()=>{identified=false;inMatch=false;currentServerId=null;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
+    socket.onclose=()=>{clearNetTimers();identified=false;listRequestPending=false;for(let i=pendingMessages.length-1;i>=0;i--)if(pendingMessages[i]?.type==='list_servers')pendingMessages.splice(i,1);inMatch=false;currentServerId=null;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
     socket.onerror=()=>say('Bağlantı hatası. Sunucu adresini ve yayın durumunu kontrol et.');
   }
   function send(data){if(!socket||socket.readyState!==WebSocket.OPEN)return;if(data&&data.type!=='identify'&&!identified)return;socket.send(JSON.stringify(data))}
   function sendWhenReady(data){
+    if(data?.type==='list_servers'&&listRequestPending)return;
     if(socket&&socket.readyState===WebSocket.OPEN&&identified){send(data);return}
+    if(data?.type==='list_servers'&&pendingMessages.some(m=>m?.type==='list_servers'))return;
     pendingMessages.push(data);
     if(!socket||socket.readyState===WebSocket.CLOSED||socket.readyState===WebSocket.CLOSING)connect();
   }
@@ -804,7 +816,7 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
   el('onlineOpen').onclick=()=>{el('onlinePanel').style.display='block';firing=0};
   el('onlineClose').onclick=()=>el('onlinePanel').style.display='none';
   el('onlineConnect').onclick=connect;
-  el('serverRefresh').onclick=()=>sendWhenReady({type:'list_servers'});
+  el('serverRefresh').onclick=()=>{const list=el('serverList');if(list&&!list.querySelector('.serverRow'))list.textContent='Sunucu listesi yenileniyor…';requestServerList()};
   el('serverLeave').onclick=()=>sendWhenReady({type:'leave_server'});
   el('onlineCreate').onclick=()=>sendWhenReady({type:'create_room',teamSize:+el('onlineSize').value});
   el('onlineJoin').onclick=()=>sendWhenReady({type:'join_room',code:el('onlineCode').value.trim()});
