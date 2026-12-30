@@ -424,7 +424,9 @@ requestAnimationFrame(loop);
       if(msg.type==='connected'){playerId=msg.playerId;return}
       if(msg.type==='room_created'){el('onlineCode').value=msg.code;say('Özel oda hazır. Kod: '+msg.code+'\nDiğer oyuncular bu kodla katılabilir.');return}
       if(msg.type==='room_joined'||msg.type==='room_updated'){
-        const ids=msg.players||[];ids.forEach(id=>{if(id!==playerId&&!remotes.has(id))createRemote(id)});
+        const ids=msg.players||[];
+        for(const id of Array.from(remotes.keys()))if(!ids.includes(id))removeRemote(id);
+        ids.forEach(id=>{if(id!==playerId&&!remotes.has(id))createRemote(id)});
         say('Oda '+msg.code+' · '+ids.length+' oyuncu');return
       }
       if(msg.type==='match_started'||msg.type==='match_found'){
@@ -445,6 +447,11 @@ requestAnimationFrame(loop);
     socket.onerror=()=>say('Bağlantı hatası. Sunucu adresini ve yayın durumunu kontrol et.');
   }
   function send(data){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
+  function sendWhenReady(data){
+    if(socket&&socket.readyState===WebSocket.OPEN){send(data);return}
+    if(!socket||socket.readyState===WebSocket.CLOSED)connect();
+    if(socket)socket.addEventListener('open',()=>send(data),{once:true});
+  }
   function createRemote(id){
     const g=new T.Group();
     const body=new T.Mesh(new T.BoxGeometry(.55,1.1,.3),new T.MeshLambertMaterial({color:0x36b8d1}));
@@ -463,10 +470,10 @@ requestAnimationFrame(loop);
   el('onlineOpen').onclick=()=>{el('onlinePanel').style.display='block';firing=0};
   el('onlineClose').onclick=()=>el('onlinePanel').style.display='none';
   el('onlineConnect').onclick=connect;
-  el('onlineCreate').onclick=()=>{if(!socket||socket.readyState!==WebSocket.OPEN)connect();setTimeout(()=>send({type:'create_room',teamSize:+el('onlineSize').value}),350)};
-  el('onlineJoin').onclick=()=>send({type:'join_room',code:el('onlineCode').value.trim()});
-  el('onlineQueue').onclick=()=>send({type:'join_queue',teamSize:+el('onlineSize').value});
-  el('onlineCancel').onclick=()=>send({type:'cancel_queue'});
+  el('onlineCreate').onclick=()=>sendWhenReady({type:'create_room',teamSize:+el('onlineSize').value});
+  el('onlineJoin').onclick=()=>sendWhenReady({type:'join_room',code:el('onlineCode').value.trim()});
+  el('onlineQueue').onclick=()=>sendWhenReady({type:'join_queue',teamSize:+el('onlineSize').value});
+  el('onlineCancel').onclick=()=>sendWhenReady({type:'cancel_queue'});
   setInterval(()=>{
     if(!inMatch||!socket||socket.readyState!==WebSocket.OPEN||!playerId)return;
     const now=Date.now();if(now-lastSend<100)return;lastSend=now;
