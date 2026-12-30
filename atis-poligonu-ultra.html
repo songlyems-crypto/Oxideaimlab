@@ -898,7 +898,7 @@ requestAnimationFrame(loop);
  const openServers=()=>{
   hideHome();panel.style.display='block';
   const url=$('onlineUrl');
-  if(url&&!url.value.trim())url.value='https://oxide-aimlab-server-os1a.onrender.com';
+  if(url&&!url.value.trim())url.value='https://wildland-survival-server.onrender.com';
   if($('onlineConnect'))$('onlineConnect').click();
  };
  $('wmPlay').addEventListener('click',openServers);
@@ -963,4 +963,28 @@ requestAnimationFrame(loop);
  home.hidden=false;
 })();
 </script>
+<style>
+#map{pointer-events:auto;cursor:pointer}
+#wildMapOverlay{position:fixed;inset:0;z-index:30;background:rgba(4,12,14,.96);display:none;align-items:center;justify-content:center;flex-direction:column;padding:18px;touch-action:manipulation}
+#wildMapOverlay.open{display:flex}
+#wildMapOverlay .mapHead{width:min(94vw,620px);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#f3ead2;font-weight:900}
+#wildMapCanvas{width:min(88vw,min(68vh,620px));height:min(88vw,min(68vh,620px));max-width:620px;max-height:620px;border:2px solid #d98745;border-radius:16px;background:#10201d;image-rendering:pixelated;touch-action:pan-y}
+#wildMapOverlay .mapActions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+#wildMapOverlay button{padding:10px 16px;border:1px solid #e9bd83;border-radius:9px;background:#203638;color:#fff2d9;font-weight:800}
+#wildServerTracker{margin:8px 0;padding:9px 11px;border:1px solid #ffffff26;border-radius:9px;background:#0a191c;color:#eaf1e8;font-size:12px}
+#wildServerTracker strong{color:#f2ad68}
+</style>
+<div id="wildMapOverlay"><div class="mapHead"><span>WILDLAND SURVIVAL · HARİTA</span><span>OYUNCU MERKEZDE</span></div><canvas id="wildMapCanvas" width="600" height="600"></canvas><div class="mapActions"><button id="wildMapZoomIn">Yakınlaştır +</button><button id="wildMapZoomOut">Uzaklaştır −</button><button id="wildMapClose">Kapat</button></div><small style="color:#c9d3c8;margin-top:8px">Mevcut oyun radarının büyütülmüş görünümü</small></div>
+<script>(()=>{
+const mini=document.getElementById("map"),overlay=document.getElementById("wildMapOverlay"),big=document.getElementById("wildMapCanvas");if(!mini||!overlay||!big)return;
+const ctx=big.getContext("2d");let zoom=1;
+function paint(){ctx.clearRect(0,0,600,600);ctx.fillStyle="#10201d";ctx.fillRect(0,0,600,600);ctx.save();ctx.translate(300,300);ctx.scale(zoom,zoom);ctx.drawImage(mini,-300,-300,600,600);ctx.restore();ctx.strokeStyle="#f5c18b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(300,300,12,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(300,300,4,0,Math.PI*2);ctx.fill();}
+mini.title="Büyük haritayı aç";mini.addEventListener("click",()=>{overlay.classList.add("open");zoom=1;paint()});
+document.getElementById("wildMapClose").onclick=()=>overlay.classList.remove("open");
+document.getElementById("wildMapZoomIn").onclick=()=>{zoom=Math.min(4,zoom*1.25);paint()};
+document.getElementById("wildMapZoomOut").onclick=()=>{zoom=Math.max(.7,zoom/1.25);paint()};
+const tracker=document.createElement("div");tracker.id="wildServerTracker";tracker.innerHTML="<strong>SUNUCU TAKİBİ</strong><div id=\"wildServerStats\">Sunucu verileri bekleniyor…</div><small id=\"wildServerUpdated\">Otomatik yenileme açık</small>";
+const browser=document.getElementById("serverBrowser"),refresh=document.getElementById("serverRefresh"),list=document.getElementById("serverList");
+if(browser&&list){browser.insertBefore(tracker,list);const update=()=>{const rows=[...list.querySelectorAll(".serverRow")],total=rows.length;const online=rows.filter(r=>/çevrimiçi|online|aktif/i.test(r.innerText)).length;const players=rows.reduce((n,r)=>n+Number((r.innerText.match(/(\\d+)\\s*\\/\\s*\\d+\\s*oyuncu/i)||[])[1]||0),0);const stats=document.getElementById("wildServerStats");if(stats)stats.textContent=total?total+" sunucu listelendi · "+online+" çevrimiçi etiketi · "+players+" aktif oyuncu":"Sunucu listesi bekleniyor…";const stamp=document.getElementById("wildServerUpdated");if(stamp)stamp.textContent="Son kontrol: "+new Date().toLocaleTimeString("tr-TR")};new MutationObserver(update).observe(list,{childList:true,subtree:true,characterData:true});update();setInterval(()=>{const panel=document.getElementById("onlinePanel");if(panel&&getComputedStyle(panel).display!=="none"&&refresh)refresh.click()},20000)}
+})();</script>
 </body></html>
