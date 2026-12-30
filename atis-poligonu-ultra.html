@@ -1,7 +1,7 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Wildland Survival</title>
-<meta name="claude:search" content="Telefonda yatay oynanan 3D birinci şahıs atış antrenmanı. Dört silah, sabit ve hareketli hedefler, geri tepme tahtası ve ayarlanabilir dokunmatik kontroller.">
+<meta name="description" content="WILDLAND SURVIVAL — açık dünya hayatta kalma, keşif, kaynak toplama, üretim ve üs kurma.">
 <style>
 :root{color-scheme:dark;--ink:#10201d;--p:#10201db0;--t:#f3ead2;--a:#ff8a2a}
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -86,8 +86,7 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <details open><summary style="padding:9px 0;font-weight:900;color:#f5bd75">Oynanış ve Dünya</summary>
 <label>Harita biyomu<select id="biome"><option value="forest">Yeşil / Orman</option><option value="snow">Karlı</option><option value="desert">Çöl</option><option value="swamp">Bataklık</option></select></label>
 <button id="newWipe" type="button">Yeni Wipe Haritası Oluştur</button>
-<label>Oyun modu<select id="mode"><option value="0">Sabit hedef</option><option value="1">Hareketli hedef</option><option value="2">Geri tepme</option><option value="3">Küre avı</option><option value="4">Bot savaşı</option><option value="5">Açık dünya (Ada)</option><option value="6">Antrenman: Boşluk Arenası</option></select></label>
-<label>Bot zorluğu<select id="df"><option value="0">Kolay</option><option value="1" selected>Orta</option><option value="2">Zor</option></select></label>
+<input type="hidden" id="mode" value="5">
 </details>
 <details><summary style="padding:9px 0;font-weight:900;color:#f5bd75">Kontroller</summary>
 <label>Hassasiyet<input type="range" id="sn" min="0.3" max="3" step="0.1"></label>
@@ -155,8 +154,8 @@ const walls=[[-10,-12,1,3,26],[10,-12,1,3,26],[0,-32,21,5,1],[-4,-6,3,1.2,.5],[4
 const targets=[];for(let i=0;i<5;i++){const g=new T.Group();
 const body=box(.55,1.1,.25,0xd9cdb0,0,.95,0,g),head=box(.3,.3,.25,0xff8a2a,0,1.68,0,g);box(.08,.4,.08,0x333333,0,.2,0,g);
 head.userData={t:g,head:1};body.userData={t:g};g.userData={hp:100,down:0};S.add(g);targets.push(g)}
-let mode=0,myHp=100;
-function place(){islandWorld.visible=mode===5;voidTraining.visible=mode===6;rangeFloor.visible=mode!==5&&mode!==6;rangeWalls.forEach(o=>o.m.visible=mode!==5&&mode!==6);targets.forEach((g,i)=>{g.position.set(-6+i*3,0,mode>1&&mode!==6?-60:-13-(i*7%15));g.visible=mode===5?false:(g.userData.bot?mode==4:mode<2||mode===6);g.userData.hp=100;g.userData.down=0;g.rotation.x=0});balls.forEach(b=>{b.visible=mode==3;move3(b)});myHp=100}
+let mode=5,myHp=100;
+function place(){islandWorld.visible=true;rangeFloor.visible=false;rangeWalls.forEach(o=>o.m.visible=false);targets.forEach(g=>{g.visible=false;g.userData.hp=100;g.userData.down=0;g.rotation.x=0});balls.forEach(b=>b.visible=false);myHp=100}
 // name,dmg,delay,mag,reload,auto,adsFov,up,side,noiseHz,thumpHz,dur
 const W=[['AK',34,.133,30,2.4,1,55,.022,.011,1800,110,.22],['Thompson',24,.092,20,1.9,1,60,.012,.007,1300,150,.14],['Deagle',60,.32,7,1.6,0,52,.065,.014,2600,85,.32],['DVL',130,1.4,5,3,0,18,.11,.01,3200,60,.6],['B51',31,.11,75,4.6,1,58,.019,.015,1500,95,.24]];
 const ammo=W.map(w=>w[3]);
@@ -257,8 +256,8 @@ if(w==3)ads=0;if(!ammo[w])doReload()}
 const DEF={joy:[14,70,130,.6],fire:[87,64,88,.75],fire2:[9,34,62,.55],ads:[92,37,58,.65],rel:[76,84,52,.65],jump:[94,83,58,.65],crouch:[85,87,52,.65]};
 const names={joy:'',fire:'Ateş',fire2:'Ateş',ads:'Dürbün',rel:'Doldur',jump:'Zıpla',crouch:'Eğil'};
 let L=JSON.parse(JSON.stringify(DEF)),cfg={sn:1,ss:.7,rc:1.3,gs:2,gv:1.6,ga:.8,gf:0,ax:0,ay:1,kx:1,ky:-1,ko:90,fl:false,gd:.2,gm:0,ix:false,iy:false,hitSound:0,targetFps:60,viewDistance:340,shadows:true,colorMode:'normal',particles:true,pixelQuality:1.25,sfxVolume:.8};
-try{const d=JSON.parse(localStorage.getItem('poligon'));if(d){Object.assign(L,d.L);Object.assign(cfg,d.cfg)}}catch(e){}
-const save=()=>{try{localStorage.setItem('poligon',JSON.stringify({L,cfg}))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem('wildlandGameSettingsV1'));if(d){Object.assign(L,d.L);Object.assign(cfg,d.cfg)}}catch(e){}
+const save=()=>{try{localStorage.setItem('wildlandGameSettingsV1',JSON.stringify({L,cfg}))}catch(e){}};
 const characterDefaults={skin:'#d9ad87',hair:'#68452c',hairStyle:'short',outfit:'#526b54',hat:'no'};
 let wildlandCharacter={...characterDefaults};
 try{wildlandCharacter={...characterDefaults,...JSON.parse(localStorage.getItem('wildlandCharacter')||'{}')}}catch(e){}
@@ -434,16 +433,6 @@ const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=s
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.position.set(14,22,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-30,right:30,top:35,bottom:-35,near:.5,far:100});
 S.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});C.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});
 for(const child of S.children.slice(islandStart))islandWorld.add(child);S.add(islandWorld);
-// Ayrı antrenman boyutu: çevresi tamamen boşluk olan yükseltilmiş platform
-const voidTraining=new T.Group();
-const voidMat=new T.MeshStandardMaterial({color:0x202b30,roughness:.92,metalness:.08});
-const voidFloor=new T.Mesh(new T.BoxGeometry(58,1,78),voidMat);voidFloor.position.set(0,-.55,-18);voidFloor.receiveShadow=true;voidTraining.add(voidFloor);
-const edgeMat=new T.MeshStandardMaterial({color:0xc27b3d,roughness:.55,metalness:.25,emissive:0x3a1606});
-for(const [x,z,w,d] of [[0,-57,58,.28],[0,21,58,.28],[-29,-18,.28,78],[29,-18,.28,78]]){const edge=new T.Mesh(new T.BoxGeometry(w,.08,d),edgeMat);edge.position.set(x,.02,z);voidTraining.add(edge)}
-const grid=new T.GridHelper(58,29,0x53636a,0x35434a);grid.position.set(0,.012,-18);voidTraining.add(grid);
-let starSeed=731;const starRand=()=>{starSeed=(starSeed*1664525+1013904223)>>>0;return starSeed/4294967296};
-const starGeo=new T.BufferGeometry(),starPos=[];for(let i=0;i<420;i++){const a=starRand()*Math.PI*2,r=55+starRand()*130;starPos.push(Math.cos(a)*r,8+starRand()*95,-18+Math.sin(a)*r)}starGeo.setAttribute("position",new T.Float32BufferAttribute(starPos,3));
-const stars=new T.Points(starGeo,new T.PointsMaterial({color:0x9eafc2,size:.28,transparent:true,opacity:.8}));voidTraining.add(stars);S.add(voidTraining);voidTraining.visible=false;
 // üs kurma
 const stone=skin('#8b8d88',x=>{lines(x,'#55574f',5,3,i=>{x.moveTo(0,i*32);x.lineTo(128,i*32)});lines(x,'#55574f',8,3,i=>{const a=i*53%128;x.moveTo(a,i%4*32);x.lineTo(a,i%4*32+32)})});stone.map.repeat.set(1,1);
 const KIND=['Duvar','Kapı','Pencere','Temel','Çatı','Merdiven','Garaj Kapısı','Kapı Çerçevesi','Taret','Hızlı Yatak','Kumaş Yatak'],MAT=[['Odun',planks],['Taş',stone],['Metal',skin('#69747c',x=>{lines(x,'#313a42',3,2,i=>{x.moveTo(0,i*32);x.lineTo(128,i*32)});lines(x,'#aab3b8',2,1,i=>{x.moveTo(i*32,0);x.lineTo(i*32,128)})})],['HQ',skin('#87928b',x=>{lines(x,'#d4d9d2',2,2,i=>{x.moveTo(0,i*24);x.lineTo(128,i*24)});lines(x,'#4c5b55',2,2,i=>{x.moveTo(i*24,0);x.lineTo(i*24,128)})})]];let bk=0,bm=0,bon=0,base=[],gKey='';const bedObjects=[];let nearbyBed=null;const bedWood=new T.MeshLambertMaterial({color:0x795638}),bedFabric=new T.MeshLambertMaterial({color:0x9b8068});
@@ -466,7 +455,7 @@ return[bk,bm,g(qx),y,g(qz),ax?(fx<0?1:3):(fz<0?0:2)]}
 function parts3([k,m,x,y,z,r]){return spec(k).map(([u,b,v,w,h,d,door,materialKey])=>{const [dx,dz]=[[u,v],[v,-u],[-u,-v],[-v,u]][r];return{x:x+dx,y:y+b,z:z+dz,w:r%2?d:w,h,d:r%2?w:d,door,mat:materialKey==='fabric'?bedFabric:materialKey==='wood'?bedWood:door?MAT[0][1]:MAT[m][1]}})}
 function add(pc){base.push(pc);if(pc[0]>=9){const group=new T.Group();parts3(pc).forEach(o=>{const m=new T.Mesh(new T.BoxGeometry(o.w,o.h,o.d),o.mat);m.position.set(o.x,o.y+o.h/2,o.z);m.castShadow=true;m.receiveShadow=true;group.add(m)});group.userData={pc,x:pc[2],z:pc[4],type:pc[0]===9?'quick':'fabric'};S.add(group);bedObjects.push(group);return}parts3(pc).forEach(o=>{o.m=box(o.w,o.h,o.d,0,o.x,o.y+o.h/2,o.z);o.m.material=o.mat;if(o.door)o.m.material=metal;o.m.castShadow=o.m.receiveShadow=true;o.pc=pc;o.hp=pc[0]===8?BUILD_HP.turret:MAT_HP[pc[1]];o.maxHp=o.hp;walls.push(o)})}
 function drop(pc){holes.splice(0).forEach(h=>S.remove(h));for(let i=walls.length-1;i>=0;i--)if(walls[i].pc===pc){S.remove(walls[i].m);if(walls[i].m.geometry)walls[i].m.geometry.dispose();walls.splice(i,1)}for(let i=bedObjects.length-1;i>=0;i--)if(bedObjects[i].userData.pc===pc){const bed=bedObjects[i];S.remove(bed);bed.traverse(o=>{if(o.geometry)o.geometry.dispose()});bedObjects.splice(i,1)}base.splice(base.indexOf(pc),1)}
-const keep=()=>{try{localStorage.setItem('poligonUs',JSON.stringify(base))}catch(e){}};
+const keep=()=>{try{localStorage.setItem('wildlandBaseStructuresV1',JSON.stringify(base))}catch(e){}};
 const gh3=new T.Group();S.add(gh3);const gm=new T.MeshBasicMaterial({color:0x6fe0ff,transparent:true,opacity:.35,depthWrite:false});
 function ghost(){gh3.visible=!!bon;if(!bon)return;const a=aim(),key=a.join();if(key==gKey)return;gKey=key;gh3.children.forEach(o=>{if(o.geometry)o.geometry.dispose()});gh3.clear();parts3(a).forEach(o=>box(o.w,o.h,o.d,0,o.x,o.y+o.h/2,o.z,gh3).material=gm)}
 const names3=()=>{$('bk').textContent=KIND[bk];$('bm').textContent=bk>=9?'Yatak':MAT[bm][0]+' ('+(bk===8?BUILD_HP.turret:MAT_HP[bm])+' HP)'};const wheel=$('buildWheel');KIND.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='position:absolute;left:50%;top:50%;width:92px;min-height:38px;white-space:normal;transform:translate(-50%,-50%) translate('+Math.round(Math.cos((i/KIND.length)*Math.PI*2-Math.PI/2)*102)+'px,'+Math.round(Math.sin((i/KIND.length)*Math.PI*2-Math.PI/2)*102)+'px)';b.onclick=()=>{bk=i;wheel.style.display='none';names3();gKey=''};wheel.appendChild(b)});names3();
@@ -476,7 +465,7 @@ $('bpl').onclick=()=>{const a=aim();if(base.length>=150||base.some(b=>b.join().r
 if(blocked(px,pz))drop(a),keep()};
 $('brm').onclick=()=>{rc.setFromCamera({x:0,y:0},C);S.updateMatrixWorld();const h=rc.intersectObjects(walls.map(o=>o.m))[0],o=h&&h.distance<8&&walls.find(o=>o.m==h.object);if(o&&o.pc){drop(o.pc);keep();snd(600,90,.2,.5)}};
 let sure=0;$('bcl').onclick=()=>{if(!sure){sure=1;$('bcl').textContent='Emin misin?';setTimeout(()=>{sure=0;$('bcl').textContent='Temizle'},2000);return}[...base].forEach(drop);keep()};
-try{(JSON.parse(localStorage.getItem('poligonUs'))||[]).forEach(add)}catch(e){}
+try{(JSON.parse(localStorage.getItem('wildlandBaseStructuresV1'))||[]).forEach(add)}catch(e){}
 $('bedUse').onclick=()=>{if(!nearbyBed)return;const d={x:nearbyBed.userData.x,z:nearbyBed.userData.z,type:nearbyBed.userData.type};try{localStorage.setItem('wildlandRespawn',JSON.stringify(d));$('bedNotice').style.display='block';setTimeout(()=>$('bedNotice').style.display='none',1800)}catch(e){$('bedNotice').textContent='Yatak kaydedilemedi';$('bedNotice').style.display='block'}};
 // botlar
 const bots=[0,1,2].map(i=>{const g=new T.Group();const body=box(.55,1.1,.25,0x8c3f32,0,.95,0,g),head=box(.3,.3,.25,0xc08a66,0,1.68,0,g);box(.12,.14,.6,0x222222,.2,1.15,.3,g);[-.15,.15].forEach(x=>box(.18,.4,.2,0x333a40,x,.2,0,g));
@@ -709,7 +698,7 @@ requestAnimationFrame(loop);
   let socket=null, playerId=null, inMatch=false, lastSend=0, currentServerId=null;
   const playerKey=(()=>{try{let k=localStorage.getItem('wildlandPlayerKey');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(k||'')){k='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)});localStorage.setItem('wildlandPlayerKey',k)}return k}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)})}})();
   const remotes=new Map();
-  try{el('onlineUrl').value=localStorage.getItem('oxideOnlineUrl')||''}catch(e){}
+  try{el('onlineUrl').value=localStorage.getItem('wildlandOnlineUrl')||''}catch(e){}
   function say(t){status.textContent=t}
   function wsAddress(){
     let value=el('onlineUrl').value.trim();
@@ -721,7 +710,7 @@ requestAnimationFrame(loop);
   function connect(){
     let address;
     try{address=wsAddress()}catch(e){say(e.message);return}
-    try{localStorage.setItem('oxideOnlineUrl',el('onlineUrl').value.trim())}catch(e){}
+    try{localStorage.setItem('wildlandOnlineUrl',el('onlineUrl').value.trim())}catch(e){}
     if(socket&&socket.readyState===WebSocket.OPEN){say('Zaten bağlı.');return}
     try{socket=new WebSocket(address)}catch(e){say('Bağlantı kurulamadı: '+e.message);return}
     say('Sunucuya bağlanılıyor…');
