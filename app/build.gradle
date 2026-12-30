@@ -19,6 +19,8 @@ tasks.register('copyGameHtml', Copy) {
     from(rootProject.file('atis-poligonu-ultra.html'))
     into(layout.projectDirectory.dir('src/main/assets'))
     rename { 'index.html' }
+    from(rootProject.file('app/src/main/assets/wildland-cover.svg'))
+    into(layout.projectDirectory.dir('src/main/assets'))
 }
 
 tasks.named('preBuild').configure {
