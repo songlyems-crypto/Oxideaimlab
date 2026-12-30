@@ -11,6 +11,15 @@ on:
       - "*.gradle"
       - "settings.gradle"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    paths:
+      - "atis-poligonu-ultra.html"
+      - "wildland-cover.svg"
+      - "three.min.js"
+      - "app/**"
+      - "*.gradle"
+      - "settings.gradle"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 permissions:
