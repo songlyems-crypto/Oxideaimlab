@@ -31,6 +31,23 @@ input[type=range]{width:55%;accent-color:var(--a)}
 #rot{display:none;position:fixed;inset:0;background:var(--ink);z-index:9;align-items:center;justify-content:center;text-align:center;padding:20px}
 @media(orientation:portrait){#rot{display:flex}}
 #bb{position:fixed;top:30px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2}#bb button{padding:8px 10px;margin:1px;background:var(--p);color:var(--t);border:1px solid var(--t);font:inherit}#bp{display:none}
+</style><style>
+/* Oxide AimLab - visual polish */
+:root{--ink:#0b1518;--p:rgba(10,22,25,.78);--t:#edf4ed;--a:#f28b35}
+.b{border:1px solid rgba(238,246,238,.72);background:rgba(8,20,23,.62);box-shadow:0 5px 18px #0007,inset 0 1px #ffffff20;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font-weight:800;text-shadow:0 1px 3px #000}
+.b.on{background:linear-gradient(145deg,#ffad54,#d96820);border-color:#ffe0b8;box-shadow:0 0 18px #f28b3580}
+#gear,#onlineOpen{border:1px solid #f6b36d;border-radius:10px;background:linear-gradient(145deg,#23383aee,#0b1719ee);box-shadow:0 5px 18px #0008;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:800}
+#slots div{border-radius:7px;background:rgba(8,20,23,.76);border-color:#ffffff20;box-shadow:0 3px 10px #0006;backdrop-filter:blur(6px)}
+#slots .on{border-color:var(--a);background:linear-gradient(145deg,#3a3930,#172321)}
+.pan,#onlinePanel{border:1px solid #d98745;border-radius:16px;box-shadow:0 18px 60px #000b,inset 0 1px #ffffff18;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.pan button,.pan select,#bar button,#onlinePanel button{border-radius:9px;font-weight:750}
+#onlinePanel input,#onlinePanel select{border-radius:9px}
+#top,#stat,#ammo{font-weight:800;letter-spacing:.35px;text-shadow:0 2px 5px #000,0 0 12px #0009}
+#map{border:1px solid #e8d5b477;box-shadow:0 4px 16px #0008}
+#hp{border:1px solid #ffffff80;border-radius:99px;overflow:hidden;box-shadow:0 2px 10px #0008}
+#hp i{background:linear-gradient(90deg,#5cae58,#b7df72)!important}
+#dmg{filter:drop-shadow(0 0 8px #f33)}
+#x{font-weight:300;text-shadow:0 0 8px #fff9}
 </style></head><body>
 <div id="scope"></div><div id="x" class="h">+</div><div id="hm" class="h">✕</div>
 <div id="stat" class="h"></div><div id="top" class="h"></div><div id="ammo" class="h"></div><div id="slots"></div>
@@ -64,10 +81,10 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THREE;
-let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){document.body.innerHTML='<p style="padding:24px">Bu cihazda WebGL açılamadı. Chrome’da donanım hızlandırmayı etkinleştirip yeniden deneyin.</p>';throw e}R.setPixelRatio(Math.min(devicePixelRatio,1.25));document.body.prepend(R.domElement);
-const S=new T.Scene();S.background=new T.Color(0x9fc4cf);S.fog=new T.Fog(0x9fc4cf,30,90);
+let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',stencil:false,depth:true});}catch(e){document.body.innerHTML='<p style="padding:24px">Bu cihazda WebGL açılamadı. Chrome’da donanım hızlandırmayı etkinleştirip yeniden deneyin.</p>';throw e}R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.08;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x9fc4cf);S.fog=new T.Fog(0x9fc4cf,42,118);
 const C=new T.PerspectiveCamera(75,1,.02,200);C.rotation.order='YXZ';S.add(C);
-S.add(new T.HemisphereLight(0xfff6e0,0x506040,.9));const sun=new T.DirectionalLight(0xffffff,.6);sun.position.set(5,10,3);S.add(sun);
+S.add(new T.HemisphereLight(0xfff6e0,0x506040,1.05));const fill=new T.DirectionalLight(0x9fc8df,.22);fill.position.set(-12,7,-16);S.add(fill);const sun=new T.DirectionalLight(0xfff1d6,.82);sun.position.set(5,10,3);S.add(sun);
 function box(w,h,d,c,x,y,z,p=S){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
 box(60,1,80,0x77865a,0,-.5,-20);
 const walls=[[-10,-12,1,3,26],[10,-12,1,3,26],[0,-32,21,5,1],[-4,-6,3,1.2,.5],[4,-10,3,2.4,.5]].map(([x,z,w,h,d])=>({m:box(w,h,d,0x8d7456,x,h/2,z),x,z,w,h,d}));
@@ -248,7 +265,7 @@ inst(new T.CylinderGeometry(.15,.25,2,6),0x5a3d28,tr);inst(new T.ConeGeometry(1,
 for(let i=0;i<14;i++)mesh(new T.DodecahedronGeometry(.3+i%4*.25),0x8b8f8a,(i%2?1:-1)*(11+i%3*3),.2,6-i*3.1);
 mesh(new T.PlaneGeometry(400,400),0x2f7189,0,-.6,0).rotation.x=-Math.PI/2;
 const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3f7fb8');g.addColorStop(.5,'#b9d6da');x.fillStyle=g;x.fillRect(0,0,4,256)}S.background=new T.CanvasTexture(sky);S.fog.color.set(0xb0cdd2);
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;sun.position.set(14,22,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-30,right:30,top:35,bottom:-35,far:80});
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.position.set(14,22,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-30,right:30,top:35,bottom:-35,near:.5,far:100});
 S.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});C.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});
 // üs kurma
 const stone=skin('#8b8d88',x=>{lines(x,'#55574f',5,3,i=>{x.moveTo(0,i*32);x.lineTo(128,i*32)});lines(x,'#55574f',8,3,i=>{const a=i*53%128;x.moveTo(a,i%4*32);x.lineTo(a,i%4*32+32)})});stone.map.repeat.set(1,1);
@@ -306,7 +323,7 @@ box(.09,.014,.014,0x9aa0a2,.06,.02,.02,guns[3]);box(.028,.028,.028,0x1c1f22,.11,
 [-.03,.03].forEach(x=>{box(.012,.012,.24,0x2d3335,x,-.035,-.48,guns[3]);box(.012,.012,.2,0x2d3335,x,-.035,-.5,guns[4])});
 box(.014,.014,.16,0x2d3335,0,.12,-.16,guns[4]);[-.09,-.23].forEach(z=>box(.012,.06,.012,0x2d3335,0,.09,z,guns[4]));
 // atmosfer
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
 const sand=mesh(new T.PlaneGeometry(76,96),0xd8c48e,0,-.3,-20);sand.rotation.x=-Math.PI/2;
 for(let i=0;i<18;i++){const c=new T.Mesh(new T.SphereGeometry(3,7,5),new T.MeshBasicMaterial({color:0xf4f6f2,fog:false,transparent:true,opacity:.8}));c.scale.set(2+i%3,.45,1);c.position.set(Math.cos(i*2.4)*85,24+i%4*4,Math.sin(i*2.4)*85);S.add(c)}
 const sunBall=new T.Mesh(new T.SphereGeometry(4,16,12),new T.MeshBasicMaterial({color:0xfff2b0,fog:false}));sunBall.position.set(56,88,32);S.add(sunBall);
