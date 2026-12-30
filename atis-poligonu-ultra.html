@@ -150,8 +150,8 @@ head.userData={t:g,head:1};body.userData={t:g};g.userData={hp:100,down:0};S.add(
 let mode=0,myHp=100;
 function place(){islandWorld.visible=mode===5;voidTraining.visible=mode===6;rangeFloor.visible=mode!==5&&mode!==6;rangeWalls.forEach(o=>o.m.visible=mode!==5&&mode!==6);targets.forEach((g,i)=>{g.position.set(-6+i*3,0,mode>1&&mode!==6?-60:-13-(i*7%15));g.visible=mode===5?false:(g.userData.bot?mode==4:mode<2||mode===6);g.userData.hp=100;g.userData.down=0;g.rotation.x=0});bots.forEach((g,i)=>{g.position.set((i-1)*5,0,-28);g.userData.dead=0;g.visible=mode===4});balls.forEach(b=>{b.visible=mode==3;move3(b)});myHp=100}
 // name,dmg,delay,mag,reload,auto,adsFov,up,side,noiseHz,thumpHz,dur
-const W=[['AK',34,.133,30,2.4,1,55,.022,.011,1800,110,.22],['Thompson',24,.092,20,1.9,1,60,.012,.007,1300,150,.14],['Deagle',60,.32,7,1.6,0,52,.065,.014,2600,85,.32],['DVL',130,1.4,5,3,0,18,.11,.01,3200,60,.6],['B51',31,.11,75,4.6,1,58,.019,.015,1500,95,.24]];
-const ammo=W.map(w=>w[3]);
+const W=[['Silahsız',0,.2,0,0,0,75,0,0,0,0,.1]];
+const ammo=[0];
 const hand=0xc08a66,sleeve=0x3f5650;
 function skin(base,draw){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);draw(x);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,3);return new T.MeshPhongMaterial({map:t,shininess:50})}
 const lines=(x,col,n,wd,f)=>{x.strokeStyle=col;x.lineWidth=wd;for(let i=0;i<n;i++){x.beginPath();f(i);x.stroke()}};
@@ -164,46 +164,7 @@ function prof(g,pts,d,m){const sh=new T.Shape();pts.forEach((q,i)=>sh[i?'lineTo'
 function tube(g,r,u0,u1,y,m){const o=new T.Mesh(new T.CylinderGeometry(r,r,u1-u0,12),m);o.rotation.x=Math.PI/2;o.position.set(0,y,-(u0+u1)/2);g.add(o);return o}
 const post=(g,u,y0,y1)=>prof(g,[[u,y0],[u+.012,y0],[u+.009,y1],[u+.003,y1]],.006,dark);
 const grip=(g,m)=>prof(g,[[-.07,-.03],[-.02,-.03],[-.055,-.16],[-.11,-.15]],.035,m);
-const build=[
-g=>{ // AK
-prof(g,[[-.14,-.035],[-.14,.04],[.12,.045],[.17,.03],[.17,-.035]],.055,metal);
-prof(g,[[-.14,.03],[-.14,-.035],[-.39,-.13],[-.4,-.02]],.045,wood);
-prof(g,[[.17,-.035],[.17,.025],[.36,.025],[.36,-.02]],.06,wood);
-tube(g,.018,.17,.38,.043,wood);tube(g,.012,.36,.62,.01,dark);tube(g,.018,.6,.65,.01,metal);
-[.22,.31].forEach(u=>prof(g,[[u,-.04],[u+.025,-.04],[u+.025,.05],[u,.05]],.064,tape));
-grip(g,tape);post(g,.55,.01,.092);[-.012,.012].forEach(x=>post(g,.1,.045,.092).position.x=x);
-return prof(g,[[.02,-.035],[.1,-.035],[.135,-.14],[.2,-.22],[.13,-.25],[.06,-.16]],.038,metal)},
-g=>{ // Thompson
-prof(g,[[-.14,-.04],[-.14,.045],[.18,.045],[.18,-.04]],.06,metal);
-prof(g,[[-.14,.02],[-.14,-.04],[-.37,-.13],[-.38,-.02]],.048,wood);
-tube(g,.016,.18,.44,.008,dark);for(let u=.2;u<.34;u+=.025)tube(g,.026,u,u+.01,.008,metal);
-prof(g,[[.19,-.015],[.29,-.015],[.27,-.12],[.23,-.12]],.035,wood);
-grip(g,wood);post(g,.41,.01,.088);[-.012,.012].forEach(x=>post(g,-.1,.045,.088).position.x=x);
-const d=new T.Mesh(new T.CylinderGeometry(.085,.085,.055,18),dark);d.rotation.z=Math.PI/2;d.position.set(0,-.11,-.08);g.add(d);return d},
-g=>{ // Deagle
-prof(g,[[-.11,0],[-.11,.065],[.2,.065],[.23,.04],[.23,0]],.05,jade);
-prof(g,[[-.11,0],[.21,0],[.19,-.035],[.06,-.035],[.045,-.085],[-.02,-.085],[-.02,-.065],[.03,-.065],[.035,-.035],[-.11,-.035]],.042,metal);
-prof(g,[[-.1,-.03],[-.015,-.03],[-.06,-.19],[-.14,-.175]],.043,wood);
-tube(g,.008,.22,.235,.035,dark);post(g,.2,.06,.083);[-.01,.01].forEach(x=>post(g,-.1,.06,.083).position.x=x);
-return prof(g,[[-.09,-.1],[-.04,-.1],[-.07,-.205],[-.125,-.195]],.03,dark)},
-g=>{ // DVL
-prof(g,[[-.12,-.04],[-.12,.035],[.28,.035],[.28,-.02],[.1,-.045]],.055,dark);
-prof(g,[[-.12,.035],[-.12,-.03],[-.2,-.05],[-.26,-.12],[-.4,-.13],[-.41,.02],[-.3,.045]],.04,dark);
-tube(g,.014,.28,.44,.008,metal);tube(g,.033,.44,.82,.008,dark);for(let u=.47;u<.8;u+=.05)tube(g,.035,u,u+.008,.008,metal);
-tube(g,.026,-.06,.16,.095,dark);tube(g,.038,.14,.21,.095,dark);tube(g,.033,-.11,-.05,.095,dark);
-[0,.1].forEach(u=>prof(g,[[u,.03],[u+.02,.03],[u+.02,.08],[u,.08]],.025,metal));grip(g,dark);
-return prof(g,[[.03,-.04],[.11,-.04],[.11,-.13],[.035,-.13]],.035,metal)},
-g=>{ // B51 hafif makineli
-prof(g,[[-.14,-.04],[-.14,.05],[.14,.06],[.24,.04],[.24,-.04]],.065,aurora);
-prof(g,[[-.14,.03],[-.14,-.03],[-.24,-.04],[-.4,-.11],[-.41,.035],[-.25,.03]],.045,aurora);
-prof(g,[[.24,-.03],[.24,.03],[.42,.025],[.42,-.015]],.055,aurora);
-tube(g,.013,.42,.66,.005,metal);tube(g,.022,.64,.7,.005,aurora);tube(g,.009,.24,.5,.045,dark);
-grip(g,aurora);post(g,.6,.01,.11);[-.014,.014].forEach(x=>post(g,.04,.055,.11).position.x=x);
-return prof(g,[[0,-.04],[.14,-.04],[.14,-.19],[.11,-.21],[.02,-.21],[0,-.19]],.1,aurora)}];
-const guns=build.map((f,i)=>{const g=new T.Group();g.userData.mag=f(g);
-const fz=i==2?.06:-.24,fy=i==2?-.11:-.07;
-[[.02,-.1,.1],[-.04,fy,fz]].forEach(([x,y,z],k)=>{box(.075,.07,.085,hand,x,y,z,g);for(let n=0;n<3;n++)box(.02,.018,.07,hand,x+(k?.035:-.035),y+.022-n*.022,z-.01,g);const a=box(.085,.085,.4,sleeve,x+(k?-.12:.1),y-.09,z+.2,g);a.rotation.set(.35,k?-.5:.4,0)});
-C.add(g);return g});
+const guns=[new T.Group()];
 const flash=box(.07,.07,.07,0xffdd66,0,0,0,C);flash.material=new T.MeshBasicMaterial({color:0xffdd66});flash.visible=false;
 let AC,noise,bus,master;
 function audio(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext)();bus=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=cfg.sfxVolume??.8;bus.connect(master).connect(AC.destination);const dl=AC.createDelay(),fb=AC.createGain(),lp=AC.createBiquadFilter();dl.delayTime.value=.17;fb.gain.value=.22;lp.frequency.value=1100;bus.connect(dl).connect(lp).connect(fb).connect(dl);fb.connect(master);noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);noise.getChannelData(0).forEach((_,i,d)=>d[i]=Math.random()*2-1)}
@@ -229,11 +190,11 @@ function playHitSound(head=false){
 }
 let w=0,yaw=0,pitch=0,px=0,pz=3,py=0,vy=0,crouch=0,ads=0,firing=0,wait=0,reload=0,shot=0,since=9,kick=0,bob=0,joy={x:0,y:0},edit=0,round=0,sel='fire';
 let st={s:0,h:0,hs:0,k:0};const holes=[];
-function doReload(){if(!reload&&ammo[w]<W[w][3]){reload=W[w][4];ads=0;snd(3000,0,.05,.3);snd(2000,0,.08,.35,reload*.55);snd(4000,0,.06,.4,reload*.85)}}
+function doReload(){return}
 function equip(i){w=i;reload=0;ads=0;shot=0;wait=.35;[...$('slots').children].forEach((e,k)=>e.className=k==i?'on':'');snd(2500,0,.07,.2)}
-for(let i=0;i<6;i++){const d=document.createElement('div');d.textContent=W[i]?W[i][0]:'Boş';if(W[i])d.onpointerdown=()=>{audio();equip(i)};$('slots').append(d)}
+const d=document.createElement('div');d.textContent='Silahsız';$('slots').append(d);$('ammo').textContent='Silah kaldırıldı';
 const rc=new T.Raycaster();
-function shoot(){const a=W[w];if(!ammo[w]){doReload();return}ammo[w]--;wait=a[2];st.s++;since=0;kick=1;bang(a);
+function shoot(){return;const a=W[w];if(!ammo[w]){doReload();return}ammo[w]--;wait=a[2];st.s++;since=0;kick=1;bang(a);
 const moving=Math.hypot(joy.x,joy.y),spread=(ads?.001:w==3?.06:.012)+moving*.025+(vy?.04:0);
 rc.setFromCamera({x:(Math.random()-.5)*spread,y:(Math.random()-.5)*spread},C);
 const objs=walls.filter(o=>!o.off&&o.m.visible&&(!(mode===5||mode===6)||!rangeWalls.includes(o))).map(o=>o.m);targets.forEach(g=>{if(g.visible&&!g.userData.down)objs.push(g.children[0],g.children[1])});if(typeof remotes!=='undefined')for(const [id,g] of remotes){if(g.visible&&!g.userData.sleeping)g.traverse(o=>{if(o.isMesh){o.userData.remotePlayerId=id;objs.push(o)}})}balls.forEach(b=>b.visible&&objs.push(b));if(mode===5)objs.push(...islandRaycast);
@@ -499,13 +460,6 @@ if(myHp<=0){myHp=100;let bed=null;try{bed=JSON.parse(localStorage.getItem('wildl
 function radar(){const x=$('map').getContext('2d');x.clearRect(0,0,90,90);x.save();x.translate(45,45);x.rotate(yaw);
 const dot=(X,Z,c,w=4,h=4)=>{x.fillStyle=c;x.fillRect((X-px)*1.8-w/2,(Z-pz)*1.8-h/2,w,h)};
 walls.filter(o=>!(mode===5||mode===6)||!rangeWalls.includes(o)).forEach(o=>dot(o.x,o.z,'#c9b58a',Math.max(2,o.w*1.8),Math.max(2,o.d*1.8)));targets.forEach(g=>g.visible&&!g.userData.down&&dot(g.position.x,g.position.z,'#f55',5,5));x.restore();x.fillStyle='#fff';x.fillRect(43,43,4,4)}
-// silah ayrıntıları
-tube(guns[0],.02,.62,.67,.01,dark);tube(guns[0],.01,.3,.55,.04,metal);post(guns[0],.38,.02,.06);
-tube(guns[1],.022,.44,.5,.008,metal);box(.03,.02,.04,0xb9bec2,.045,.04,.02,guns[1]);
-prof(guns[2],[[-.1,.065],[.2,.065],[.19,.078],[-.09,.078]],.022,dark);prof(guns[2],[[-.11,.04],[-.14,.08],[-.125,.085],[-.1,.06]],.012,dark);
-box(.09,.014,.014,0x9aa0a2,.06,.02,.02,guns[3]);box(.028,.028,.028,0x1c1f22,.11,.015,.02,guns[3]);
-[-.03,.03].forEach(x=>{box(.012,.012,.24,0x2d3335,x,-.035,-.48,guns[3]);box(.012,.012,.2,0x2d3335,x,-.035,-.5,guns[4])});
-box(.014,.014,.16,0x2d3335,0,.12,-.16,guns[4]);[-.09,-.23].forEach(z=>box(.012,.06,.012,0x2d3335,0,.09,z,guns[4]));
 // atmosfer
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
 const sand=mesh(new T.PlaneGeometry(76,96),0xd8c48e,0,-.3,-20);sand.rotation.x=-Math.PI/2;sand.userData.rangeOnly=true;
@@ -894,10 +848,10 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
  const $=id=>document.getElementById(id), panel=$('wildlandSystems'), content=$('wsContent');
  const groups={
   'Tabancalar':['Eoka Pistol','Revolver','High Caliber Revolver','Python Revolver','Semi-Automatic Pistol (P2)','M92 Pistol','Prototype 17','Nailgun'],
-  'Hafif makineli':['Custom SMG','Thompson','MP5A4','Handmade SMG'],
+  'Hafif makineli':['Custom SMG','MP5A4','Handmade SMG'],
   'Ağır makineli':['M249','HMLMG','Minigun'],
   'Pompalılar':['Waterpipe Shotgun','Double Barrel Shotgun','Pump Shotgun','M4 Shotgun'],
-  'Tüfekler':['Assault Rifle (AK)','LR-300 Assault Rifle','Semi-Automatic Rifle (SAR)','M39 Rifle','M16A2'],
+  'Tüfekler':['LR-300 Assault Rifle','Semi-Automatic Rifle (SAR)','M39 Rifle','M16A2'],
   'Keskin nişancı':['Bolt Action Rifle','L96 Rifle'],
   'Yaylar':['Hunting Bow','Compound Bow','Crossbow','Mini Crossbow'],
   'Özel silahlar':['Beancan Grenade','F1 Grenade','Molotov Cocktail','Flame Thrower','Multiple Grenade Launcher','Homing Missile Launcher'],
