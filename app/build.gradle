@@ -10,8 +10,8 @@ android {
         applicationId 'com.oxideaimlab'
         minSdk 23
         targetSdk 28
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
     }
 }
 
@@ -19,10 +19,13 @@ tasks.register('copyGameHtml', Copy) {
     from(rootProject.file('atis-poligonu-ultra.html'))
     into(layout.projectDirectory.dir('src/main/assets'))
     rename { 'index.html' }
+}
+
+tasks.register('copyCoverArt', Copy) {
     from(rootProject.file('app/src/main/assets/wildland-cover.svg'))
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 
 tasks.named('preBuild').configure {
-    dependsOn('copyGameHtml')
+    dependsOn('copyGameHtml', 'copyCoverArt')
 }
