@@ -69,7 +69,7 @@ input[type=range]{width:55%;accent-color:var(--a)}
 </style></head><body><style>
 #wildlandIntro{position:fixed;inset:0;z-index:20;background:#081216;display:flex;align-items:center;justify-content:center;flex-direction:column}
 #wildlandIntro img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
-#wildlandIntro button{position:relative;z-index:1;margin-top:min(66vh,580px);padding:14px 34px;border:2px solid #f5bd75;border-radius:10px;background:#182b2beF;color:#fff2d9;font:900 19px system-ui;letter-spacing:2px;box-shadow:0 6px 28px #000b}
+#wildlandIntro button{position:absolute;z-index:1;left:50%;bottom:12%;transform:translateX(-50%);margin:0;padding:14px 34px;border:2px solid #f5bd75;border-radius:10px;background:#182b2beF;color:#fff2d9;font:900 19px system-ui;letter-spacing:2px;box-shadow:0 6px 28px #000b}
 #wildlandIntro small{position:absolute;bottom:18px;color:#fff0d7;z-index:1;text-shadow:0 2px 5px #000}
 </style>
 <div id="wildlandIntro"><img src="wildland-cover.svg" alt="Wildland Survival kapak görseli"><button id="wildlandStart">OYUNA BAŞLA</button><small>WILDLAND SURVIVAL</small></div>
@@ -617,30 +617,15 @@ requestAnimationFrame(loop);
 </style>
 
 <style id="wildland-main-menu-style">
-#wildlandMainMenu{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px 16px;background:linear-gradient(90deg,rgba(5,11,13,.94),rgba(7,14,16,.72) 58%,rgba(5,11,13,.9)),url('wildland-cover.svg') center/cover no-repeat;color:#f3ead2;touch-action:pan-y}
-#wildlandMainMenu .wm-wrap{width:min(920px,100%);display:grid;grid-template-columns:minmax(180px, .9fr) minmax(240px,1.1fr);gap:clamp(18px,4vw,46px);align-items:center}
-#wildlandMainMenu .wm-brand{text-align:center}
-#wildlandMainMenu .wm-logo{width:min(100%,290px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 12px 30px #000c);border-radius:18px}
-#wildlandMainMenu .wm-name{font-size:clamp(25px,5vw,42px);font-weight:1000;letter-spacing:.08em;text-shadow:0 4px 18px #000;margin-top:10px}
-#wildlandMainMenu .wm-sub{font-size:11px;letter-spacing:.32em;color:#d8b58b;margin-top:7px}
-#wildlandMainMenu .wm-actions{display:grid;gap:10px}
-#wildlandMainMenu button{width:100%;min-height:52px;padding:13px 16px;border:1px solid #c18a58;border-radius:7px;background:linear-gradient(110deg,#253632ee,#101a1bee);color:#f6ead4;font-weight:900;letter-spacing:.12em;text-align:left;box-shadow:0 7px 22px #0008;touch-action:manipulation}
-#wildlandMainMenu button.primary{background:linear-gradient(110deg,#a9472c,#64251f);border-color:#f0b47d;font-size:16px}
-#wildlandMainMenu button:active{transform:scale(.985);filter:brightness(1.2)}
-#wildlandMainMenu .wm-foot{font-size:10px;letter-spacing:.16em;opacity:.65;text-align:center;margin-top:18px}
-#wildlandMainMenu[hidden]{display:none}
-#wildlandServerFilters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:7px;margin:12px 0}
-#wildlandServerFilters input,#wildlandServerFilters select{min-width:0;width:100%;padding:10px;border-radius:7px;border:1px solid #ffffff30;background:#101b1c;color:#f3ead2;touch-action:manipulation}
-#wildlandServerFilters .wf-wide{grid-column:1/-1;display:flex;gap:7px;align-items:center;font-size:12px}
-#wildlandServerFilters .wf-wide input{width:auto}
-#serverList .serverRow{align-items:center}
-#serverList .serverRow .serverInfo{min-width:0;flex:1}
-#serverList .serverRow .serverInfo strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#serverList .serverRow .serverMeta{line-height:1.5}
-#serverList .serverRow .wf-fav{padding:7px 9px;min-width:40px;background:#263b35;color:#f7d49a;border:1px solid #92734f}
-#onlinePanel{max-height:90dvh;overflow:auto;touch-action:pan-y}
-#onlinePanel button,#onlinePanel input,#onlinePanel select{touch-action:manipulation}
-@media(max-width:620px){#wildlandMainMenu .wm-wrap{grid-template-columns:1fr;gap:12px;max-width:440px}#wildlandMainMenu .wm-logo{width:142px}#wildlandMainMenu .wm-name{font-size:27px}#wildlandMainMenu .wm-sub{margin-top:3px}#wildlandMainMenu .wm-actions{gap:8px}#wildlandMainMenu button{min-height:46px;padding:10px 13px}#wildlandMainMenu .wm-foot{margin-top:10px}}
+#wildlandMainMenu{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px 16px;background:linear-gradient(90deg,#050b0df0,#070e10b8 58%,#050b0df0),url('wildland-cover.svg') center/cover no-repeat;color:#f3ead2;touch-action:pan-y}
+#wildlandMainMenu .wm-wrap{width:min(920px,100%);display:grid;grid-template-columns:minmax(180px,.9fr) minmax(240px,1.1fr);gap:clamp(18px,4vw,46px);align-items:center}#wildlandMainMenu .wm-brand{text-align:center}#wildlandMainMenu .wm-logo{width:min(100%,290px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 12px 30px #000c);border-radius:18px}#wildlandMainMenu .wm-name{font-size:clamp(25px,5vw,42px);font-weight:1000;letter-spacing:.08em;text-shadow:0 4px 18px #000;margin-top:10px}#wildlandMainMenu .wm-sub{font-size:11px;letter-spacing:.32em;color:#d8b58b;margin-top:7px}#wildlandMainMenu .wm-actions{display:grid;gap:10px}#wildlandMainMenu button{width:100%;min-height:52px;padding:13px 16px;border:1px solid #c18a58;border-radius:7px;background:linear-gradient(110deg,#253632ee,#101a1bee);color:#f6ead4;font-weight:900;letter-spacing:.12em;text-align:left;box-shadow:0 7px 22px #0008;touch-action:manipulation}#wildlandMainMenu button.primary{background:linear-gradient(110deg,#a9472c,#64251f);border-color:#f0b47d;font-size:16px}#wildlandMainMenu .wm-foot{font-size:10px;letter-spacing:.16em;opacity:.65;text-align:center;margin-top:18px}#wildlandMainMenu[hidden]{display:none}
+#onlineOpen{display:none!important}#onlinePanel{position:fixed;z-index:1100;inset:0;width:100%;height:100%;max-height:none;overflow:auto;transform:none;left:0;top:0;padding:0;background:linear-gradient(135deg,#111719,#1c2526 55%,#101719);color:#edf0e8;border:0;border-radius:0;touch-action:pan-y}
+#onlinePanel .rb-header{height:66px;display:flex;align-items:center;gap:18px;padding:0 22px;background:#101516;border-bottom:1px solid #ffffff1b;position:sticky;top:0;z-index:3}#onlinePanel .rb-brand{font-size:20px;font-weight:950;letter-spacing:.12em;white-space:nowrap}#onlinePanel .rb-nav{display:flex;gap:18px;align-items:center;flex:1;color:#aeb8b3;font-size:12px;font-weight:800;letter-spacing:.1em}#onlinePanel .rb-nav span:first-child{color:#f1c18c;border-bottom:2px solid #d8793b;padding:24px 0}#onlinePanel .rb-close{width:auto;margin-left:auto;background:transparent;color:#eee;border:1px solid #ffffff30}
+#onlinePanel .rb-layout{display:grid;grid-template-columns:210px minmax(0,1fr) 255px;gap:14px;padding:16px;min-height:calc(100% - 66px)}#onlinePanel .rb-side,#onlinePanel .rb-detail{background:#0c1214b8;border:1px solid #ffffff17;border-radius:8px;padding:14px}#onlinePanel .rb-side h3,#onlinePanel .rb-detail h3{font-size:12px;letter-spacing:.12em;color:#d8a16c;margin-bottom:12px}#onlinePanel label{display:block;font-size:11px;color:#aeb8b3;margin:9px 0 5px}#onlinePanel input,#onlinePanel select{width:100%;padding:10px;margin:0 0 8px;background:#202b2c;color:#f1f0e9;border:1px solid #ffffff22;border-radius:4px}#onlinePanel button{padding:9px 12px;margin:3px;background:#354342;color:#f3ead2;border:1px solid #7e8c83;border-radius:4px;font-weight:800}#onlinePanel .rb-main{min-width:0}#onlinePanel .rb-titlebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}#onlinePanel .rb-titlebar strong{font-size:18px;letter-spacing:.08em}#onlinePanel .rb-titlebar small{color:#9eaaa4}
+#wildlandServerFilters{display:grid;grid-template-columns:minmax(130px,1.6fr) repeat(2,minmax(95px,1fr));gap:7px;margin:10px 0}#wildlandServerFilters input,#wildlandServerFilters select{min-width:0;width:100%;padding:10px;border-radius:4px;border:1px solid #ffffff24;background:#202b2c;color:#f3ead2}#wildlandServerFilters .wf-wide{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px}#wildlandServerFilters .wf-wide input{width:auto}
+#serverBrowser{margin:0;padding:12px;background:#0b1112;border:1px solid #ffffff1c;border-radius:7px}#serverList{margin-top:8px}#serverList:before{content:"SUNUCU                                      OYUNCU       HARİTA       LOOT";display:block;padding:8px 10px;color:#9aa69f;font-size:10px;letter-spacing:.12em;border-bottom:1px solid #ffffff25}#serverList .serverRow{display:grid;grid-template-columns:minmax(0,1fr) 84px 72px 58px 74px;align-items:center;gap:8px;padding:12px 8px;border-bottom:1px solid #ffffff17;cursor:pointer}#serverList .serverRow:active,#serverList .serverRow.selected{background:#263331}#serverList .serverRow .serverInfo{min-width:0}#serverList .serverRow .serverInfo strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3ead2;font-size:13px}#serverList .serverRow .serverMeta{line-height:1.5;color:#9eaaa4;font-size:10px}#serverList .rb-stat{font-size:12px;color:#d5ded7;text-align:center}#serverList .serverRow button{margin:0;padding:7px 9px;min-width:62px}#serverList .serverRow .wf-fav{grid-column:1/-1;justify-self:end;padding:2px 7px;min-width:32px;background:transparent;color:#f7d49a;border:0}#onlinePanel #serverRefresh,#onlinePanel #serverLeave{margin-top:10px}#onlinePanel #onlineStatus{font-size:12px;white-space:pre-wrap;margin:10px 0;color:#bfe6c0}#onlinePanel .rb-detail .rb-value{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff17;font-size:12px}#onlinePanel .rb-detail .rb-value span:first-child{color:#9eaaa4}#onlinePanel .rb-detail .rb-selected{font-size:17px;font-weight:900;margin:5px 0 14px;overflow-wrap:anywhere}#onlinePanel .rb-detail .rb-private{margin-top:18px;border-top:1px solid #ffffff22;padding-top:12px}#onlinePanel .rb-detail .rb-private summary{font-size:11px;color:#d8a16c;cursor:pointer}
+@media(max-width:900px){#onlinePanel .rb-layout{grid-template-columns:175px minmax(0,1fr)}#onlinePanel .rb-detail{grid-column:1/-1}#onlinePanel .rb-detail .rb-value{display:inline-flex;width:48%;padding:7px}}
+@media(max-width:620px){#wildlandMainMenu .wm-wrap{grid-template-columns:1fr;gap:12px;max-width:440px}#wildlandMainMenu .wm-logo{width:142px}#wildlandMainMenu .wm-name{font-size:27px}#wildlandMainMenu .wm-sub{margin-top:3px}#wildlandMainMenu .wm-actions{gap:8px}#wildlandMainMenu button{min-height:46px;padding:10px 13px}#wildlandMainMenu .wm-foot{margin-top:10px}#onlinePanel .rb-header{height:54px;padding:0 12px}#onlinePanel .rb-brand{font-size:15px}#onlinePanel .rb-nav{display:none}#onlinePanel .rb-layout{display:flex;flex-direction:column;padding:9px;gap:9px}#onlinePanel .rb-side{order:1;display:grid;grid-template-columns:1fr 1fr;gap:4px}#onlinePanel .rb-side h3,#onlinePanel .rb-side .rb-connect{grid-column:1/-1}#onlinePanel .rb-main{order:2}#onlinePanel .rb-detail{order:3}#wildlandServerFilters{grid-template-columns:1fr 1fr}#wildlandServerFilters input{grid-column:1/-1}#serverList:before{font-size:8px;letter-spacing:0;content:"SUNUCU          OYUNCU     HARİTA    LOOT"}#serverList .serverRow{grid-template-columns:minmax(0,1fr) 54px 48px 40px 58px;gap:4px;padding:10px 3px}#serverList .serverRow .serverInfo strong{font-size:11px}#serverList .serverRow .serverMeta{font-size:9px}#serverList .rb-stat{font-size:10px}#serverList .serverRow button{min-width:52px;padding:6px 5px;font-size:10px}}
 </style>
 <section id="wildlandMainMenu" aria-label="WILDLAND SURVIVAL ana menüsü">
  <div class="wm-wrap">
@@ -657,30 +642,14 @@ requestAnimationFrame(loop);
   </nav>
   <div class="wm-foot" style="grid-column:1/-1">WILDLAND SURVIVAL · ANDROID</div>
  </div>
-</section>\n<button id="onlineOpen">ONLINE</button>
+</section>
 <div id="onlinePanel">
-  <h3>Wildland Survival Online</h3>
-  <label>Sunucu adresi (https://... veya wss://...)</label>
-  <input id="onlineUrl" placeholder="Sunucu adresini buraya yapıştır">
-  <label>Takım boyutu</label>
-  <select id="onlineSize"><option value="1">1V1</option><option value="2">2V2</option><option value="3">3V3</option><option value="4">4V4</option><option value="5">5V5</option></select>
-  <button id="onlineConnect">Bağlan</button>
-  
-<div id="wildlandServerFilters" aria-label="Sunucu filtreleri">
- <input id="wfSearch" type="search" placeholder="Sunucu ara...">
- <select id="wfType" aria-label="Sunucu türü"><option value="all">Tüm türler</option><option value="official">Resmî</option><option value="community">Topluluk</option></select>
- <select id="wfRate" aria-label="Loot çarpanı"><option value="all">Tüm çarpanlar</option><option>1X</option><option>2X</option><option>3X</option><option>5X</option><option>10X</option><option>50X</option></select>
- <div class="wf-wide"><label><input id="wfFavOnly" type="checkbox"> Yalnızca favoriler</label><select id="wfSort" aria-label="Sıralama"><option value="default">Varsayılan sıralama</option><option value="players">Oyuncu sayısı</option><option value="name">Sunucu adı</option></select></div>
-</div>
-  <div id="serverBrowser"><strong>WILDLAND SURVIVAL · SUNUCULAR</strong><div id="serverList">Sunucu listesi için bağlan.</div><button id="serverRefresh">Listeyi yenile</button><button id="serverLeave">Sunucudan ayrıl</button></div>
-  <button id="onlineCreate">Özel oda oluştur</button>
-  <label>Oda kodu</label><input id="onlineCode" maxlength="12" placeholder="Oda kodu">
-  <button id="onlineJoin">Odaya katıl</button>
-  <button id="onlineQueue">Rastgele eşleş</button>
-  <button id="onlineCancel">Kuyruktan çık</button>
-  <p id="onlineStatus">Henüz bağlanmadı.</p>
-  <button id="onlineClose">Kapat</button>
-</div>
+<header class="rb-header"><div class="rb-brand">WILDLAND SURVIVAL</div><nav class="rb-nav"><span>SUNUCULAR</span><span>TOPLULUK</span><span>FAVORİLER</span></nav><button class="rb-close" id="onlineClose">KAPAT ✕</button></header>
+<div class="rb-layout">
+<aside class="rb-side"><h3>SUNUCU FİLTRELERİ</h3><label>Sunucu bağlantı adresi</label><input id="onlineUrl" placeholder="https://sunucu-adresi"><button class="rb-connect" id="onlineConnect">BAĞLAN / YENİLE</button><label>Sunucu türü</label><select id="wfType"><option value="all">Tüm sunucular</option><option value="official">Resmî</option><option value="community">Topluluk</option></select><label>Loot oranı</label><select id="wfRate"><option value="all">Tüm oranlar</option><option>1X</option><option>2X</option><option>3X</option><option>5X</option><option>10X</option><option>50X</option></select><label>En az oyuncu</label><select id="wfMinPlayers"><option value="0">Fark etmez</option><option value="1">1+ oyuncu</option><option value="5">5+ oyuncu</option><option value="10">10+ oyuncu</option><option value="20">20+ oyuncu</option></select><button id="serverRefresh">SUNUCU LİSTESİNİ YENİLE</button><button id="serverLeave">SUNUCUDAN AYRIL</button><p id="onlineStatus">Henüz bağlanmadı.</p></aside>
+<main class="rb-main"><div class="rb-titlebar"><strong>CANLI SUNUCU LİSTESİ</strong><small>WILDLAND SURVIVAL NETWORK</small></div><div id="wildlandServerFilters"><input id="wfSearch" type="search" placeholder="Sunucu adı ara..."><select id="wfSort" aria-label="Sıralama"><option value="default">Varsayılan</option><option value="players">Oyuncu sayısı</option><option value="name">Sunucu adı</option></select><div class="wf-wide"><label><input id="wfFavOnly" type="checkbox"> Yalnızca favoriler</label></div></div><div id="serverBrowser"><div id="serverList">Sunucu listesi için bağlan.</div></div></main>
+<aside class="rb-detail" id="serverDetails"><h3>SUNUCU BİLGİLERİ</h3><div class="rb-selected">Henüz sunucu seçilmedi</div><div class="rb-value"><span>Durum</span><strong>—</strong></div><div class="rb-value"><span>Oyuncular</span><strong>—</strong></div><div class="rb-value"><span>Harita</span><strong>—</strong></div><div class="rb-value"><span>Loot</span><strong>—</strong></div><div class="rb-value"><span>Sunucu türü</span><strong>—</strong></div><details class="rb-private"><summary>ÖZEL ODA / EŞLEŞME</summary><label>Takım boyutu</label><select id="onlineSize"><option value="1">1V1</option><option value="2">2V2</option><option value="3">3V3</option><option value="4">4V4</option><option value="5">5V5</option></select><button id="onlineCreate">Özel oda oluştur</button><label>Oda kodu</label><input id="onlineCode" maxlength="12" placeholder="Oda kodu"><button id="onlineJoin">Odaya katıl</button><button id="onlineQueue">Rastgele eşleş</button><button id="onlineCancel">Kuyruktan çık</button></details></aside>
+</div></div>
 <script>
 (()=>{
   const el=id=>document.getElementById(id);
@@ -716,15 +685,16 @@ requestAnimationFrame(loop);
       if(msg.type==='server_list'){
         const list=el('serverList');list.textContent='';
         (msg.servers||[]).forEach(server=>{
-          const row=document.createElement('div');row.className='serverRow';
-          const info=document.createElement('div');
-          const title=document.createElement('strong');title.textContent=server.name;
-          const meta=document.createElement('div');meta.className='serverMeta';
-          meta.textContent=(server.category==='official'?'RESMÎ':'TOPLULUK')+' · '+server.multiplier+'X · '+server.players+'/'+server.maxPlayers+' oyuncu · '+server.map;
-          info.append(title,meta);
-          const button=document.createElement('button');button.textContent='Katıl';
-          button.addEventListener('click',()=>sendWhenReady({type:'join_server',serverId:server.id}));
-          row.append(info,button);list.append(row);
+          const row=document.createElement('div');row.className='serverRow';row.dataset.serverId=server.id;
+          const info=document.createElement('div');info.className='serverInfo';const title=document.createElement('strong');title.textContent=server.name;
+          const meta=document.createElement('div');meta.className='serverMeta';meta.textContent=(server.category==='official'?'RESMÎ':'TOPLULUK')+' · '+server.id;info.append(title,meta);
+          const players=document.createElement('div');players.className='rb-stat';players.textContent=server.players+'/'+server.maxPlayers;
+          const map=document.createElement('div');map.className='rb-stat';map.textContent=server.map||'—';
+          const loot=document.createElement('div');loot.className='rb-stat';loot.textContent=server.multiplier+'X';
+          const button=document.createElement('button');button.textContent='KATIL';
+          const selectServer=()=>{document.querySelectorAll('#serverList .serverRow').forEach(r=>r.classList.toggle('selected',r===row));const box=el('serverDetails');box.querySelector('.rb-selected').textContent=server.name;const vals=box.querySelectorAll('.rb-value strong');[server.online?'ÇEVRİM İÇİ':'ÇEVRİM DIŞI',server.players+'/'+server.maxPlayers,server.map||'—',server.multiplier+'X',server.category==='official'?'RESMÎ':'TOPLULUK'].forEach((v,i)=>{if(vals[i])vals[i].textContent=v;});};
+          row.addEventListener('click',selectServer);button.addEventListener('click',e=>{e.stopPropagation();selectServer();sendWhenReady({type:'join_server',serverId:server.id});});
+          row.append(info,players,map,loot,button);list.append(row);
         });
         if(!list.children.length)list.textContent='Şu anda sunucu bulunamadı.';
         return;
@@ -913,7 +883,7 @@ requestAnimationFrame(loop);
  const favKey='wildlandFavoriteServers';
  const getFavs=()=>{try{return new Set(JSON.parse(localStorage.getItem(favKey)||'[]'))}catch(e){return new Set()}};
  const saveFavs=set=>{try{localStorage.setItem(favKey,JSON.stringify([...set]))}catch(e){}};
- const search=$('wfSearch'),type=$('wfType'),rate=$('wfRate'),favOnly=$('wfFavOnly'),sort=$('wfSort');
+ const search=$('wfSearch'),type=$('wfType'),rate=$('wfRate'),minPlayers=$('wfMinPlayers'),favOnly=$('wfFavOnly'),sort=$('wfSort');
  function decorate(){
   const favs=getFavs(), rows=[...list.querySelectorAll('.serverRow')];
   rows.forEach((row,i)=>{
@@ -948,7 +918,8 @@ requestAnimationFrame(loop);
    row.hidden=!!(q&&!row.dataset.wfName.includes(q))||
     (type.value!=='all'&&row.dataset.wfType!==type.value)||
     (rate.value!=='all'&&row.dataset.wfRate!==rate.value)||
-    (favOnly.checked&&row.dataset.wfFav!=='1');
+    (favOnly.checked&&row.dataset.wfFav!=='1')||
+    (minPlayers&&Number(row.dataset.wfPlayers||0)<Number(minPlayers.value||0));
   });
   const visible=rows.filter(r=>!r.hidden);
   if(sort.value==='name')visible.sort((a,b)=>a.dataset.wfName.localeCompare(b.dataset.wfName));
@@ -956,8 +927,8 @@ requestAnimationFrame(loop);
   const current=rows.filter(r=>!r.hidden);
   if(visible.some((row,i)=>row!==current[i]))visible.forEach(row=>list.appendChild(row));
  }
- [search,type,rate,favOnly,sort].forEach(el=>el.addEventListener('input',applyFilters));
- [type,rate,sort].forEach(el=>el.addEventListener('change',applyFilters));
+ [search,type,rate,minPlayers,favOnly,sort].filter(Boolean).forEach(el=>el.addEventListener('input',applyFilters));
+ [type,rate,minPlayers,sort].filter(Boolean).forEach(el=>el.addEventListener('change',applyFilters));
  new MutationObserver(()=>decorate()).observe(list,{childList:true,subtree:true});
  $('serverRefresh').addEventListener('click',()=>setTimeout(decorate,250));
  home.hidden=false;
