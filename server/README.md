@@ -5,7 +5,7 @@ This Node.js WebSocket service provides temporary private rooms and random match
 ## Deploy with Render
 
 1. Open the Render dashboard and choose **New → Blueprint**.
-2. Connect the `songlyems-crypto/Oxideaimlab` GitHub repository.
+2. Connect the GitHub repository containing WILDLAND SURVIVAL.
 3. Select the `main` branch and review the `render.yaml` service definition.
 4. Deploy the Blueprint.
 5. When the service is live, copy its public URL (for example, `https://your-service.onrender.com`).
