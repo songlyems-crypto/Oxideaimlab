@@ -716,8 +716,8 @@ requestAnimationFrame(loop);
         return;
       }
       if(msg.type==='player_restore'){if(msg.state){px=Number.isFinite(msg.state.x)?msg.state.x:px;pz=Number.isFinite(msg.state.z)?msg.state.z:pz;py=Number.isFinite(msg.state.y)?msg.state.y:py;yaw=Number.isFinite(msg.state.yaw)?msg.state.yaw:yaw;if(msg.serverId)currentServerId=msg.serverId;say('Son konumun geri yüklendi. Sunucuya yeniden katılabilirsin.')}return}
-      if(msg.type==='sleeping_players'){(msg.players||[]).forEach(p=>{if(!p||!p.playerId||!p.state)return;if(!remotes.has(p.playerId))createRemote(p.playerId,p.state.appearance,true);const g=remotes.get(p.playerId);g.position.set(p.state.x||0,Number.isFinite(p.state.y)?p.state.y:groundAt(p.state.x||0,p.state.z||0),p.state.z||0);g.rotation.y=p.state.yaw||0});return}
-      if(msg.type==='player_sleeping'){if(msg.state){if(!remotes.has(msg.playerId))createRemote(msg.playerId,msg.state.appearance,true);const g=remotes.get(msg.playerId);g.position.set(msg.state.x||0,Number.isFinite(msg.state.y)?msg.state.y:groundAt(msg.state.x||0,msg.state.z||0),msg.state.z||0);g.rotation.y=msg.state.yaw||0}return}
+      if(msg.type==='sleeping_players'){(msg.players||[]).forEach(p=>{if(!p||!p.playerId||!p.state)return;if(!remotes.has(p.playerId))createRemote(p.playerId,p.state.appearance,true);const g=remotes.get(p.playerId);g.position.set(Number.isFinite(p.state.x)?p.state.x:0,remoteGroundY(p.state,Number.isFinite(p.state.x)?p.state.x:0,Number.isFinite(p.state.z)?p.state.z:0),Number.isFinite(p.state.z)?p.state.z:0);g.rotation.y=p.state.yaw||0});return}
+      if(msg.type==='player_sleeping'){if(msg.state){if(!remotes.has(msg.playerId))createRemote(msg.playerId,msg.state.appearance,true);const g=remotes.get(msg.playerId);g.position.set(Number.isFinite(msg.state.x)?msg.state.x:0,remoteGroundY(msg.state,Number.isFinite(msg.state.x)?msg.state.x:0,Number.isFinite(msg.state.z)?msg.state.z:0),Number.isFinite(msg.state.z)?msg.state.z:0);g.rotation.y=msg.state.yaw||0}return}
       if(msg.type==='player_awake'){removeRemote(msg.playerId);return}
       if(msg.type==='server_list'){
         const list=el('serverList');list.textContent='';
@@ -787,6 +787,7 @@ requestAnimationFrame(loop);
     g.userData.avatar={body,head,hair,hat,style:a.hairStyle||'short'};
     S.add(g);remotes.set(id,g);
   }
+  function remoteGroundY(state,x,z){const ground=groundAt(x,z),y=Number(state&&state.y);return Number.isFinite(y)&&Math.abs(y-ground)<=2.2?y:ground}
   function updateRemote(id,state){
     if(!state||id===playerId)return;
     if(!remotes.has(id))createRemote(id,state.appearance);
@@ -796,7 +797,7 @@ requestAnimationFrame(loop);
       if(a.outfit)v.body.material.color.set(a.outfit);if(a.skin)v.head.material.color.set(a.skin);if(a.hair)v.hair.material.color.set(a.hair);
       v.hat.visible=a.hat==='yes';v.hair.scale.y=a.hairStyle==='long'?1.35:a.hairStyle==='shaved'?.55:1;
     }
-    g.position.set(state.x,Number.isFinite(state.y)?state.y:groundAt(state.x,state.z),state.z);g.rotation.y=state.yaw||0;
+    g.position.set(state.x,remoteGroundY(state,state.x,state.z),state.z);g.rotation.y=state.yaw||0;
   }
   function removeRemote(id){const g=remotes.get(id);if(g){S.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotes.delete(id)}}
   function clearRemotes(){for(const id of remotes.keys())removeRemote(id)}
