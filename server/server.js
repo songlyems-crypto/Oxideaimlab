@@ -101,7 +101,7 @@ wss.on("connection", ws => {
         if (!def) throw new Error("SERVER_NOT_FOUND");
         if (playerRooms.has(playerId)) throw new Error("LEAVE_CURRENT_ROOM_FIRST");
         const members = serverPlayers.get(serverId);
-        if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId) }); return; }
+        if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) }); return; }
         if (members.size >= def.maxPlayers) throw new Error("SERVER_FULL");
         const previous = playerServers.get(playerId);
         if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
