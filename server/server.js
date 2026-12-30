@@ -5,24 +5,88 @@ const { rooms, createRoom, joinRoom, leaveRoom, joinQueue, removeFromQueues } = 
 const database = require("./db");
 
 const PORT = Number(process.env.PORT) || 3000;
-const server = http.createServer((req, res) => {
-  if (req.url.startsWith("/servers")) {
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
-    res.end(JSON.stringify({ servers: getServerList() }));
-    return;
+const scrypt = (password, salt) => new Promise((resolve,reject) =>
+  crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (error,key) => error ? reject(error) : resolve(key))
+);
+function sendJson(res,status,data) {
+  res.writeHead(status,{"content-type":"application/json; charset=utf-8","access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS","cache-control":"no-store"});
+  res.end(JSON.stringify(data));
+}
+function readJson(req) {
+  return new Promise((resolve,reject)=>{
+    let body="",size=0;
+    req.on("data",chunk=>{size+=chunk.length;if(size>4096){reject(new Error("BODY_TOO_LARGE"));req.destroy();return;}body+=chunk;});
+    req.on("end",()=>{try{resolve(body?JSON.parse(body):{});}catch{reject(new Error("INVALID_JSON"));}});
+    req.on("error",reject);
+  });
+}
+function bearer(req) {
+  const match=/^Bearer ([a-f0-9]{64})$/i.exec(req.headers.authorization||"");
+  return match?match[1]:null;
+}
+async function accountFromRequest(req) {
+  const token=bearer(req); if(!token)return null;
+  return database.getAccountSession(crypto.createHash("sha256").update(token).digest("hex"));
+}
+async function handleApi(req,res) {
+  const path=new URL(req.url,"http://localhost").pathname;
+  if(req.method==="OPTIONS"){sendJson(res,204,{});return true;}
+  if(path.startsWith("/auth/")) {
+    try {
+      if(path==="/auth/register"&&req.method==="POST") {
+        const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",password=typeof body.password==="string"?body.password:"";
+        if(!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {sendJson(res,400,{error:"USERNAME_INVALID",message:"Kullanıcı adı 3-18 karakter olmalı; harf, rakam ve alt çizgi kullan."});return true;}
+        if(Buffer.byteLength(password,"utf8")<10||Buffer.byteLength(password,"utf8")>72) {sendJson(res,400,{error:"PASSWORD_INVALID",message:"Parola 10-72 bayt uzunluğunda olmalı."});return true;}
+        const salt=crypto.randomBytes(16).toString("hex"),hash=(await scrypt(password,salt)).toString("hex");
+        const account=await database.createAccount(username,hash,salt);
+        const token=crypto.randomBytes(32).toString("hex"),expiresAt=new Date(Date.now()+7*24*60*60*1000);
+        await database.createAccountSession(account.playerId,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
+        sendJson(res,201,{token,playerKey:account.playerId,profile:account.profile,expiresAt});return true;
+      }
+      if(path==="/auth/login"&&req.method==="POST") {
+        const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",password=typeof body.password==="string"?body.password:"";
+        if(!username||!password||Buffer.byteLength(password,"utf8")>72){sendJson(res,400,{error:"CREDENTIALS_INVALID",message:"Kullanıcı adı veya parola geçersiz."});return true;}
+        const account=await database.findAccount(username);
+        if(!account){sendJson(res,401,{error:"LOGIN_FAILED",message:"Kullanıcı adı veya parola hatalı."});return true;}
+        const candidate=await scrypt(password,account.password_salt),expected=Buffer.from(account.password_hash,"hex");
+        if(candidate.length!==expected.length||!crypto.timingSafeEqual(candidate,expected)){sendJson(res,401,{error:"LOGIN_FAILED",message:"Kullanıcı adı veya parola hatalı."});return true;}
+        const token=crypto.randomBytes(32).toString("hex"),expiresAt=new Date(Date.now()+7*24*60*60*1000);
+        await database.createAccountSession(account.player_id,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
+        sendJson(res,200,{token,playerKey:account.player_id,profile:account.profile,expiresAt});return true;
+      }
+      if(path==="/auth/me"&&req.method==="GET") {
+        const account=await accountFromRequest(req);if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
+        sendJson(res,200,{playerKey:account.player_id,username:account.username,profile:account.profile});return true;
+      }
+      if(path==="/auth/profile"&&req.method==="PUT") {
+        const account=await accountFromRequest(req);if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
+        const body=await readJson(req),name=typeof body.name==="string"?body.name.trim():"";
+        const preset=["traveler","forest","explorer"].includes(body.preset)?body.preset:"traveler";
+        if(!name||name.length>18){sendJson(res,400,{error:"PROFILE_INVALID"});return true;}
+        const profile={name,preset};await database.updateAccountProfile(account.player_id,profile);
+        sendJson(res,200,{profile});return true;
+      }
+      if(path==="/auth/logout"&&req.method==="POST") {
+        const token=bearer(req);if(token)await database.deleteAccountSession(crypto.createHash("sha256").update(token).digest("hex"));
+        sendJson(res,200,{ok:true});return true;
+      }
+      sendJson(res,404,{error:"NOT_FOUND"});return true;
+    } catch(error) {
+      const status=error.message==="USERNAME_TAKEN"?409:error.message==="DATABASE_UNAVAILABLE"?503:error.message==="BODY_TOO_LARGE"?413:400;
+      sendJson(res,status,{error:error.message||"REQUEST_FAILED"});return true;
+    }
   }
-  if (req.url.startsWith("/health")) {
-    database.health().then(db => {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: "wildland-survival-server", database: db }));
-    }).catch(() => {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: "wildland-survival-server", database: { configured: false, connected: false } }));
-    });
-    return;
+  if(path==="/servers") {sendJson(res,200,{servers:getServerList()});return true;}
+  if(path==="/health") {
+    try{const db=await database.health();sendJson(res,200,{ok:true,service:"wildland-survival-server",database:db});}
+    catch{sendJson(res,200,{ok:true,service:"wildland-survival-server",database:{configured:false,connected:false}});}
+    return true;
   }
-  res.writeHead(404);
-  res.end("Not found");
+  return false;
+}
+const server = http.createServer(async (req,res) => {
+  try { if(await handleApi(req,res))return;res.writeHead(404);res.end("Not found"); }
+  catch(error){sendJson(res,500,{error:"INTERNAL_ERROR"});}
 });
 
 const wss = new WebSocketServer({ server, maxPayload: 8192 });
