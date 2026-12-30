@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const SERVER_IDS = ["official-1x","loot-2x","loot-3x","loot-5x","loot-10x","loot-50x"];
 const pools = new Map();
+const poolsByUrl = new Map();
 const ready = new Set();
 
 function envName(serverId) {
@@ -14,40 +15,60 @@ function poolFor(serverId) {
   if (pools.has(serverId)) return pools.get(serverId);
   const connectionString = process.env[envName(serverId)] || process.env.DATABASE_URL;
   if (!connectionString) return null;
-  const pool = new Pool({
-    connectionString,
-    ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
-    max: 2,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000
-  });
-  pool.on("error", error => console.error("PostgreSQL pool error (" + serverId + "):", error.message));
+
+  // Reuse one connection pool for server IDs that share the same PostgreSQL URL.
+  let pool = poolsByUrl.get(connectionString);
+  if (!pool) {
+    pool = new Pool({
+      connectionString,
+      ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
+      max: 4,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000
+    });
+    pool.on("error", error => console.error("PostgreSQL pool error:", error.message));
+    poolsByUrl.set(connectionString, pool);
+  }
   pools.set(serverId, pool);
   return pool;
 }
+
 async function initializeDatabase(serverIds = SERVER_IDS) {
   const sql = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
+  const groups = new Map();
   const results = {};
-  await Promise.all(serverIds.map(async serverId => {
+
+  for (const serverId of serverIds) {
     const pool = poolFor(serverId);
     if (!pool) {
       results[serverId] = { configured: false, connected: false };
       console.warn("No PostgreSQL URL configured for " + serverId + "; persistence is disabled.");
-      return;
+      continue;
     }
+    if (!groups.has(pool)) groups.set(pool, []);
+    groups.get(pool).push(serverId);
+  }
+
+  // Run schema creation once per distinct database, not once per logical server.
+  await Promise.all(Array.from(groups.entries(), async ([pool, ids]) => {
     try {
       await pool.query(sql);
-      ready.add(serverId);
-      results[serverId] = { configured: true, connected: true };
-      console.log("PostgreSQL database ready for " + serverId + ".");
+      for (const id of ids) {
+        ready.add(id);
+        results[id] = { configured: true, connected: true };
+      }
+      console.log("PostgreSQL database ready for: " + ids.join(", ") + ".");
     } catch (error) {
-      ready.delete(serverId);
-      results[serverId] = { configured: true, connected: false, error: error.message };
-      console.error("PostgreSQL initialization failed (" + serverId + "):", error.message);
+      for (const id of ids) {
+        ready.delete(id);
+        results[id] = { configured: true, connected: false, error: error.message };
+      }
+      console.error("PostgreSQL initialization failed for " + ids.join(", ") + ":", error.message);
     }
   }));
   return results;
 }
+
 async function health() {
   const servers = {};
   await Promise.all(SERVER_IDS.map(async serverId => {
@@ -74,6 +95,7 @@ async function health() {
     servers
   };
 }
+
 async function savePlayerSnapshot(playerId, serverId, state, sleeping) {
   const pool = poolFor(serverId);
   if (!pool || !ready.has(serverId)) return false;
@@ -96,6 +118,6 @@ async function getSleepingPlayers(serverId) {
   return result.rows.map(row => ({ playerId: row.player_id, state: row.data?.state || null }));
 }
 async function close() {
-  await Promise.allSettled(Array.from(pools.values(), pool => pool.end()));
+  await Promise.allSettled(Array.from(new Set(poolsByUrl.values()), pool => pool.end()));
 }
 module.exports = { initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, close, SERVER_IDS };
