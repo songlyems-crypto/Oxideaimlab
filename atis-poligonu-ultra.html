@@ -103,7 +103,7 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <label>Yüksek kaliteli gölgeler<input type="checkbox" id="shadows"></label>
 <label>Renk profili<select id="colorMode"><option value="normal">Doğal</option><option value="vivid">Canlı</option><option value="colorful">Renkli</option><option value="realistic">Gerçekçi</option><option value="dark">Karanlık</option></select></label>
 <label>Partikül efektleri<input type="checkbox" id="particles"></label>
-<label>Render çözünürlüğü <span id="pixelVal">125%</span><input type="range" id="pixelQuality" min="0.75" max="1.5" step="0.05"></label>
+<label>Render çözünürlüğü <span id="pixelVal">125%</span><input type="range" id="pixelQuality" min="0.75" max="1.25" step="0.05"></label>
 <p style="font-size:11px;opacity:.8">Yüksek değer daha keskin görüntü verir; cihaz ısınır veya yavaşlarsa düşür.</p>
 </details>
 <details><summary style="padding:9px 0;font-weight:900;color:#f5bd75">Jiroskop</summary>
@@ -465,10 +465,10 @@ if(bk<3||bk==6||bk==7)return ax?[bk,bm,e(qx),y,g(qz),1]:[bk,bm,g(qx),y,e(qz),0];
 return[bk,bm,g(qx),y,g(qz),ax?(fx<0?1:3):(fz<0?0:2)]}
 function parts3([k,m,x,y,z,r]){return spec(k).map(([u,b,v,w,h,d,door,materialKey])=>{const [dx,dz]=[[u,v],[v,-u],[-u,-v],[-v,u]][r];return{x:x+dx,y:y+b,z:z+dz,w:r%2?d:w,h,d:r%2?w:d,door,mat:materialKey==='fabric'?bedFabric:materialKey==='wood'?bedWood:door?MAT[0][1]:MAT[m][1]}})}
 function add(pc){base.push(pc);if(pc[0]>=9){const group=new T.Group();parts3(pc).forEach(o=>{const m=new T.Mesh(new T.BoxGeometry(o.w,o.h,o.d),o.mat);m.position.set(o.x,o.y+o.h/2,o.z);m.castShadow=true;m.receiveShadow=true;group.add(m)});group.userData={pc,x:pc[2],z:pc[4],type:pc[0]===9?'quick':'fabric'};S.add(group);bedObjects.push(group);return}parts3(pc).forEach(o=>{o.m=box(o.w,o.h,o.d,0,o.x,o.y+o.h/2,o.z);o.m.material=o.mat;if(o.door)o.m.material=metal;o.m.castShadow=o.m.receiveShadow=true;o.pc=pc;o.hp=pc[0]===8?BUILD_HP.turret:MAT_HP[pc[1]];o.maxHp=o.hp;walls.push(o)})}
-function drop(pc){holes.splice(0).forEach(h=>S.remove(h));for(let i=walls.length-1;i>=0;i--)if(walls[i].pc===pc){S.remove(walls[i].m);walls.splice(i,1)}for(let i=bedObjects.length-1;i>=0;i--)if(bedObjects[i].userData.pc===pc){S.remove(bedObjects[i]);bedObjects.splice(i,1)}base.splice(base.indexOf(pc),1)}
+function drop(pc){holes.splice(0).forEach(h=>S.remove(h));for(let i=walls.length-1;i>=0;i--)if(walls[i].pc===pc){S.remove(walls[i].m);if(walls[i].m.geometry)walls[i].m.geometry.dispose();walls.splice(i,1)}for(let i=bedObjects.length-1;i>=0;i--)if(bedObjects[i].userData.pc===pc){const bed=bedObjects[i];S.remove(bed);bed.traverse(o=>{if(o.geometry)o.geometry.dispose()});bedObjects.splice(i,1)}base.splice(base.indexOf(pc),1)}
 const keep=()=>{try{localStorage.setItem('poligonUs',JSON.stringify(base))}catch(e){}};
 const gh3=new T.Group();S.add(gh3);const gm=new T.MeshBasicMaterial({color:0x6fe0ff,transparent:true,opacity:.35,depthWrite:false});
-function ghost(){gh3.visible=!!bon;if(!bon)return;const a=aim(),key=a.join();if(key==gKey)return;gKey=key;gh3.clear();parts3(a).forEach(o=>box(o.w,o.h,o.d,0,o.x,o.y+o.h/2,o.z,gh3).material=gm)}
+function ghost(){gh3.visible=!!bon;if(!bon)return;const a=aim(),key=a.join();if(key==gKey)return;gKey=key;gh3.children.forEach(o=>{if(o.geometry)o.geometry.dispose()});gh3.clear();parts3(a).forEach(o=>box(o.w,o.h,o.d,0,o.x,o.y+o.h/2,o.z,gh3).material=gm)}
 const names3=()=>{$('bk').textContent=KIND[bk];$('bm').textContent=bk>=9?'Yatak':MAT[bm][0]+' ('+(bk===8?BUILD_HP.turret:MAT_HP[bm])+' HP)'};const wheel=$('buildWheel');KIND.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='position:absolute;left:50%;top:50%;width:92px;min-height:38px;white-space:normal;transform:translate(-50%,-50%) translate('+Math.round(Math.cos((i/KIND.length)*Math.PI*2-Math.PI/2)*102)+'px,'+Math.round(Math.sin((i/KIND.length)*Math.PI*2-Math.PI/2)*102)+'px)';b.onclick=()=>{bk=i;wheel.style.display='none';names3();gKey=''};wheel.appendChild(b)});names3();
 $('bt').onclick=()=>{audio();bon^=1;$('bp').style.display=bon?'inline':'none';wheel.style.display='none';$('bt').textContent=bon?'Kapat':'İnşa'};
 $('bk').onclick=()=>{wheel.style.display=wheel.style.display==='grid'?'none':'grid'};$('bm').onclick=()=>{bm=(bm+1)%MAT.length;names3();gKey=''};
@@ -558,7 +558,7 @@ $('cal').onclick=()=>{cal=null;show('cal',0)};
 addEventListener('orientationchange',()=>{gp=null;sx=sy=0;cfg.ko=angle();save()});
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',()=>{gp=null;sx=sy=0;cfg.ko=angle();save()});
 const applyGraphics=()=>{
- const maxRatio=Math.min(devicePixelRatio||1,1.25);
+ const maxRatio=Math.min(devicePixelRatio||1,/Android|iPhone|iPad/i.test(navigator.userAgent)?1.1:1.25);
  const ratio=Math.max(.65,Math.min(maxRatio,cfg.pixelQuality||1));
  R.setPixelRatio(ratio);
  const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
