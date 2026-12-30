@@ -1049,7 +1049,7 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  <div id="wildlandInvCounts" class="invGrid"></div>
  <h3>Yakındaki kaynak / ganimet</h3><button id="wildlandGather">Kaynak topla</button><button id="wildlandLoot">Sandığı yağmala</button>
  <h3>Üretim</h3><div id="wildlandCraftList"></div>
- <h3>Hızlı işlemler</h3><button id="wildlandUseBandage">Bandaj kullan</button><button id="wildlandCraftAmmo">Şarjör doldur</button>
+ <h3>Hızlı işlemler</h3><button id="wildlandUseBandage">Bandaj kullan</button>
 </section>
 <script id="wildland-inventory-script">
 (()=>{
@@ -1077,7 +1077,7 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  $('wildlandLoot').onclick=()=>{const n=nearestCache();if(!n){hint('Yakında açılmamış ganimet sandığı yok.');return}looted.add('cache:'+n.id);inv.scrap+=5+Math.floor(Math.random()*8);inv.metal+=2+Math.floor(Math.random()*4);inv.cloth+=2+Math.floor(Math.random()*4);if(Math.random()<.35)inv.bandage++;save();draw();hint('Ganimet bulundu: hurda, metal ve kumaş.');};
  $('wildlandCraftList').addEventListener('click',e=>{const b=e.target.closest('button[data-recipe]');if(b)craft(b.dataset.recipe)});
  $('wildlandUseBandage').onclick=()=>{if(!inv.bandage){hint('Bandajın yok. Üretim bölümünden hazırlayabilirsin.');return}if(typeof myHp==='undefined'||myHp>=100){hint('Sağlığın zaten dolu.');return}inv.bandage--;myHp=Math.min(100,myHp+35);save();draw();hint('Bandaj kullanıldı. Sağlık yenilendi.');};
- $('wildlandCraftAmmo').onclick=()=>{if(typeof w==='undefined'||typeof ammo==='undefined'||typeof W==='undefined'){hint('Mühimmat sistemi hazır değil.');return}const cost=10;if(inv.scrap<cost){hint('Bir şarjör için 10 hurda gerekli.');return}inv.scrap-=cost;ammo[w]=W[w][3];save();draw();hint('Seçili silahın şarjörü dolduruldu.');};
+
  $('wildlandInventoryOpen').onclick=()=>{if(typeof mode!=='undefined'&&mode!==5){hint('Envanter kaynakları Açık Dünya modunda toplanır.');}panel.style.display='block';draw()};
  $('wildlandInventoryClose').onclick=()=>{panel.style.display='none'};
  draw();
