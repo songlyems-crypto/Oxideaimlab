@@ -372,4 +372,107 @@ let perfLow=0,perfHigh=0,perfCheck=performance.now(),adaptiveRatio=R.getPixelRat
  adaptive();
  },1800)})();
 requestAnimationFrame(loop);
-</script></body></html>
+</script>
+<style>
+#onlineOpen{position:fixed;top:8px;right:100px;padding:8px 12px;background:#10201ddd;color:#f3ead2;border:1px solid #f3ead2;z-index:3;font:600 14px system-ui}
+#onlinePanel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);max-height:90vh;overflow:auto;background:#10201df5;color:#f3ead2;padding:16px;border:1px solid #ff8a2a;display:none;touch-action:pan-y}
+#onlinePanel *{touch-action:auto}#onlinePanel input,#onlinePanel select{width:100%;padding:9px;margin:5px 0 10px;background:#f3ead2;color:#10201d;border:0}
+#onlinePanel button{padding:9px 11px;margin:3px;background:#f3ead2;color:#10201d;border:0;font-weight:700}
+#onlineStatus{font-size:13px;white-space:pre-wrap;margin:8px 0;color:#bfe6c0}
+</style>
+<button id="onlineOpen">ONLINE</button>
+<div id="onlinePanel">
+  <h3>Oxide AimLab Online</h3>
+  <label>Sunucu adresi (https://... veya wss://...)</label>
+  <input id="onlineUrl" placeholder="Sunucu adresini buraya yapıştır">
+  <label>Takım boyutu</label>
+  <select id="onlineSize"><option value="1">1V1</option><option value="2">2V2</option><option value="3">3V3</option><option value="4">4V4</option><option value="5">5V5</option></select>
+  <button id="onlineConnect">Bağlan</button>
+  <button id="onlineCreate">Özel oda oluştur</button>
+  <label>Oda kodu</label><input id="onlineCode" maxlength="12" placeholder="Oda kodu">
+  <button id="onlineJoin">Odaya katıl</button>
+  <button id="onlineQueue">Rastgele eşleş</button>
+  <button id="onlineCancel">Kuyruktan çık</button>
+  <p id="onlineStatus">Henüz bağlanmadı.</p>
+  <button id="onlineClose">Kapat</button>
+</div>
+<script>
+(()=>{
+  const el=id=>document.getElementById(id);
+  const status=el('onlineStatus');
+  let socket=null, playerId=null, inMatch=false, lastSend=0;
+  const remotes=new Map();
+  try{el('onlineUrl').value=localStorage.getItem('oxideOnlineUrl')||''}catch(e){}
+  function say(t){status.textContent=t}
+  function wsAddress(){
+    let value=el('onlineUrl').value.trim();
+    if(value.startsWith('https://'))value='wss://'+value.slice(8);
+    else if(value.startsWith('http://'))value='ws://'+value.slice(7);
+    if(!/^wss?:\/\//i.test(value))throw new Error('Sunucu adresi https:// veya wss:// ile başlamalı.');
+    return value.replace(/\/$/,'');
+  }
+  function connect(){
+    let address;
+    try{address=wsAddress()}catch(e){say(e.message);return}
+    try{localStorage.setItem('oxideOnlineUrl',el('onlineUrl').value.trim())}catch(e){}
+    if(socket&&socket.readyState===WebSocket.OPEN){say('Zaten bağlı.');return}
+    try{socket=new WebSocket(address)}catch(e){say('Bağlantı kurulamadı: '+e.message);return}
+    say('Sunucuya bağlanılıyor…');
+    socket.onopen=()=>say('Sunucuya bağlandı. Oda oluşturabilir veya eşleşebilirsin.');
+    socket.onmessage=event=>{
+      let msg;try{msg=JSON.parse(event.data)}catch(e){return}
+      if(msg.type==='connected'){playerId=msg.playerId;return}
+      if(msg.type==='room_created'){el('onlineCode').value=msg.code;say('Özel oda hazır. Kod: '+msg.code+'\nDiğer oyuncular bu kodla katılabilir.');return}
+      if(msg.type==='room_joined'||msg.type==='room_updated'){
+        const ids=msg.players||[];ids.forEach(id=>{if(id!==playerId&&!remotes.has(id))createRemote(id)});
+        say('Oda '+msg.code+' · '+ids.length+' oyuncu');return
+      }
+      if(msg.type==='match_started'||msg.type==='match_found'){
+        inMatch=true;const ids=(msg.players||[]).map(p=>typeof p==='string'?p:p.id);
+        ids.forEach(id=>{if(id!==playerId&&!remotes.has(id))createRemote(id)});
+        say('Eşleşme hazır! Oda: '+msg.code+'\nOyuncu sayısı: '+ids.length);return
+      }
+      if(msg.type==='player_state'){updateRemote(msg.playerId,msg.state);return}
+      if(msg.type==='player_left'){
+        removeRemote(msg.playerId);return
+      }
+      if(msg.type==='queue_joined'){say('Eşleşme aranıyor…');return}
+      if(msg.type==='queue_cancelled'){say('Eşleşme kuyruğundan çıktın.');return}
+      if(msg.type==='error'){say('Sunucu: '+msg.code);return}
+      if(msg.type==='heartbeat'){send({type:'ping'});return}
+    };
+    socket.onclose=()=>{inMatch=false;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
+    socket.onerror=()=>say('Bağlantı hatası. Sunucu adresini ve yayın durumunu kontrol et.');
+  }
+  function send(data){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
+  function createRemote(id){
+    const g=new T.Group();
+    const body=new T.Mesh(new T.BoxGeometry(.55,1.1,.3),new T.MeshLambertMaterial({color:0x36b8d1}));
+    body.position.y=.8;g.add(body);
+    const head=new T.Mesh(new T.SphereGeometry(.22,10,8),new T.MeshLambertMaterial({color:0xe7c39b}));
+    head.position.y=1.55;g.add(head);S.add(g);remotes.set(id,g);
+  }
+  function updateRemote(id,state){
+    if(!state||id===playerId)return;
+    if(!remotes.has(id))createRemote(id);
+    const g=remotes.get(id);
+    g.position.set(state.x,0,state.z);g.rotation.y=state.yaw||0;
+  }
+  function removeRemote(id){const g=remotes.get(id);if(g){S.remove(g);remotes.delete(id)}}
+  function clearRemotes(){for(const id of remotes.keys())removeRemote(id)}
+  el('onlineOpen').onclick=()=>{el('onlinePanel').style.display='block';firing=0};
+  el('onlineClose').onclick=()=>el('onlinePanel').style.display='none';
+  el('onlineConnect').onclick=connect;
+  el('onlineCreate').onclick=()=>{if(!socket||socket.readyState!==WebSocket.OPEN)connect();setTimeout(()=>send({type:'create_room',teamSize:+el('onlineSize').value}),350)};
+  el('onlineJoin').onclick=()=>send({type:'join_room',code:el('onlineCode').value.trim()});
+  el('onlineQueue').onclick=()=>send({type:'join_queue',teamSize:+el('onlineSize').value});
+  el('onlineCancel').onclick=()=>send({type:'cancel_queue'});
+  setInterval(()=>{
+    if(!inMatch||!socket||socket.readyState!==WebSocket.OPEN||!playerId)return;
+    const now=Date.now();if(now-lastSend<100)return;lastSend=now;
+    send({type:'player_state',state:{x:px,y:py,z:pz,yaw,pitch}});
+  },100);
+  window.addEventListener('beforeunload',()=>{try{send({type:'leave_room'})}catch(e){}});
+})();
+</script>
+</body></html>
