@@ -332,7 +332,7 @@ targets.forEach((g,i)=>{const d=g.userData;if(d.down){d.down-=dt;g.rotation.x=-1
 show('scope',ads&&w==3);$('x').textContent=ads?(w==3?'':w==2?'•':''):'+';$('x').style.color=ads?'#f33':'#fff';
 $('hm').style.opacity=Math.max(0,$('hm').style.opacity-dt*5);
 const acc=st.s?Math.round(st.h/st.s*100):0,hsr=st.h?Math.round(st.hs/st.h*100):0;
-if(round&&$('menu').style.display!=='block'&&$('characterPanel').style.display!=='block'&&$('bar').style.display!=='block'&&$('onlinePanel').style.display!=='block'&&!$('wildlandSystems').matches('.open')&&!$('wildMapOverlay')?.classList.contains('open')){round-=dt;if(round<=0){round=0;firing=0;$('rt').textContent=`Tur bitti\nAtış: ${st.s}   İsabet: ${st.h} (%${acc})\nKafa vuruşu: ${st.hs} (%${hsr})\nDevrilen hedef: ${st.k}`;show('res',1)}}
+if(round&&$('menu').style.display!=='block'&&$('characterPanel').style.display!=='block'&&$('bar').style.display!=='block'&&$('onlinePanel').style.display!=='block'&&$('wildlandSystems').style.display!=='block'&&!$('wildMapOverlay')?.classList.contains('open')){round-=dt;if(round<=0){round=0;firing=0;$('rt').textContent=`Tur bitti\nAtış: ${st.s}   İsabet: ${st.h} (%${acc})\nKafa vuruşu: ${st.hs} (%${hsr})\nDevrilen hedef: ${st.k}`;show('res',1)}}
 $('stat').textContent=`İsabet %${acc}\nKafa %${hsr}`+(round?`\nSüre ${Math.ceil(round)}`:'');
 const deg=((-yaw*180/Math.PI)%360+360)%360;$('top').textContent=['K','KD','D','GD','G','GB','B','KB'][Math.round(deg/45)%8]+' '+Math.round(deg)+'°';
 $('ammo').textContent=reload?'Dolduruluyor':ammo[w]+' / '+a[3];
@@ -350,7 +350,7 @@ const planks=skin('#8a6440',x=>{lines(x,'#4e351f',8,3,i=>{x.moveTo(0,i*16);x.lin
 const grass=skin('#687d45',x=>{for(let i=0;i<900;i++){x.fillStyle=i%2?'#7d9152':'#556b38';x.fillRect(Math.random()*128,Math.random()*128,2,3)}});grass.map.repeat.set(20,26);
 walls.forEach(o=>o.m.material=planks);rangeFloor.material=grass;
 function mesh(geo,c,x,y,z){const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:c,flatShading:true}));m.position.set(x,y,z);S.add(m);return m}
-function inst(geo,c,l){const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:c,flatShading:true}),l.length),o=new T.Object3D();l.forEach(([x,y,z,w,h],i)=>{o.position.set(x,y,z);o.scale.set(w,h,w);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;S.add(m)}
+function inst(geo,c,l){const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:c,flatShading:true}),l.length),o=new T.Object3D();l.forEach(([x,y,z,w,h],i)=>{o.position.set(x,y,z);o.scale.set(w,h,w);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;S.add(m);return m}
 // WILDLAND SURVIVAL: wipe biyomlu açık dünya prototipi
 const storageGet=(key,fallback)=>{try{return localStorage.getItem(key)||fallback}catch(e){return fallback}};
 const activeBiome=storageGet('wildlandBiome','forest');const wipeSeed=+(storageGet('wildlandWipeSeed','1'))||1;let worldSeed=wipeSeed>>>0;const seededRandom=()=>{worldSeed=(worldSeed*1664525+1013904223)>>>0;return worldSeed/4294967296};
@@ -359,9 +359,9 @@ const wipeButton=document.getElementById('newWipe');if(wipeButton)wipeButton.onc
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function groundAt(x,z){
  const r=Math.hypot(x,z),shore=clamp((136-r)/25,0,1);
- const hill=(cx,cz,rx,rz,h)=>h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
+ const seedShiftX=(wipeSeed%89)-44,seedShiftZ=(Math.floor(wipeSeed/89)%89)-44;const hill=(cx,cz,rx,rz,h)=>h*Math.exp(-(((x-(cx+seedShiftX*.28))/rx)**2+((z-(cz+seedShiftZ*.28))/rz)**2));
  const peaks=hill(38,-42,27,34,activeBiome==='snow'?13:activeBiome==='desert'?5.5:activeBiome==='swamp'?2.8:7.5)+hill(-58,-18,24,38,activeBiome==='snow'?10:activeBiome==='desert'?3.5:activeBiome==='swamp'?2:5.8)+hill(22,65,32,26,activeBiome==='snow'?8:activeBiome==='desert'?4:activeBiome==='swamp'?2.5:4.5)+hill(-8,-92,35,23,3.2);
- const ridge=(activeBiome==='snow'?2.1:activeBiome==='desert'?1.5:activeBiome==='swamp'?.35:1.1)*Math.sin(x*.045+z*.022)*Math.cos(z*.038);
+ const ridge=(activeBiome==='snow'?2.1:activeBiome==='desert'?1.5:activeBiome==='swamp'?.35:1.1)*Math.sin(x*.045+z*.022+(wipeSeed%628)*.01)*Math.cos(z*.038+(wipeSeed%311)*.01);
  const wet=activeBiome==='swamp'?-.7*Math.sin(x*.075)*Math.cos(z*.06):0;
  return -2.1+shore*(3.25+peaks+ridge+wet);
 }
@@ -505,10 +505,10 @@ box(.09,.014,.014,0x9aa0a2,.06,.02,.02,guns[3]);box(.028,.028,.028,0x1c1f22,.11,
 box(.014,.014,.16,0x2d3335,0,.12,-.16,guns[4]);[-.09,-.23].forEach(z=>box(.012,.06,.012,0x2d3335,0,.09,z,guns[4]));
 // atmosfer
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
-const sand=mesh(new T.PlaneGeometry(76,96),0xd8c48e,0,-.3,-20);sand.rotation.x=-Math.PI/2;sand.userData.rangeOnly=true;const originalPlace=place;place=function(){originalPlace();sand.visible=mode!==5&&mode!==6;};
+const sand=mesh(new T.PlaneGeometry(76,96),0xd8c48e,0,-.3,-20);sand.rotation.x=-Math.PI/2;sand.userData.rangeOnly=true;
 for(let i=0;i<18;i++){const c=new T.Mesh(new T.SphereGeometry(3,7,5),new T.MeshBasicMaterial({color:0xf4f6f2,fog:false,transparent:true,opacity:.8}));c.scale.set(2+i%3,.45,1);c.position.set(Math.cos(i*2.4)*85,24+i%4*4,Math.sin(i*2.4)*85);S.add(c)}
 const sunBall=new T.Mesh(new T.SphereGeometry(4,16,12),new T.MeshBasicMaterial({color:0xfff2b0,fog:false}));sunBall.position.set(56,88,32);S.add(sunBall);
-inst(new T.ConeGeometry(.03,.18,3),0x6f8c45,Array.from({length:350},()=>[(Math.random()-.5)*34,.07,14-Math.random()*44,1,.6+Math.random()]));
+const rangeGrass=inst(new T.ConeGeometry(.03,.18,3),0x6f8c45,Array.from({length:350},()=>[(Math.random()-.5)*34,.07,14-Math.random()*44,1,.6+Math.random()]));
 const muzzle=new T.PointLight(0xffb040,0,7);muzzle.position.set(.2,-.1,-1);C.add(muzzle);
 targets.concat(balls).forEach(o=>o.traverse(m=>{if(m.isMesh)m.castShadow=true}));
 async function permit(){
@@ -561,7 +561,7 @@ const applyGraphics=()=>{
  const shadows=!!cfg.shadows&&!cfg.fl&&!(mobile&&ratio<1.1);
  R.shadowMap.enabled=shadows;sun.castShadow=shadows;S.traverse(o=>{if(o.isMesh&&o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.needsUpdate=true);else o.material.needsUpdate=true}});sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.near=.5;sun.shadow.camera.far=360;sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;
  const far=Math.max(80,Math.min(500,+cfg.viewDistance||340));
- S.fog.far=far;S.fog.near=far*.38;C.far=far+80;C.updateProjectionMatrix();
+ if(mode===5){S.fog.color.copy(biomeFogColor);S.fog.near=Math.min(42,far*.25);S.fog.far=far}else if(mode===6){S.fog.color.set(0x03060d);S.fog.near=80;S.fog.far=Math.max(220,far)}else{S.fog.near=far*.38;S.fog.far=far}C.far=far+80;C.updateProjectionMatrix();
  const filters={normal:'none',vivid:'saturate(1.28) contrast(1.08)',colorful:'saturate(1.65) contrast(1.06)',realistic:'saturate(.88) contrast(1.08) brightness(.98)',dark:'saturate(.82) brightness(.78) contrast(1.18)'};
  R.domElement.style.filter=filters[cfg.colorMode]||'none';
  if(master)master.gain.setTargetAtTime(cfg.sfxVolume??.8,AC.currentTime,.04);
@@ -912,6 +912,7 @@ requestAnimationFrame(loop);
  $('onlineOpen').addEventListener('click',()=>{onlineWasInGame=document.body.classList.contains('game-active');hideHome()});
  $('onlineClose').addEventListener('click',()=>{panel.style.display='none';if(onlineWasInGame){home.hidden=true;document.body.classList.add('game-active')}else if(inOnlineMatch()){home.hidden=true;document.body.classList.add('game-active')}else showHome();});
  const inOnlineMatch=()=>{const t=$('onlineStatus')?.textContent||'';return t.includes('sunucusuna katıldın')||t.includes('Eşleşme hazır')};
+ $('go').addEventListener('click',()=>{returnHomeOnClose=false});$('edit').addEventListener('click',()=>{returnHomeOnClose=false});
  $('close').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
  $('charClose').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
  $('wildlandSystemsOpen').addEventListener('click',()=>{returnHomeOnClose=!home.hidden;});
