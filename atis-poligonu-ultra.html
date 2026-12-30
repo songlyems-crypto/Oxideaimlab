@@ -65,7 +65,7 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <div id="dmg" class="h" style="left:50%;top:50%;width:200px;height:200px;margin:-100px;border-radius:50%;border:6px solid #0000;border-top-color:#f33;opacity:0"></div>
 <button id="gear">Ayarlar</button>
 <div id="menu" class="pan">
-<label>Mod<select id="mode"><option value="0">Sabit hedef</option><option value="1">Hareketli hedef</option><option value="2">Geri tepme</option><option value="3">Küre avı</option><option value="4">Bot savaşı</option><option value="5">Açık dünya (Ada)</option></select></label>
+<label>Mod<select id="mode"><option value="0">Sabit hedef</option><option value="1">Hareketli hedef</option><option value="2">Geri tepme</option><option value="3">Küre avı</option><option value="4">Bot savaşı</option><option value="5">Açık dünya (Ada)</option><option value="6">Antrenman: Boşluk Arenası</option></select></label>
 <label>Bot zorluğu<select id="df"><option value="0">Kolay</option><option value="1" selected>Orta</option><option value="2">Zor</option></select></label>
 <label>Hassasiyet<input type="range" id="sn" min="0.3" max="3" step="0.1"></label>
 <label>Dürbün hassasiyeti<input type="range" id="ss" min="0.2" max="2" step="0.1"></label>
@@ -111,7 +111,7 @@ const targets=[];for(let i=0;i<5;i++){const g=new T.Group();
 const body=box(.55,1.1,.25,0xd9cdb0,0,.95,0,g),head=box(.3,.3,.25,0xff8a2a,0,1.68,0,g);box(.08,.4,.08,0x333333,0,.2,0,g);
 head.userData={t:g,head:1};body.userData={t:g};g.userData={hp:100,down:0};S.add(g);targets.push(g)}
 let mode=0,myHp=100;
-function place(){rangeFloor.visible=mode!==5;rangeWalls.forEach(o=>o.m.visible=mode!==5);targets.forEach((g,i)=>{g.position.set(-6+i*3,0,mode>1?-60:-13-(i*7%15));g.visible=mode===5?false:(g.userData.bot?mode==4:mode<2);g.userData.hp=100;g.userData.down=0;g.rotation.x=0});balls.forEach(b=>{b.visible=mode==3;move3(b)});myHp=100}
+function place(){islandWorld.visible=mode===5;voidTraining.visible=mode===6;rangeFloor.visible=mode!==5&&mode!==6;rangeWalls.forEach(o=>o.m.visible=mode!==5&&mode!==6);targets.forEach((g,i)=>{g.position.set(-6+i*3,0,mode>1&&mode!==6?-60:-13-(i*7%15));g.visible=mode===5?false:(g.userData.bot?mode==4:mode<2||mode===6);g.userData.hp=100;g.userData.down=0;g.rotation.x=0});balls.forEach(b=>{b.visible=mode==3;move3(b)});myHp=100}
 // name,dmg,delay,mag,reload,auto,adsFov,up,side,noiseHz,thumpHz,dur
 const W=[['AK',34,.133,30,2.4,1,55,.022,.011,1800,110,.22],['Thompson',24,.092,20,1.9,1,60,.012,.007,1300,150,.14],['Deagle',60,.32,7,1.6,0,52,.065,.014,2600,85,.32],['DVL',130,1.4,5,3,0,18,.11,.01,3200,60,.6],['B51',31,.11,75,4.6,1,58,.019,.015,1500,95,.24]];
 const ammo=W.map(w=>w[3]);
@@ -245,7 +245,7 @@ $('hitSound').value=cfg.hitSound;
 $('hitSound').onchange=e=>{cfg.hitSound=+e.target.value;save()};
 $('hitPreview').onclick=()=>{audio();playHitSound(true)};
 const reset=()=>{st={s:0,h:0,hs:0,k:0};W.forEach((a,i)=>ammo[i]=a[3]);reload=0;holes.splice(0).forEach(h=>S.remove(h))};
-$('mode').onchange=e=>{mode=+e.target.value;round=0;reset();place();if(mode===2){px=0;pz=-18;yaw=pitch=0}else if(mode===5){px=0;pz=3;yaw=0;pitch=0;py=groundAt(px,pz);S.fog.near=130;S.fog.far=340;C.far=420;C.updateProjectionMatrix()}else{px=0;pz=3;py=0;S.fog.near=42;S.fog.far=118;C.far=200;C.updateProjectionMatrix()}};
+$('mode').onchange=e=>{mode=+e.target.value;round=0;reset();place();if(mode===2){px=0;pz=-18;yaw=pitch=0}else if(mode===5){px=0;pz=3;yaw=0;pitch=0;py=groundAt(px,pz);S.background=new T.Color(0xb0cdd2);S.fog.color.set(0xb0cdd2);S.fog.near=130;S.fog.far=340;C.far=420;C.updateProjectionMatrix()}else if(mode===6){px=0;pz=3;yaw=pitch=0;py=0;S.background=new T.Color(0x03060d);S.fog.color.set(0x03060d);S.fog.near=80;S.fog.far=220;C.far=260;C.updateProjectionMatrix()}else{px=0;pz=3;py=0;S.background=new T.Color(0x9fc4cf);S.fog.color.set(0x9fc4cf);S.fog.near=42;S.fog.far=118;C.far=200;C.updateProjectionMatrix()}};
 $('go').onclick=()=>{show('menu',0);reset();place();round=mode===5?0:60};
 $('edit').onclick=()=>{show('menu',0);show('bar',1);edit=1;firing=0;$('es').value=L[sel][2];$('eo').value=L[sel][3];layout()};
 $('done').onclick=()=>{edit=0;show('bar',0);save();layout()};
@@ -307,6 +307,7 @@ function groundAt(x,z){
  const ridge=1.1*Math.sin(x*.045+z*.022)*Math.cos(z*.038);
  return -2.1+shore*(3.25+peaks+ridge);
 }
+const islandWorld=new T.Group(),islandStart=S.children.length;
 {
  const N=100,step=3,verts=[],cols=[],idx=[];
  const grassA=new T.Color(0x71894a),grassB=new T.Color(0x526c3b),sandC=new T.Color(0xc5b17c),rockC=new T.Color(0x777b78),snowC=new T.Color(0xd6dedb);
@@ -347,6 +348,17 @@ for(let i=0;i<28;i++){
 const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3f7fb8');g.addColorStop(.5,'#b9d6da');x.fillStyle=g;x.fillRect(0,0,4,256)}S.background=new T.CanvasTexture(sky);S.fog.color.set(0xb0cdd2);
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.position.set(14,22,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-30,right:30,top:35,bottom:-35,near:.5,far:100});
 S.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});C.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});
+for(const child of S.children.slice(islandStart))islandWorld.add(child);S.add(islandWorld);
+// Ayrı antrenman boyutu: çevresi tamamen boşluk olan yükseltilmiş platform
+const voidTraining=new T.Group();
+const voidMat=new T.MeshStandardMaterial({color:0x202b30,roughness:.92,metalness:.08});
+const voidFloor=new T.Mesh(new T.BoxGeometry(58,1,78),voidMat);voidFloor.position.set(0,-.55,-18);voidFloor.receiveShadow=true;voidTraining.add(voidFloor);
+const edgeMat=new T.MeshStandardMaterial({color:0xc27b3d,roughness:.55,metalness:.25,emissive:0x3a1606});
+for(const [x,z,w,d] of [[0,-57,58,.28],[0,21,58,.28],[-29,-18,.28,78],[29,-18,.28,78]]){const edge=new T.Mesh(new T.BoxGeometry(w,.08,d),edgeMat);edge.position.set(x,.02,z);voidTraining.add(edge)}
+const grid=new T.GridHelper(58,29,0x53636a,0x35434a);grid.position.set(0,.012,-18);voidTraining.add(grid);
+let starSeed=731;const starRand=()=>{starSeed=(starSeed*1664525+1013904223)>>>0;return starSeed/4294967296};
+const starGeo=new T.BufferGeometry(),starPos=[];for(let i=0;i<420;i++){const a=starRand()*Math.PI*2,r=55+starRand()*130;starPos.push(Math.cos(a)*r,8+starRand()*95,-18+Math.sin(a)*r)}starGeo.setAttribute("position",new T.Float32BufferAttribute(starPos,3));
+const stars=new T.Points(starGeo,new T.PointsMaterial({color:0x9eafc2,size:.28,transparent:true,opacity:.8}));voidTraining.add(stars);S.add(voidTraining);voidTraining.visible=false;
 // üs kurma
 const stone=skin('#8b8d88',x=>{lines(x,'#55574f',5,3,i=>{x.moveTo(0,i*32);x.lineTo(128,i*32)});lines(x,'#55574f',8,3,i=>{const a=i*53%128;x.moveTo(a,i%4*32);x.lineTo(a,i%4*32+32)})});stone.map.repeat.set(1,1);
 const KIND=['Duvar','Kapı','Pencere','Zemin/Tavan','Merdiven'],MAT=[['Ahşap',planks],['Taş',stone]];let bk=0,bm=0,bon=0,base=[],gKey='';
@@ -458,7 +470,7 @@ const applyGraphics=()=>{
  const ratio=Math.max(.35,Math.min(maxRatio,cfg.pixelQuality||1));
  R.setPixelRatio(ratio);
  const shadows=!!cfg.shadows&&!cfg.fl;
- R.shadowMap.enabled=shadows;sun.castShadow=shadows;
+ R.shadowMap.enabled=shadows;sun.castShadow=shadows;sun.shadow.mapSize.set(ratio>=1?2048:1024,ratio>=1?2048:1024);sun.shadow.camera.near=.5;sun.shadow.camera.far=140;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;
  const far=Math.max(80,Math.min(500,+cfg.viewDistance||340));
  S.fog.far=far;S.fog.near=far*.38;C.far=far+80;C.updateProjectionMatrix();
  const filters={normal:'none',vivid:'saturate(1.28) contrast(1.08)',colorful:'saturate(1.65) contrast(1.06)',realistic:'saturate(.88) contrast(1.08) brightness(.98)',dark:'saturate(.82) brightness(.78) contrast(1.18)'};
