@@ -48,7 +48,15 @@ input[type=range]{width:55%;accent-color:var(--a)}
 #hp i{background:linear-gradient(90deg,#5cae58,#b7df72)!important}
 #dmg{filter:drop-shadow(0 0 8px #f33)}
 #x{font-weight:300;text-shadow:0 0 8px #fff9}
-</style></head><body>
+</style></head><body><style>
+#wildlandIntro{position:fixed;inset:0;z-index:20;background:#081216;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#wildlandIntro img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#wildlandIntro button{position:relative;z-index:1;margin-top:min(66vh,580px);padding:14px 34px;border:2px solid #f5bd75;border-radius:10px;background:#182b2beF;color:#fff2d9;font:900 19px system-ui;letter-spacing:2px;box-shadow:0 6px 28px #000b}
+#wildlandIntro small{position:absolute;bottom:18px;color:#fff0d7;z-index:1;text-shadow:0 2px 5px #000}
+</style>
+<div id="wildlandIntro"><img src="wildland-cover.svg" alt="Wildland Survival kapak görseli"><button id="wildlandStart">OYUNA BAŞLA</button><small>WILDLAND SURVIVAL</small></div>
+<script>(()=>{const intro=document.getElementById('wildlandIntro');document.getElementById('wildlandStart').addEventListener('click',()=>{intro.style.display='none'});})();</script>
+
 <div id="scope"></div><div id="x" class="h">+</div><div id="hm" class="h">✕</div>
 <div id="stat" class="h"></div><div id="top" class="h"></div><div id="ammo" class="h"></div><div id="slots"></div>
 <div id="bb"><button id="bt">İnşa</button><span id="bp"><button id="bk"></button><button id="bm"></button><button id="bpl">Koy</button><button id="brm">Sil</button><button id="bcl">Temizle</button></span></div>
