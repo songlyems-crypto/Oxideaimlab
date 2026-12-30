@@ -84,6 +84,7 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <button id="gear">Ayarlar</button>
 <div id="menu" class="pan">
 <label>Harita biyomu<select id="biome"><option value="forest">Yeşil / Orman</option><option value="snow">Karlı</option><option value="desert">Çöl</option><option value="swamp">Bataklık</option></select></label>
+<button id="newWipe" type="button">Yeni Wipe Haritası Oluştur</button>
 <label>Mod<select id="mode"><option value="0">Sabit hedef</option><option value="1">Hareketli hedef</option><option value="2">Geri tepme</option><option value="3">Küre avı</option><option value="4">Bot savaşı</option><option value="5">Açık dünya (Ada)</option><option value="6">Antrenman: Boşluk Arenası</option></select></label>
 <label>Bot zorluğu<select id="df"><option value="0">Kolay</option><option value="1" selected>Orta</option><option value="2">Zor</option></select></label>
 <label>Hassasiyet<input type="range" id="sn" min="0.3" max="3" step="0.1"></label>
@@ -348,6 +349,7 @@ function inst(geo,c,l){const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial
 // WILDLAND SURVIVAL: wipe biyomlu açık dünya prototipi
 const activeBiome=localStorage.getItem('wildlandBiome')||'forest';
 const biomeSelect=document.getElementById('biome');if(biomeSelect){biomeSelect.value=activeBiome;biomeSelect.onchange=()=>{localStorage.setItem('wildlandBiome',biomeSelect.value);location.reload()}}
+const wipeButton=document.getElementById('newWipe');if(wipeButton)wipeButton.onclick=()=>{localStorage.setItem('wildlandWipeSeed',String(Math.floor(Math.random()*2147483646)+1));location.reload()};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function groundAt(x,z){
  const r=Math.hypot(x,z),shore=clamp((136-r)/25,0,1);
@@ -396,6 +398,25 @@ for(let i=0;i<28;i++){
  const x=(rand()-.5)*230,z=(rand()-.5)*230,y=groundAt(x,z);
  if(y>4)mesh(new T.DodecahedronGeometry(1.8+rand()*3,1),0x777b78,x,y+1.2,z);
 }
+// Biyoma özel büyük anıt siluetleri: keşif noktaları ve endüstriyel alanlar
+const monumentGroup=new T.Group();S.add(monumentGroup);
+function monumentBlock(x,z,w,h,d,color,dy=0){return box(w,h,d,color,x,groundAt(x,z)+h/2+dy,z,monumentGroup)}
+function monumentTank(x,z,r,h,color){const m=new T.Mesh(new T.CylinderGeometry(r,r,h,12),new T.MeshLambertMaterial({color}));m.position.set(x,groundAt(x,z)+h/2,z);monumentGroup.add(m);return m}
+if(activeBiome==='snow'){
+ monumentBlock(-48,-38,22,5,16,0x68747a);monumentBlock(-48,-29,15,2,10,0x87949a);monumentTank(-43,-20,5,7,0x9ca9ae);
+ const dome=new T.Mesh(new T.SphereGeometry(6,16,10,0,Math.PI*2,0,Math.PI/2),new T.MeshLambertMaterial({color:0xb9c2c6}));dome.position.set(48,groundAt(48,-42)+7,-42);monumentGroup.add(dome);monumentBlock(48,-42,13,3,13,0x59636a);
+}else if(activeBiome==='desert'){
+ monumentBlock(-48,-38,28,7,20,0x92744e);monumentBlock(-48,-27,18,2,12,0x72583c);monumentTank(-36,-20,4,9,0x88765d);
+ const dish=new T.Mesh(new T.SphereGeometry(7,16,8,0,Math.PI*2,0,Math.PI/2),new T.MeshLambertMaterial({color:0xc3c1b6,side:T.DoubleSide}));dish.position.set(48,groundAt(48,-42)+12,-42);dish.rotation.x=-.35;monumentGroup.add(dish);monumentBlock(48,-42,2,12,2,0x68645c);
+}else if(activeBiome==='swamp'){
+ for(const [x,z] of [[-50,-40],[-40,-40],[-50,-30],[-40,-30]]){monumentBlock(x,z,8,5,8,0x514c40);monumentBlock(x,z,9,.5,9,0x806b4c,2.8)}
+ monumentTank(45,-40,5,8,0x59665e);monumentBlock(45,-40,13,1,13,0x4a554f,8);
+}else{
+ monumentBlock(-48,-38,28,8,18,0x737b78);monumentBlock(-48,-27,18,2,12,0x8a918d);monumentTank(-34,-20,5,11,0x7d8988);
+ monumentBlock(48,-42,30,7,20,0x77746a);monumentBlock(48,-30,24,2,12,0x5f625e);
+}
+// Anıtların çevresine konteyner ve servis yapıları
+for(let i=0;i<8;i++){const x=-62+i*17,z=56+(i%2)*5;monumentBlock(x,z,7,2.5,3,activeBiome==='desert'?0x987044:0x65736e)}
 // Biyoma göre atmosfer ve sis
 const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),g=x.createLinearGradient(0,0,0,256);const skyStops={forest:['#3f7fb8','#b9d6da'],snow:['#718da8','#dce8ec'],desert:['#b8753e','#e8c58d'],swamp:['#394b48','#84918a']};g.addColorStop(0,skyStops[activeBiome][0]);g.addColorStop(.5,skyStops[activeBiome][1]);x.fillStyle=g;x.fillRect(0,0,4,256)}S.background=new T.CanvasTexture(sky);S.fog.color.set(activeBiome==='snow'?0xb9c9d0:activeBiome==='desert'?0xc7a276:activeBiome==='swamp'?0x66766c:0xb0cdd2);S.fog.near=activeBiome==='swamp'?55:130;S.fog.far=activeBiome==='swamp'?210:340;
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.position.set(14,22,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-30,right:30,top:35,bottom:-35,near:.5,far:100});
