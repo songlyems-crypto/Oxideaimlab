@@ -984,4 +984,135 @@ requestAnimationFrame(loop);
  home.hidden=false;
 })();
 </script>
+
+<style id="wildland-dedicated-menus">
+:root{--wm-bg:#0a1215;--wm-panel:#111d20;--wm-panel2:#19272a;--wm-line:#756b55;--wm-gold:#d49a58;--wm-text:#f0eadb;--wm-muted:#9ca9a5}
+.pan{width:min(94vw,760px);max-height:90vh;padding:22px;background:linear-gradient(145deg,#172326f7,#091215f5);border:1px solid var(--wm-gold);border-radius:5px;box-shadow:0 24px 80px #000d,inset 0 1px #ffffff18;color:var(--wm-text)}
+.pan h2,.pan h3{letter-spacing:.08em;text-transform:uppercase;color:#f1c18a}
+.pan h2{font-size:20px;border-bottom:1px solid #c08a4c66;padding-bottom:12px;margin-bottom:14px}
+.pan button,.pan select{background:linear-gradient(#344448,#1b292c);color:var(--wm-text);border:1px solid #8a795e;border-radius:3px;padding:10px 14px}
+.pan button:active{background:#9b6739}
+.pan label{padding:8px 10px;margin:5px 0;background:#ffffff08;border:1px solid #ffffff12;border-radius:3px}
+.pan details{padding:7px 10px;margin:7px 0;background:#0b1518;border:1px solid #ffffff18}
+#characterPanel{width:min(94vw,560px);text-align:left}
+#characterPanel #avatarPreview{height:270px;background:radial-gradient(ellipse at 50% 90%,#7a845b55,transparent 60%),linear-gradient(140deg,#34464a,#0b1417);border:1px solid #9c8b6a;border-radius:3px}
+#characterPanel label{display:grid;grid-template-columns:1fr minmax(130px,45%);font-size:13px}
+#characterPanel select{max-width:none;width:100%}
+#wildlandMenuHub{display:none;position:fixed;z-index:40;inset:0;background:linear-gradient(115deg,#081114f7,#0c1719f5),radial-gradient(ellipse at 75% 20%,#53624b44,transparent 55%);color:var(--wm-text);font:600 14px system-ui;overflow:auto;touch-action:pan-y}
+#wildlandMenuHub *{box-sizing:border-box;touch-action:pan-y}
+#wmShell{min-height:100%;display:grid;grid-template-columns:220px minmax(0,1fr)}
+#wmRail{padding:22px 14px;background:#070e10d9;border-right:1px solid #b68a554d}
+#wmBrand{font-size:18px;letter-spacing:.16em;font-weight:950;color:#f2d4a5;line-height:1.3}
+#wmBrand small{display:block;font-size:9px;letter-spacing:.3em;color:#a3aaa0;margin-top:5px}
+#wmNav{display:grid;gap:7px;margin-top:32px}
+#wmNav button{width:100%;text-align:left;padding:13px 12px;background:#142124;border:1px solid #ffffff12;border-left:3px solid transparent;color:#c8d0c9;font-weight:800;letter-spacing:.04em}
+#wmNav button[aria-selected=true]{background:linear-gradient(90deg,#68472c,#26302d);border-left-color:#e3a15b;color:#fff1d8}
+#wmCloseHub{margin-top:30px;width:100%;padding:12px;background:#4b2923;border:1px solid #a76b4e;color:#fff}
+#wmMain{padding:clamp(14px,3vw,34px);max-width:1120px;width:100%;margin:auto}
+#wmTopline{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #b68a5555;padding-bottom:14px;margin-bottom:22px}
+#wmTopline span{font-size:11px;letter-spacing:.2em;color:#c69a68}
+#wmPageTitle{font-size:clamp(22px,4vw,34px);letter-spacing:.08em}
+.wmLead{color:#aab6ae;font-size:13px;margin:8px 0 20px}
+.wmGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wmCard{padding:16px;background:linear-gradient(145deg,#1b292b,#10191b);border:1px solid #ffffff1c;box-shadow:0 8px 22px #0005}
+.wmCard h3{font-size:13px;color:#e9b477;letter-spacing:.12em;margin-bottom:10px}
+.wmCard p,.wmCard li{font-size:12px;line-height:1.6;color:#c0c8c0}
+.wmStat{font-size:24px;font-weight:900;color:#f4ead8}
+.wmAction{padding:11px 15px;background:#76502f;color:#fff0d8;border:1px solid #d5a46b;font-weight:900;margin:5px 5px 5px 0}
+.wmMuted{color:#91a09a;font-size:11px}
+.wmResource{display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #ffffff16}
+.wmResource b{color:#edc18d}
+#wmSettingsMount{display:none}
+#wmSettingsMount .pan{display:block;position:static;transform:none;width:100%;max-height:none;overflow:visible;border:0;box-shadow:none;background:transparent;padding:0}
+#wmSettingsMount #close,#wmCharacterMount #charClose{display:none}
+#wmCharacterMount{display:none}
+#wmCharacterMount #characterPanel{display:block;position:static;transform:none;width:100%;max-height:none;overflow:visible;border:0;box-shadow:none;background:transparent;padding:0}
+#wmCharacterMount #characterPanel #charClose{display:none}
+#wmCraftList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.wmRecipe{padding:12px;background:#ffffff09;border:1px solid #ffffff18}
+.wmRecipe strong{display:block;color:#e8bd89;margin-bottom:5px}
+.wmRecipe small{color:#9ba9a1;line-height:1.5}
+#wmBuildActions button{width:100%;text-align:left;margin:4px 0}
+@media(max-width:650px){#wmShell{grid-template-columns:1fr}#wmRail{padding:12px;border-right:0;border-bottom:1px solid #b68a554d}#wmBrand{font-size:14px}#wmNav{display:flex;overflow-x:auto;margin-top:12px;gap:5px}#wmNav button{min-width:max-content;width:auto;padding:10px}#wmCloseHub{position:absolute;right:12px;top:10px;width:auto;margin:0;padding:8px 12px}#wmMain{padding:15px}#wmTopline{padding-right:82px}.wmGrid,#wmCraftList{grid-template-columns:1fr}}
+</style>
+<button id="wildlandMenuOpen" style="position:fixed;z-index:13;right:12px;top:52px;padding:9px 12px;background:#172528;color:#f2e7d2;border:1px solid #c18b54;font-weight:900">MENÜ</button>
+<section id="wildlandMenuHub" aria-label="Wildland Survival oyun menüsü">
+ <div id="wmShell">
+  <aside id="wmRail">
+   <div id="wmBrand">WILDLAND<br>SURVIVAL<small>FIELD OPERATIONS</small></div>
+   <nav id="wmNav">
+    <button data-page="overview" aria-selected="true">GENEL BAKIŞ</button>
+    <button data-page="character">KARAKTER</button>
+    <button data-page="inventory">ENVANTER</button>
+    <button data-page="craft">ÜRETİM</button>
+    <button data-page="build">İNŞA</button>
+    <button data-page="settings">AYARLAR</button>
+    <button data-page="world">DÜNYA & LOOT</button>
+   </nav>
+   <button id="wmCloseHub">OYUNA DÖN</button>
+  </aside>
+  <main id="wmMain">
+   <div id="wmTopline"><div><div id="wmPageTitle">GENEL BAKIŞ</div><span>HAYATTA KAL · KEŞFET · İNŞA ET</span></div><div class="wmMuted">WILDLAND / FIELD UI</div></div>
+   <div id="wmPage"></div>
+   <div id="wmCharacterMount"></div>
+   <div id="wmSettingsMount"></div>
+  </main>
+ </div>
+</section>
+<script id="wildland-menu-hub-script">
+(()=>{
+ const $=id=>document.getElementById(id),hub=$('wildlandMenuHub'),page=$('wmPage'),title=$('wmPageTitle');
+ if(!hub||!page)return;
+ const labels={overview:'GENEL BAKIŞ',character:'KARAKTER',inventory:'ENVANTER',craft:'ÜRETİM',build:'İNŞA',settings:'AYARLAR',world:'DÜNYA & LOOT'};
+ const recipes=[
+ ['HMLMG','Üretilebilir · kaynak ve tarif bağlantısı henüz tamamlanmadı'],
+ ['M249','Üretilemez · kırmızı kart loot’u / kilitli sandık'],
+ ['Minigun','Yalnızca ganimet olarak bulunur'],
+ ['LR-300','Kırmızı kart bölgesi loot’u'],
+ ['M39','Yeşil veya mavi kart bölgesi loot’u'],
+ ['M16A2','Kırmızı kart bölgesi loot’u'],
+ ['L96','Kırmızı kartlı kilitli sandık']
+ ];
+ function inventory(){
+  let bag={wood:0,stone:0,metal:0,hqm:0};
+  try{bag=Object.assign(bag,window.WildlandSurvivalInventory?.get?.()||JSON.parse(localStorage.getItem('wildlandInventoryV1')||'{}'))}catch(e){}
+  const rows=[['Odun','wood'],['Taş','stone'],['Metal cevheri','metal'],['Yüksek kaliteli metal','hqm']];
+  return '<div class="wmGrid">'+rows.map(([n,k])=>'<div class="wmCard"><h3>'+n.toUpperCase()+'</h3><div class="wmStat">'+Math.max(0,Number(bag[k])||0)+'</div><p>Taşıdığın kaynak</p></div>').join('')+'</div><p class="wmLead">Kaynak miktarları mevcut toplama sisteminden okunur. Bu ekranda henüz eşya sürükleme veya bölme özelliği yok.</p>';
+ }
+ function render(id){
+  title.textContent=labels[id]||labels.overview;
+  $('wmNav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.page===id)));
+  $('wmCharacterMount').style.display=id==='character'?'block':'none';
+  $('wmSettingsMount').style.display=id==='settings'?'block':'none';
+  page.style.display=(id==='character'||id==='settings')?'none':'block';
+  if(id==='overview')page.innerHTML='<p class="wmLead">Saha durumun ve hızlı erişim noktaların.</p><div class="wmGrid"><div class="wmCard"><h3>OPERATÖR</h3><div class="wmStat">SURVIVOR</div><p>Karakter görünümünü düzenle.</p><button class="wmAction" data-go="character">KARAKTERİ DÜZENLE</button></div><div class="wmCard"><h3>ENVANTER</h3><div class="wmStat">4</div><p>Temel kaynak türleri.</p><button class="wmAction" data-go="inventory">ENVANTERİ AÇ</button></div><div class="wmCard"><h3>ÜRETİM</h3><div class="wmStat">WORKBENCH</div><p>Tarif kataloğu ve loot kuralları.</p><button class="wmAction" data-go="craft">TARİFLERİ GÖR</button></div><div class="wmCard"><h3>ÜS KURMA</h3><div class="wmStat">BUILD</div><p>Yapı parçaları ve malzeme kademeleri.</p><button class="wmAction" data-go="build">İNŞA MENÜSÜ</button></div></div>';
+  else if(id==='inventory')page.innerHTML='<p class="wmLead">KAYNAKLAR · TAŞIMA DURUMU</p>'+inventory();
+  else if(id==='craft')page.innerHTML='<p class="wmLead">ÜRETİM KATALOĞU · LOOT DIŞI VE ÜRETİLEBİLİR ÖĞELER</p><div id="wmCraftList">'+recipes.map(([n,d])=>'<div class="wmRecipe"><strong>'+n+'</strong><small>'+d+'</small></div>').join('')+'</div><p class="wmLead">Not: Bu ekran şu anda katalogdur; üretim kuyruğu, tezgâh gereksinimleri ve malzeme düşümü henüz oynanışa bağlanmadı.</p>';
+  else if(id==='build')page.innerHTML='<p class="wmLead">YAPI PARÇASI SEÇ · MALZEME KADEMESİ BELİRLE · OYUN İÇİNDE YERLEŞTİR</p><div class="wmGrid"><div class="wmCard"><h3>YAPI PARÇALARI</h3><div id="wmBuildActions">'+['Duvar','Kapı','Pencere','Temel','Çatı','Merdiven','Garaj Kapısı','Kapı Çerçevesi','Taret','Hızlı Yatak','Kumaş Yatak'].map((n,i)=>'<button data-build="'+i+'">'+n+'</button>').join('')+'</div></div><div class="wmCard"><h3>MALZEME KADEMESİ</h3><div id="wmBuildMats">'+['Odun','Taş','Metal','HQM'].map((n,i)=>'<button data-mat="'+i+'">'+n+'</button>').join('')+'</div><p class="wmLead">Seçim, mevcut oyun içi inşa sistemine aktarılır.</p><button class="wmAction" id="wmStartBuild">İNŞA MODUNU AÇ</button></div></div>';
+  else if(id==='world')page.innerHTML='<p class="wmLead">DÜNYA ERİŞİMİ · KARTLI BÖLGELER · GANİMET</p><div class="wmGrid"><div class="wmCard"><h3>YEŞİL KART</h3><p>Başlangıç seviyesi erişim ve temel ganimet.</p></div><div class="wmCard"><h3>MAVİ KART</h3><p>Yeşil karttan ilerleyen orta seviye erişim.</p></div><div class="wmCard"><h3>KIRMIZI KART</h3><p>Üst seviye erişim ve nadir ganimet.</p></div><div class="wmCard"><h3>KİLİTLİ SANDIK</h3><p>Nadir ekipman ve özel ganimet noktası.</p></div></div>';
+  else page.innerHTML='';
+ }
+ $('wmNav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)render(b.dataset.page)});
+ page.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]');if(go){render(go.dataset.go);return}
+  const b=e.target.closest('[data-build]');if(b){const k=+$('wmBuildActions').dataset.selected||0;$('wmBuildActions').dataset.selected=b.dataset.build;document.querySelectorAll('#wmBuildActions button').forEach(x=>x.style.borderColor=x===b?'#e5a65f':'#8a795e');return}
+  const m=e.target.closest('[data-mat]');if(m){$('wmBuildMats').dataset.selected=m.dataset.mat;document.querySelectorAll('#wmBuildMats button').forEach(x=>x.style.borderColor=x===m?'#e5a65f':'#8a795e');return}
+  if(e.target.id==='wmStartBuild'){
+   const k=+$('wmBuildActions').dataset.selected||0,mat=+$('wmBuildMats').dataset.selected||0;
+   $('bk').click();const buttons=[...$('buildWheel').querySelectorAll('button')];if(buttons[k])buttons[k].click();
+   const cur=+$('bm').dataset.mat||0;for(let i=0;i<4;i++){if(i===mat)break;$('bm').click()}
+   $('bt').click();hub.style.display='none';return;
+  }
+ });
+ $('wildlandMenuOpen').addEventListener('click',()=>{hub.style.display='block';render('overview');});
+ $('wmCloseHub').addEventListener('click',()=>hub.style.display='none');
+ $('wmCharacterMount').appendChild($('characterPanel'));
+ $('wmSettingsMount').appendChild($('menu'));
+ $('characterOpen').addEventListener('click',()=>{hub.style.display='block';render('character')});
+ $('gear').addEventListener('click',()=>{hub.style.display='block';render('settings')});
+ $('charClose').addEventListener('click',()=>{hub.style.display='block';render('overview')});
+ $('close').addEventListener('click',()=>{hub.style.display='block';render('overview')});
+ render('overview');
+})();
+</script>
 </body></html>
