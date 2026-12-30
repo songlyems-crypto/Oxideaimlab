@@ -13,7 +13,7 @@ function envName(serverId) {
 function poolFor(serverId) {
   if (!SERVER_IDS.includes(serverId)) return null;
   if (pools.has(serverId)) return pools.get(serverId);
-  const connectionString = process.env[envName(serverId)] || process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL || process.env[envName(serverId)];
   if (!connectionString) return null;
 
   // Reuse one connection pool for server IDs that share the same PostgreSQL URL.
