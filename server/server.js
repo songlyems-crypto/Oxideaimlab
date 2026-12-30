@@ -138,6 +138,7 @@ for (const def of SERVER_DEFS) serverPlayers.set(def.id, new Set());
 function getServerList() {
   return SERVER_DEFS.map(s => ({ ...s, players: serverPlayers.get(s.id).size, online: true }));
 }
+function broadcastServerList() { const payload={servers:getServerList()}; for(const client of clients.values()) send(client,'server_list',payload); }
 const lastMessageAt = new Map();
 const persistentIds = new Map();
 const playerStates = new Map();
@@ -201,7 +202,7 @@ function removePlayer(id) {
   if (serverId) {
     const members = serverPlayers.get(serverId);
     if (members) members.delete(id);
-    playerServers.delete(id);
+    playerServers.delete(id); broadcastServerList();
     for (const otherId of (members || [])) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId: id, serverId }); }
     if (persistentId && lastState) {
       let sleepers = sleepersByServer.get(serverId); if (!sleepers) { sleepers = new Map(); sleepersByServer.set(serverId, sleepers); }
@@ -284,7 +285,7 @@ wss.on("connection", ws => {
             }
           }).catch(error => console.error('Player state restore failed:', error.message));
         }
-        members.add(playerId); playerServers.set(playerId, serverId);
+        members.add(playerId); playerServers.set(playerId, serverId); broadcastServerList();
         send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
         sendBuildSnapshot(ws, serverId);
         const sleepers = sleepersByServer.get(serverId) || new Map(); send(ws, 'sleeping_players', { players: Array.from(sleepers.values()) });
@@ -294,7 +295,7 @@ wss.on("connection", ws => {
       }
       if (msg.type === "leave_server") {
         const serverId = playerServers.get(playerId);
-        if (serverId) { const members = serverPlayers.get(serverId); if (members) { members.delete(playerId); for (const otherId of members) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId }); } } playerServers.delete(playerId); }
+        if (serverId) { const members = serverPlayers.get(serverId); if (members) { members.delete(playerId); for (const otherId of members) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId }); } } playerServers.delete(playerId); broadcastServerList(); }
         send(ws, "server_left"); return;
       }
       if (msg.type === "create_room") {
