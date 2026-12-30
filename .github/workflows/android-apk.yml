@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "atis-poligonu-ultra.html"
+      - "wildland-survival.html"
       - "wildland-cover.svg"
       - "three.min.js"
       - "app/**"
@@ -13,7 +13,7 @@ on:
       - ".github/workflows/android-apk.yml"
   pull_request:
     paths:
-      - "atis-poligonu-ultra.html"
+      - "wildland-survival.html"
       - "wildland-cover.svg"
       - "three.min.js"
       - "app/**"
