@@ -643,6 +643,26 @@ requestAnimationFrame(loop);
 #onlinePanel button,#onlinePanel input,#onlinePanel select{touch-action:manipulation}
 @media(max-width:620px){#wildlandMainMenu .wm-wrap{grid-template-columns:1fr;gap:12px;max-width:440px}#wildlandMainMenu .wm-logo{width:142px}#wildlandMainMenu .wm-name{font-size:27px}#wildlandMainMenu .wm-sub{margin-top:3px}#wildlandMainMenu .wm-actions{gap:8px}#wildlandMainMenu button{min-height:46px;padding:10px 13px}#wildlandMainMenu .wm-foot{margin-top:10px}}
 </style>
+<style id="wildland-server-browser-screen">
+#onlinePanel{display:none;position:fixed;inset:0;left:0;top:0;transform:none;z-index:1100;width:100%;height:100%;max-height:none;box-sizing:border-box;overflow:auto;border:0;border-radius:0;padding:clamp(12px,2.4vw,30px);background:linear-gradient(90deg,rgba(4,8,10,.94),rgba(8,13,15,.82)),url('wildland-cover.svg') center/cover fixed;color:#f3ead2}
+#onlinePanel h3{font-size:clamp(22px,3vw,34px);letter-spacing:.08em;text-transform:uppercase;margin:0 0 16px;padding:8px 0 14px;border-bottom:2px solid #9d3326}
+#onlinePanel>label,#onlinePanel>#onlineUrl,#onlinePanel>#onlineConnect{display:none!important}
+#onlinePanel #wildlandServerFilters{display:grid;grid-template-columns:minmax(180px,2fr) minmax(120px,1fr) minmax(120px,1fr);gap:10px;margin:12px 0 18px}
+#onlinePanel #wildlandServerFilters input,#onlinePanel #wildlandServerFilters select{background:#151b1e;color:#f3ead2;border:1px solid #596064;border-radius:3px;padding:12px}
+#onlinePanel #serverBrowser{margin:0;padding:16px;background:#101619eF;border:1px solid #596064;border-radius:4px;min-height:55vh}
+#onlinePanel #serverBrowser>strong{display:block;font-size:18px;letter-spacing:.08em;padding:4px 0 14px}
+#onlinePanel .serverRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 10px;border-bottom:1px solid #ffffff22;background:#ffffff05}
+#onlinePanel .serverRow:has(button:focus){background:#ffffff12}
+#onlinePanel .serverInfo strong{font-size:15px;letter-spacing:.02em}
+#onlinePanel .serverMeta{font-size:12px;color:#c4c9c8;margin-top:5px}
+#onlinePanel .serverRow button{min-width:92px;background:linear-gradient(#b33c2b,#79251d);color:#fff;border:1px solid #e18a66;border-radius:2px;padding:10px 16px}
+#onlinePanel #serverRefresh,#onlinePanel #serverLeave,#onlinePanel #onlineClose{background:#222b2e;color:#f3ead2;border:1px solid #7b8585;border-radius:2px;padding:11px 18px;margin:14px 8px 0 0}
+#onlinePanel #onlineClose{position:fixed;top:18px;right:20px;margin:0;background:#8c2c22;border-color:#d98767}
+#onlinePanel #onlineStatus{margin:14px 0;padding:10px 12px;background:#070c0dcc;border-left:3px solid #b33c2b;color:#d5e6d5}
+#onlinePanel #onlineCreate,#onlinePanel #onlineJoin,#onlinePanel #onlineQueue,#onlinePanel #onlineCancel,#onlinePanel #onlineCode,#onlinePanel #onlineSize{display:none!important}
+#onlineOpen{display:none!important}
+@media(max-width:650px){#onlinePanel{padding:12px}#onlinePanel #wildlandServerFilters{grid-template-columns:1fr 1fr}#onlinePanel #wfSearch{grid-column:1/-1}#onlinePanel #serverBrowser{padding:10px;min-height:60vh}#onlinePanel .serverRow{padding:11px 5px}#onlinePanel .serverMeta{font-size:10px}#onlinePanel .serverRow button{min-width:65px;padding:9px 10px}}
+</style>
 <section id="wildlandMainMenu" aria-label="WILDLAND SURVIVAL ana menüsü">
  <div class="wm-wrap">
   <div class="wm-brand">
