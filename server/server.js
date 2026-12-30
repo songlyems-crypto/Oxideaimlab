@@ -43,6 +43,12 @@ function getServerList() {
   return SERVER_DEFS.map(s => ({ ...s, players: serverPlayers.get(s.id).size, online: true }));
 }
 const lastMessageAt = new Map();
+const persistentIds = new Map();
+const playerStates = new Map();
+const lastPersistAt = new Map();
+const sleepersByServer = new Map();
+function broadcastSleeping(serverId, playerId, state) { for (const otherId of serverPlayers.get(serverId) || []) { const other = clients.get(otherId); if (other) send(other, 'player_sleeping', { playerId, state, serverId }); } }
+function broadcastAwake(serverId, playerId) { for (const otherId of serverPlayers.get(serverId) || []) { const other = clients.get(otherId); if (other) send(other, 'player_awake', { playerId, serverId }); } }
 
 function send(ws, type, data = {}) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...data }));
@@ -61,12 +67,18 @@ function assignRoom(room) {
 }
 function removePlayer(id) {
   removeFromQueues(id);
-  const serverId = playerServers.get(id);
+  const serverId = playerServers.get(id), persistentId = persistentIds.get(id), lastState = playerStates.get(id);
   if (serverId) {
     const members = serverPlayers.get(serverId);
     if (members) members.delete(id);
     playerServers.delete(id);
     for (const otherId of (members || [])) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId: id, serverId }); }
+    if (persistentId && lastState) {
+      let sleepers = sleepersByServer.get(serverId); if (!sleepers) { sleepers = new Map(); sleepersByServer.set(serverId, sleepers); }
+      sleepers.set(persistentId, { playerId: persistentId, state: lastState });
+      broadcastSleeping(serverId, persistentId, lastState);
+      database.savePlayerSnapshot(persistentId, serverId, lastState, true).catch(error => console.error('Sleep snapshot save failed:', error.message));
+    }
   }
   const code = playerRooms.get(id);
   if (code) {
@@ -74,8 +86,7 @@ function removePlayer(id) {
     playerRooms.delete(id);
     if (room) broadcast(room, "room_updated", { code, players: room.players.length });
   }
-  clients.delete(id);
-  lastMessageAt.delete(id);
+  clients.delete(id); lastMessageAt.delete(id); persistentIds.delete(id); playerStates.delete(id); lastPersistAt.delete(id);
 }
 
 wss.on("connection", ws => {
@@ -100,6 +111,16 @@ wss.on("connection", ws => {
     }
 
     try {
+      if (msg.type === "identify") {
+        const key = typeof msg.playerKey === 'string' ? msg.playerKey : '';
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw new Error('INVALID_PLAYER_KEY');
+        persistentIds.set(playerId, key);
+        let restored = null, restoredServer = null;
+        for (const [serverId, sleepers] of sleepersByServer) { const entry = sleepers.get(key); if (entry) { restored = entry.state; restoredServer = serverId; sleepers.delete(key); broadcastAwake(serverId, key); break; } }
+        if (restored) send(ws, 'player_restore', { state: restored, serverId: restoredServer });
+        database.loadPlayerSnapshot(key).then(profile => { if (!restored && profile && profile.state) send(ws, 'player_restore', { state: profile.state, serverId: profile.serverId || null }); if (profile && profile.state && profile.serverId) database.savePlayerSnapshot(key, profile.serverId, profile.state, false).catch(error => console.error('Wake snapshot save failed:', error.message)); }).catch(error => console.error('Player restore failed:', error.message));
+        send(ws, 'identified', { playerKey: key }); return;
+      }
       if (msg.type === "list_servers") { send(ws, "server_list", { servers: getServerList() }); return; }
       if (msg.type === "join_server") {
         const serverId = typeof msg.serverId === "string" ? msg.serverId : "";
@@ -113,6 +134,8 @@ wss.on("connection", ws => {
         if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
         members.add(playerId); playerServers.set(playerId, serverId);
         send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
+        const sleepers = sleepersByServer.get(serverId) || new Map(); send(ws, 'sleeping_players', { players: Array.from(sleepers.values()) });
+        database.getSleepingPlayers(serverId).then(rows => { const known = new Set(Array.from(sleepers.keys())); const extra = rows.filter(row => !known.has(row.playerId)); if (extra.length) send(ws, 'sleeping_players', { players: extra }); }).catch(error => console.error('Sleeping player lookup failed:', error.message));
         for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "server_player_joined", { playerId, serverId }); } }
         return;
       }
@@ -189,7 +212,9 @@ wss.on("connection", ws => {
           pitch: Number.isFinite(s.pitch) ? Math.max(-1.5, Math.min(1.5, s.pitch)) : 0,
           appearance
         };
-        const serverId = playerServers.get(playerId);
+        const serverId = playerServers.get(playerId); playerStates.set(playerId, state);
+        const persistentId = persistentIds.get(playerId);
+        if (serverId && persistentId && now - (lastPersistAt.get(playerId) || 0) >= 10000) { lastPersistAt.set(playerId, now); database.savePlayerSnapshot(persistentId, serverId, state, false).catch(error => console.error('Player snapshot save failed:', error.message)); }
         if (serverId) {
           for (const otherId of serverPlayers.get(serverId) || []) {
             if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "player_state", { playerId, state, serverId }); }
