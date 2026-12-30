@@ -2,32 +2,22 @@ const { Pool } = require("pg");
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Each logical game server owns a separate PostgreSQL database.
-// Example: DATABASE_URL_OFFICIAL_1X, DATABASE_URL_LOOT_2X, ...
-const SERVER_IDS = [
-  "official-1x",
-  "loot-2x",
-  "loot-3x",
-  "loot-5x",
-  "loot-10x",
-  "loot-50x"
-];
+const SERVER_IDS = ["official-1x","loot-2x","loot-3x","loot-5x","loot-10x","loot-50x"];
 const pools = new Map();
 const ready = new Set();
 
 function envName(serverId) {
   return "DATABASE_URL_" + serverId.replace(/-/g, "_").toUpperCase();
 }
-
 function poolFor(serverId) {
   if (!SERVER_IDS.includes(serverId)) return null;
   if (pools.has(serverId)) return pools.get(serverId);
-  const connectionString = process.env[envName(serverId)];
+  const connectionString = process.env[envName(serverId)] || process.env.DATABASE_URL;
   if (!connectionString) return null;
   const pool = new Pool({
     connectionString,
     ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
-    max: 5,
+    max: 2,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000
   });
@@ -35,7 +25,6 @@ function poolFor(serverId) {
   pools.set(serverId, pool);
   return pool;
 }
-
 async function initializeDatabase(serverIds = SERVER_IDS) {
   const sql = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
   const results = {};
@@ -43,7 +32,7 @@ async function initializeDatabase(serverIds = SERVER_IDS) {
     const pool = poolFor(serverId);
     if (!pool) {
       results[serverId] = { configured: false, connected: false };
-      console.warn(envName(serverId) + " is not configured; persistence is disabled for " + serverId + ".");
+      console.warn("No PostgreSQL URL configured for " + serverId + "; persistence is disabled.");
       return;
     }
     try {
@@ -59,7 +48,6 @@ async function initializeDatabase(serverIds = SERVER_IDS) {
   }));
   return results;
 }
-
 async function health() {
   const servers = {};
   await Promise.all(SERVER_IDS.map(async serverId => {
@@ -75,26 +63,25 @@ async function health() {
       servers[serverId] = { configured: true, connected: false };
     }
   }));
-  const configured = Object.values(servers).filter(item => item.configured).length;
-  const connected = Object.values(servers).filter(item => item.connected).length;
-  return { configured: configured === SERVER_IDS.length, connected: connected === SERVER_IDS.length, configuredCount: configured, connectedCount: connected, total: SERVER_IDS.length, servers };
+  const configuredCount = Object.values(servers).filter(item => item.configured).length;
+  const connectedCount = Object.values(servers).filter(item => item.connected).length;
+  return {
+    configured: configuredCount === SERVER_IDS.length,
+    connected: connectedCount === SERVER_IDS.length,
+    configuredCount,
+    connectedCount,
+    total: SERVER_IDS.length,
+    servers
+  };
 }
-
 async function savePlayerSnapshot(playerId, serverId, state, sleeping) {
   const pool = poolFor(serverId);
   if (!pool || !ready.has(serverId)) return false;
-  await pool.query(
-    "INSERT INTO players(id,last_seen_at) VALUES($1,NOW()) ON CONFLICT(id) DO UPDATE SET last_seen_at=NOW()",
-    [playerId]
-  );
+  await pool.query("INSERT INTO players(id,last_seen_at) VALUES($1,NOW()) ON CONFLICT(id) DO UPDATE SET last_seen_at=NOW()", [playerId]);
   const data = { serverId, state, sleeping: Boolean(sleeping), savedAt: new Date().toISOString() };
-  await pool.query(
-    "INSERT INTO player_profiles(player_id,data,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(player_id) DO UPDATE SET data=EXCLUDED.data,updated_at=NOW()",
-    [playerId, JSON.stringify(data)]
-  );
+  await pool.query("INSERT INTO player_profiles(player_id,data,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(player_id) DO UPDATE SET data=EXCLUDED.data,updated_at=NOW()", [playerId, JSON.stringify(data)]);
   return true;
 }
-
 async function loadPlayerSnapshot(playerId, serverId) {
   const pool = poolFor(serverId);
   if (!pool || !ready.has(serverId)) return null;
@@ -102,19 +89,13 @@ async function loadPlayerSnapshot(playerId, serverId) {
   const data = result.rows[0]?.data || null;
   return data && data.serverId === serverId ? data : null;
 }
-
 async function getSleepingPlayers(serverId) {
   const pool = poolFor(serverId);
   if (!pool || !ready.has(serverId)) return [];
-  const result = await pool.query(
-    "SELECT player_id,data FROM player_profiles WHERE data->>'serverId'=$1 AND data->>'sleeping'='true'",
-    [serverId]
-  );
+  const result = await pool.query("SELECT player_id,data FROM player_profiles WHERE data->>'serverId'=$1 AND data->>'sleeping'='true'", [serverId]);
   return result.rows.map(row => ({ playerId: row.player_id, state: row.data?.state || null }));
 }
-
 async function close() {
   await Promise.allSettled(Array.from(pools.values(), pool => pool.end()));
 }
-
 module.exports = { initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, close, SERVER_IDS };
