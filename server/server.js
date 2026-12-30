@@ -73,7 +73,7 @@ wss.on("connection", ws => {
         if (playerRooms.has(playerId)) throw new Error("ALREADY_IN_ROOM");
         const room = createRoom(playerId, msg.teamSize, true);
         assignRoom(room);
-        send(ws, "room_created", { code: room.code, teamSize: room.teamSize, players: 1 });
+        send(ws, "room_created", { code: room.code, teamSize: room.teamSize, players: room.players.slice() });
         return;
       }
       if (msg.type === "join_room") {
@@ -81,7 +81,12 @@ wss.on("connection", ws => {
         if (typeof msg.code !== "string" || msg.code.length > 12) throw new Error("INVALID_ROOM_CODE");
         const room = joinRoom(msg.code, playerId);
         playerRooms.set(playerId, room.code);
-        broadcast(room, "room_updated", { code: room.code, players: room.players.length, capacity: room.teamSize * 2 });
+        const capacity = room.teamSize * 2;
+        if (room.players.length >= capacity) room.started = true;
+        const roster = room.players.slice();
+        broadcast(room, "room_updated", { code: room.code, players: roster, capacity });
+        send(ws, "room_joined", { code: room.code, teamSize: room.teamSize, players: roster });
+        if (room.started) broadcast(room, "match_started", { code: room.code, players: roster });
         return;
       }
       if (msg.type === "leave_room") {
@@ -124,7 +129,7 @@ wss.on("connection", ws => {
           y: Number.isFinite(s.y) ? Math.max(-1000, Math.min(1000, s.y)) : 0,
           z: Number.isFinite(s.z) ? Math.max(-1000, Math.min(1000, s.z)) : 0,
           yaw: Number.isFinite(s.yaw) ? s.yaw : 0,
-          pitch: Number.isFinite(s.pitch) ? s.pitch : 0
+          pitch: Number.isFinite(s.pitch) ? Math.max(-1.5, Math.min(1.5, s.pitch)) : 0
         };
         for (const otherId of room.players) {
           if (otherId !== playerId) {
