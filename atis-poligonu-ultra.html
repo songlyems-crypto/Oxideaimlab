@@ -907,7 +907,7 @@ requestAnimationFrame(loop);
  $('wmCharacter').addEventListener('click',()=>{hideHome();$('characterOpen').click();});
  $('wmSystems').addEventListener('click',()=>{hideHome();$('wildlandSystemsOpen').click();});
  $('onlineOpen').addEventListener('click',hideHome);
- $('onlineClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
+ $('onlineClose').addEventListener('click',()=>{const t=$('onlineStatus')?.textContent||'';if(t.includes('sunucusuna katıldın')||t.includes('Eşleşme hazır'))home.hidden=true;else showHome();});
  $('close').addEventListener('click',()=>{if(!document.hidden)showHome();});
  $('characterClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
  $('wildlandSystemsClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
@@ -954,7 +954,8 @@ requestAnimationFrame(loop);
   const visible=rows.filter(r=>!r.hidden);
   if(sort.value==='name')visible.sort((a,b)=>a.dataset.wfName.localeCompare(b.dataset.wfName));
   if(sort.value==='players')visible.sort((a,b)=>Number(b.dataset.wfPlayers)-Number(a.dataset.wfPlayers));
-  visible.forEach(row=>list.appendChild(row));
+  const current=rows.filter(r=>!r.hidden);
+  if(visible.some((row,i)=>row!==current[i]))visible.forEach(row=>list.appendChild(row));
  }
  [search,type,rate,favOnly,sort].forEach(el=>el.addEventListener('input',applyFilters));
  [type,rate,sort].forEach(el=>el.addEventListener('change',applyFilters));
