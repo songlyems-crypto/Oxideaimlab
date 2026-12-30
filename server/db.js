@@ -144,6 +144,18 @@ async function removeWorldStructure(serverId, piece) {
   return true;
 }
 
+
+async function saveGameState(playerId, serverId, data) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
+  await pool.query("INSERT INTO player_game_saves(player_id,server_id,data,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(player_id,server_id) DO UPDATE SET data=EXCLUDED.data,updated_at=NOW()",[playerId,serverId,JSON.stringify(data)]);
+  return true;
+}
+async function loadGameState(playerId, serverId) {
+  const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
+  const r=await pool.query("SELECT data,updated_at FROM player_game_saves WHERE player_id=$1 AND server_id=$2",[playerId,serverId]);
+  return r.rows[0]?{data:r.rows[0].data,updatedAt:r.rows[0].updated_at}:null;
+}
+
 async function close() {
   await Promise.allSettled(Array.from(new Set(poolsByUrl.values()), pool => pool.end()));
 }
@@ -186,4 +198,4 @@ async function updateAccountProfile(playerId, profile) {
   return true;
 }
 
-module.exports = { createAccount, findAccount, createAccountSession, getAccountSession, deleteAccountSession, updateAccountProfile, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, close, SERVER_IDS };
+module.exports = { createAccount, findAccount, createAccountSession, getAccountSession, deleteAccountSession, updateAccountProfile, saveGameState, loadGameState, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, close, SERVER_IDS };
