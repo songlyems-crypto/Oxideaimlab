@@ -30,7 +30,7 @@ async function accountFromRequest(req) {
 }
 async function handleApi(req,res) {
   const path=new URL(req.url,"http://localhost").pathname;
-  if(req.method==="OPTIONS"){sendJson(res,204,{});return true;}
+  if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS"});res.end();return true;}
   if(path.startsWith("/auth/")) {
     try {
       if(path==="/auth/register"&&req.method==="POST") {
@@ -41,7 +41,7 @@ async function handleApi(req,res) {
         const account=await database.createAccount(username,hash,salt);
         const token=crypto.randomBytes(32).toString("hex"),expiresAt=new Date(Date.now()+7*24*60*60*1000);
         await database.createAccountSession(account.playerId,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
-        sendJson(res,201,{token,playerKey:account.playerId,profile:account.profile,expiresAt});return true;
+        sendJson(res,201,{token,playerKey:account.playerId,username,profile:account.profile,expiresAt});return true;
       }
       if(path==="/auth/login"&&req.method==="POST") {
         const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",password=typeof body.password==="string"?body.password:"";
@@ -52,7 +52,7 @@ async function handleApi(req,res) {
         if(candidate.length!==expected.length||!crypto.timingSafeEqual(candidate,expected)){sendJson(res,401,{error:"LOGIN_FAILED",message:"Kullanıcı adı veya parola hatalı."});return true;}
         const token=crypto.randomBytes(32).toString("hex"),expiresAt=new Date(Date.now()+7*24*60*60*1000);
         await database.createAccountSession(account.player_id,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
-        sendJson(res,200,{token,playerKey:account.player_id,profile:account.profile,expiresAt});return true;
+        sendJson(res,200,{token,playerKey:account.player_id,username:account.username,profile:account.profile,expiresAt});return true;
       }
       if(path==="/auth/me"&&req.method==="GET") {
         const account=await accountFromRequest(req);if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
