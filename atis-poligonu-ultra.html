@@ -671,7 +671,8 @@ requestAnimationFrame(loop);
  <select id="wfType" aria-label="Sunucu türü"><option value="all">Tüm türler</option><option value="official">Resmî</option><option value="community">Topluluk</option></select>
  <select id="wfRate" aria-label="Loot çarpanı"><option value="all">Tüm çarpanlar</option><option>1X</option><option>2X</option><option>3X</option><option>5X</option><option>10X</option><option>50X</option></select>
  <div class="wf-wide"><label><input id="wfFavOnly" type="checkbox"> Yalnızca favoriler</label><select id="wfSort" aria-label="Sıralama"><option value="default">Varsayılan sıralama</option><option value="players">Oyuncu sayısı</option><option value="name">Sunucu adı</option></select></div>
-</div>\n  <div id="serverBrowser"><strong>WILDLAND SURVIVAL · SUNUCULAR</strong><div id="serverList">Sunucu listesi için bağlan.</div><button id="serverRefresh">Listeyi yenile</button><button id="serverLeave">Sunucudan ayrıl</button></div>
+</div>
+  <div id="serverBrowser"><strong>WILDLAND SURVIVAL · SUNUCULAR</strong><div id="serverList">Sunucu listesi için bağlan.</div><button id="serverRefresh">Listeyi yenile</button><button id="serverLeave">Sunucudan ayrıl</button></div>
   <button id="onlineCreate">Özel oda oluştur</button>
   <label>Oda kodu</label><input id="onlineCode" maxlength="12" placeholder="Oda kodu">
   <button id="onlineJoin">Odaya katıl</button>
@@ -907,7 +908,7 @@ requestAnimationFrame(loop);
  $('onlineOpen').addEventListener('click',hideHome);
  $('onlineClose').addEventListener('click',()=>{const t=$('onlineStatus')?.textContent||'';if(t.includes('sunucusuna katıldın')||t.includes('Eşleşme hazır'))home.hidden=true;else showHome();});
  $('close').addEventListener('click',()=>{if(!document.hidden)showHome();});
- $('characterClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
+ $('charClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
  $('wildlandSystemsClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
  const favKey='wildlandFavoriteServers';
  const getFavs=()=>{try{return new Set(JSON.parse(localStorage.getItem(favKey)||'[]'))}catch(e){return new Set()}};
