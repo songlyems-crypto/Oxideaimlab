@@ -469,9 +469,9 @@ function ghost(){gh3.visible=!!bon;if(!bon)return;const a=aim(),key=a.join();if(
 const names3=()=>{$('bk').textContent=KIND[bk];$('bm').textContent=bk>=9?'Yatak':MAT[bm][0]+' ('+(bk===8?BUILD_HP.turret:MAT_HP[bm])+' HP)'};const wheel=$('buildWheel');KIND.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='position:absolute;left:50%;top:50%;width:92px;min-height:38px;white-space:normal;transform:translate(-50%,-50%) translate('+Math.round(Math.cos((i/KIND.length)*Math.PI*2-Math.PI/2)*102)+'px,'+Math.round(Math.sin((i/KIND.length)*Math.PI*2-Math.PI/2)*102)+'px)';b.onclick=()=>{bk=i;wheel.style.display='none';names3();gKey=''};wheel.appendChild(b)});names3();
 $('bt').onclick=()=>{audio();bon^=1;$('bp').style.display=bon?'inline':'none';wheel.style.display='none';$('bt').textContent=bon?'Kapat':'İnşa'};
 $('bk').onclick=()=>{wheel.style.display=wheel.style.display==='grid'?'none':'grid'};$('bm').onclick=()=>{bm=(bm+1)%MAT.length;names3();gKey=''};
-$('bpl').onclick=()=>{const a=aim();if(base.length>=150||base.some(b=>{if(b[0]!==a[0])return false;const dx=b[2]-a[2],dz=b[4]-a[4];return Math.hypot(dx,dz)<(a[0]>=9?1.5:2.4)&&Math.abs((b[3]||0)-(a[3]||0))<1.2}))return;add(a);keep();snd(900,120,.18,.5);
+$('bpl').onclick=()=>{const a=aim();if(base.length>=150||base.some(b=>{if(b[0]!==a[0])return false;const dx=b[2]-a[2],dz=b[4]-a[4];return Math.hypot(dx,dz)<(a[0]>=9?1.5:2.4)&&Math.abs((b[3]||0)-(a[3]||0))<1.2}))return;add(a);keep();window.wildlandSend?.({type:'build_update',action:'place',piece:a});snd(900,120,.18,.5);
 if(blocked(px,pz))drop(a),keep()};
-$('brm').onclick=()=>{rc.setFromCamera({x:0,y:0},C);S.updateMatrixWorld();const bedHits=rc.intersectObjects(bedObjects,true),wallHits=rc.intersectObjects(walls.map(o=>o.m))[0],bh=bedHits.find(h=>h.distance<8&&h.object),bed=bh&&bedObjects.find(b=>{let n=bh.object;while(n&&n.parent!==S)n=n.parent;return n===b}),wh=wallHits&&wallHits.distance<8&&walls.find(o=>o.m===wallHits.object);const target=bed?bed.userData.pc:wh&&wh.pc;if(target){drop(target);keep();snd(600,90,.2,.5)}};
+$('brm').onclick=()=>{rc.setFromCamera({x:0,y:0},C);S.updateMatrixWorld();const bedHits=rc.intersectObjects(bedObjects,true),wallHits=rc.intersectObjects(walls.map(o=>o.m))[0],bh=bedHits.find(h=>h.distance<8&&h.object),bed=bh&&bedObjects.find(b=>{let n=bh.object;while(n&&n.parent!==S)n=n.parent;return n===b}),wh=wallHits&&wallHits.distance<8&&walls.find(o=>o.m===wallHits.object);const target=bed?bed.userData.pc:wh&&wh.pc;if(target){drop(target);keep();window.wildlandSend?.({type:'build_update',action:'remove',piece:target});snd(600,90,.2,.5)}};
 let sure=0;$('bcl').onclick=()=>{if(!sure){sure=1;$('bcl').textContent='Emin misin?';setTimeout(()=>{sure=0;$('bcl').textContent='Temizle'},2000);return}[...base].forEach(drop);keep()};
 try{const saved=localStorage.getItem(buildKey())??localStorage.getItem(legacyBuildKey())??'[]';(JSON.parse(saved)||[]).forEach(add)}catch(e){}
 $('bedUse').onclick=()=>{if(!nearbyBed)return;const d={x:nearbyBed.userData.x,z:nearbyBed.userData.z,type:nearbyBed.userData.type};try{localStorage.setItem('wildlandRespawn',JSON.stringify(d));$('bedNotice').style.display='block';setTimeout(()=>$('bedNotice').style.display='none',1800)}catch(e){$('bedNotice').textContent='Yatak kaydedilemedi';$('bedNotice').style.display='block'}};
@@ -783,6 +783,9 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
         ids.forEach(id=>{if(id!==playerId&&!remotes.has(id))createRemote(id)});
         say('Eşleşme hazır! Oda: '+msg.code+'\nOyuncu sayısı: '+ids.length);return
       }
+      if(msg.type==='player_damaged'){if(msg.serverId===currentServerId){myHp=Math.max(0,myHp-(Number(msg.damage)||0));if(myHp<=0){myHp=100;let bed=null;try{bed=JSON.parse(localStorage.getItem('wildlandRespawn')||'null')}catch(e){}px=bed&&Number.isFinite(bed.x)?bed.x:0;pz=bed&&Number.isFinite(bed.z)?bed.z:3;py=groundAt(px,pz);say('Oyuncu çatışmasında yeniden doğdun.')}}return}
+      if(msg.type==='world_build_snapshot'){if(msg.serverId===currentServerId&&Array.isArray(msg.pieces)){for(const piece of msg.pieces){if(Array.isArray(piece)&&piece.length===6&&piece.every(Number.isFinite)&&!base.some(p=>JSON.stringify(p)===JSON.stringify(piece)))add(piece)}}return}
+      if(msg.type==='world_build_update'){if(msg.serverId===currentServerId&&Array.isArray(msg.piece)){if(msg.action==='place'&&!base.some(p=>JSON.stringify(p)===JSON.stringify(msg.piece)))add(msg.piece);else if(msg.action==='remove'){const found=base.find(p=>JSON.stringify(p)===JSON.stringify(msg.piece));if(found)drop(found)}}return}
       if(msg.type==='player_state'){updateRemote(msg.playerId,msg.state);return}
       if(msg.type==='player_left'){
         removeRemote(msg.playerId);return
@@ -795,6 +798,7 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
     socket.onclose=()=>{clearNetTimers();identified=false;listRequestPending=false;for(let i=pendingMessages.length-1;i>=0;i--)if(pendingMessages[i]?.type==='list_servers')pendingMessages.splice(i,1);inMatch=false;currentServerId=null;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
     socket.onerror=()=>say('Bağlantı hatası. Sunucu adresini ve yayın durumunu kontrol et.');
   }
+  window.wildlandSend=sendWhenReady;
   function send(data){if(!socket||socket.readyState!==WebSocket.OPEN)return;if(data&&data.type!=='identify'&&!identified)return;socket.send(JSON.stringify(data))}
   function sendWhenReady(data){
     if(data?.type==='list_servers'&&listRequestPending)return;
