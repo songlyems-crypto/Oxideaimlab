@@ -261,6 +261,7 @@ wss.on("connection", ws => {
         if (playerRooms.has(playerId)) throw new Error("LEAVE_CURRENT_ROOM_FIRST");
         const members = serverPlayers.get(serverId);
         if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
+        for (const otherId of members) { if (otherId !== playerId) { const otherState = playerStates.get(otherId); if (otherState) send(ws, "player_state", { playerId: otherId, state: otherState, serverId }); } }
         sendBuildSnapshot(ws, serverId); return; }
         if (members.size >= def.maxPlayers) throw new Error("SERVER_FULL");
         const previous = playerServers.get(playerId);
@@ -288,7 +289,7 @@ wss.on("connection", ws => {
         sendBuildSnapshot(ws, serverId);
         const sleepers = sleepersByServer.get(serverId) || new Map(); send(ws, 'sleeping_players', { players: Array.from(sleepers.values()) });
         database.getSleepingPlayers(serverId).then(rows => { const known = new Set(Array.from(sleepers.keys())); const extra = rows.filter(row => row.playerId !== persistentId && !known.has(row.playerId)); if (extra.length) send(ws, 'sleeping_players', { players: extra }); }).catch(error => console.error('Sleeping player lookup failed:', error.message));
-        for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "server_player_joined", { playerId, serverId }); } }
+        for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) { send(other, "server_player_joined", { playerId, serverId }); const ownState = playerStates.get(playerId); if (ownState) send(other, "player_state", { playerId, state: ownState, serverId }); const otherState = playerStates.get(otherId); if (otherState) send(ws, "player_state", { playerId: otherId, state: otherState, serverId }); } } }
         return;
       }
       if (msg.type === "leave_server") {
