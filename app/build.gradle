@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.oxideaimlab'
+    namespace 'com.wildlandsurvival'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.oxideaimlab'
+        applicationId 'com.wildlandsurvival'
         minSdk 23
         targetSdk 28
         versionCode 3
@@ -19,7 +19,7 @@ tasks.register('copyGameAssets', Copy) {
     from(rootProject.file('wildland-cover.svg'))
     from(rootProject.file('three.min.js'))
     from(rootProject.file('survival-core.js'))
-    from(rootProject.file('atis-poligonu-ultra.html')) {
+    from(rootProject.file('wildland-survival.html')) {
         rename { 'index.html' }
     }
     into(layout.projectDirectory.dir('src/main/assets'))
