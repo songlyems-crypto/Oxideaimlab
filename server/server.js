@@ -32,6 +32,10 @@ const authAttempts = new Map();\nasync function handleApi(req,res) {
   const path=new URL(req.url,"http://localhost").pathname;
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS"});res.end();return true;}
   if(path.startsWith("/auth/")) {
+    const ip=(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"unknown").toString().split(",")[0].trim();
+    const recent=(authAttempts.get(ip)||[]).filter(t=>Date.now()-t<60000);
+    if(recent.length>=12){sendJson(res,429,{error:"RATE_LIMITED",message:"Çok fazla deneme yapıldı. Bir dakika sonra tekrar dene."});return true;}
+    recent.push(Date.now());authAttempts.set(ip,recent);
     try {
       if(path==="/auth/register"&&req.method==="POST") {
         const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",password=typeof body.password==="string"?body.password:"";
