@@ -488,7 +488,7 @@ let perfLow=0,perfHigh=0,perfCheck=performance.now(),adaptiveRatio=R.getPixelRat
  if(elapsed>1250&&elapsed<2500){
   if(elapsed>1900){perfLow++;perfHigh=0}else if(elapsed<1500){perfHigh++;perfLow=0}else{perfLow=perfHigh=0}
   if(perfLow>=3&&adaptiveRatio>0.7){adaptiveRatio=Math.max(.7,adaptiveRatio-.15);R.setPixelRatio(adaptiveRatio);size();perfLow=0}
-  if(perfHigh>=8&&adaptiveRatio<Math.min(devicePixelRatio,1.5)){adaptiveRatio=Math.min(Math.min(devicePixelRatio,1.5),adaptiveRatio+.1);R.setPixelRatio(adaptiveRatio);size();perfHigh=0}
+  if(perfHigh>=8&&adaptiveRatio<Math.min(devicePixelRatio,1.5,cfg.pixelQuality||1)){adaptiveRatio=Math.min(Math.min(devicePixelRatio,1.5,cfg.pixelQuality||1),adaptiveRatio+.1);R.setPixelRatio(adaptiveRatio);size();perfHigh=0}
  }
  adaptive();
  },1800)})();
