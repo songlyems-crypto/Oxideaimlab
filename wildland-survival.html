@@ -692,6 +692,35 @@ requestAnimationFrame(loop);
   const remotes=new Map();
   try{el('onlineUrl').value=localStorage.getItem('wildlandOnlineUrl')||'https://wildland-survival-server.onrender.com'}catch(e){el('onlineUrl').value='https://wildland-survival-server.onrender.com'}
   function say(t){status.textContent=t}
+  function renderServerList(servers){
+    const list=el('serverList');if(!list)return;
+    list.textContent='';
+    (Array.isArray(servers)?servers:[]).forEach(server=>{
+      const row=document.createElement('div');row.className='serverRow';
+      const info=document.createElement('div');
+      const title=document.createElement('strong');title.textContent=server.name||server.id||'Sunucu';
+      const meta=document.createElement('div');meta.className='serverMeta';
+      meta.textContent=(server.category==='official'?'RESMÎ':'TOPLULUK')+' · '+(Number(server.multiplier)||1)+'X · '+(Number(server.players)||0)+'/'+(Number(server.maxPlayers)||0)+' oyuncu · '+(server.map||'Ada');
+      info.append(title,meta);
+      const button=document.createElement('button');button.textContent='Katıl';
+      button.addEventListener('click',()=>sendWhenReady({type:'join_server',serverId:server.id}));
+      row.append(info,button);list.append(row);
+    });
+    if(!list.children.length)list.textContent='Şu anda sunucu bulunamadı.';
+  }
+  async function refreshServerList(){
+    const list=el('serverList');if(!list)return;
+    try{
+      const raw=el('onlineUrl')?.value?.trim()||'https://wildland-survival-server.onrender.com';
+      const base=raw.replace(/^wss:\/\//i,'https://').replace(/^ws:\/\//i,'http://').replace(/\/$/,'');
+      const response=await fetch(base+'/servers',{cache:'no-store'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const data=await response.json();
+      renderServerList(data.servers);
+    }catch(error){
+      if(!list.querySelector('.serverRow'))list.textContent='Sunucu listesi alınamadı. Bağlantıyı kontrol edip yenile.';
+    }
+  }
   function wsAddress(){
     let value=el('onlineUrl').value.trim();
     if(value.startsWith('https://'))value='wss://'+value.slice(8);
@@ -715,22 +744,7 @@ requestAnimationFrame(loop);
       if(msg.type==='sleeping_players'){(msg.players||[]).forEach(p=>{if(!p||!p.playerId||!p.state)return;if(!remotes.has(p.playerId))createRemote(p.playerId,p.state.appearance,true);const g=remotes.get(p.playerId);g.position.set(p.state.x||0,0,p.state.z||0);g.rotation.y=p.state.yaw||0});return}
       if(msg.type==='player_sleeping'){if(msg.state){if(!remotes.has(msg.playerId))createRemote(msg.playerId,msg.state.appearance,true);const g=remotes.get(msg.playerId);g.position.set(msg.state.x||0,0,msg.state.z||0);g.rotation.y=msg.state.yaw||0}return}
       if(msg.type==='player_awake'){removeRemote(msg.playerId);return}
-      if(msg.type==='server_list'){
-        const list=el('serverList');list.textContent='';
-        (msg.servers||[]).forEach(server=>{
-          const row=document.createElement('div');row.className='serverRow';
-          const info=document.createElement('div');
-          const title=document.createElement('strong');title.textContent=server.name;
-          const meta=document.createElement('div');meta.className='serverMeta';
-          meta.textContent=(server.category==='official'?'RESMÎ':'TOPLULUK')+' · '+server.multiplier+'X · '+server.players+'/'+server.maxPlayers+' oyuncu · '+server.map;
-          info.append(title,meta);
-          const button=document.createElement('button');button.textContent='Katıl';
-          button.addEventListener('click',()=>sendWhenReady({type:'join_server',serverId:server.id}));
-          row.append(info,button);list.append(row);
-        });
-        if(!list.children.length)list.textContent='Şu anda sunucu bulunamadı.';
-        return;
-      }
+      if(msg.type==='server_list'){renderServerList(msg.servers);return}
       if(msg.type==='server_joined'){
         currentServerId=msg.server.id;inMatch=true;clearRemotes();
         (msg.players||[]).forEach(id=>{if(id!==playerId)createRemote(id)});
@@ -796,10 +810,10 @@ requestAnimationFrame(loop);
   }
   function removeRemote(id){const g=remotes.get(id);if(g){S.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotes.delete(id)}}
   function clearRemotes(){for(const id of remotes.keys())removeRemote(id)}
-  el('onlineOpen').onclick=()=>{el('onlinePanel').style.display='block';firing=0};
+  el('onlineOpen').onclick=()=>{el('onlinePanel').style.display='block';firing=0;refreshServerList()};
   el('onlineClose').onclick=()=>el('onlinePanel').style.display='none';
   el('onlineConnect').onclick=connect;
-  el('serverRefresh').onclick=()=>sendWhenReady({type:'list_servers'});
+  el('serverRefresh').onclick=()=>{refreshServerList();sendWhenReady({type:'list_servers'})};
   el('serverLeave').onclick=()=>sendWhenReady({type:'leave_server'});
   el('onlineCreate').onclick=()=>sendWhenReady({type:'create_room',teamSize:+el('onlineSize').value});
   el('onlineJoin').onclick=()=>sendWhenReady({type:'join_room',code:el('onlineCode').value.trim()});
