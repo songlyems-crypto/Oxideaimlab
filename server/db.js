@@ -99,7 +99,8 @@ async function loadPlayerSnapshot(playerId, serverId) {
   const pool = poolFor(serverId);
   if (!pool || !ready.has(serverId)) return null;
   const result = await pool.query("SELECT data FROM player_profiles WHERE player_id=$1", [playerId]);
-  return result.rows[0]?.data || null;
+  const data = result.rows[0]?.data || null;
+  return data && data.serverId === serverId ? data : null;
 }
 
 async function getSleepingPlayers(serverId) {
