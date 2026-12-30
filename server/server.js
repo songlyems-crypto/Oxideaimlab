@@ -96,11 +96,16 @@ wss.on("connection", ws => {
 
   ws.on("message", raw => {
     const now = Date.now();
-    if (now - (lastMessageAt.get(playerId) || 0) < 80) {
-      send(ws, "error", { code: "RATE_LIMITED" });
-      return;
+    // Do not rate-limit handshake/control messages: identify is followed immediately by list_servers.
+    let incomingType = '';
+    try { incomingType = JSON.parse(raw.toString()).type || ''; } catch {}
+    if (incomingType !== "identify" && incomingType !== "list_servers") {
+      if (now - (lastMessageAt.get(playerId) || 0) < 80) {
+        send(ws, "error", { code: "RATE_LIMITED" });
+        return;
+      }
+      lastMessageAt.set(playerId, now);
     }
-    lastMessageAt.set(playerId, now);
 
     let msg;
     try { msg = JSON.parse(raw.toString()); }
