@@ -898,7 +898,7 @@ requestAnimationFrame(loop);
  const openServers=()=>{
   hideHome();panel.style.display='block';
   const url=$('onlineUrl');
-  if(url&&!url.value.trim())url.value='https://wildland-survival-server.onrender.com';
+  if(url)url.value='https://wildland-survival-server.onrender.com';
   if($('onlineConnect'))$('onlineConnect').click();
  };
  $('wmPlay').addEventListener('click',openServers);
