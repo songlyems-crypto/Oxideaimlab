@@ -19,7 +19,6 @@ tasks.register('copyGameAssets', Copy) {
     from(rootProject.file('atis-poligonu-ultra.html')) {
         rename { 'index.html' }
     }
-    from(rootProject.file('app/src/main/assets/wildland-cover.svg'))
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 
