@@ -189,6 +189,7 @@ wss.on("connection", ws => {
         }
         members.add(playerId); playerServers.set(playerId, serverId);
         send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
+        sendBuildSnapshot(ws, serverId);
         const sleepers = sleepersByServer.get(serverId) || new Map(); send(ws, 'sleeping_players', { players: Array.from(sleepers.values()) });
         database.getSleepingPlayers(serverId).then(rows => { const known = new Set(Array.from(sleepers.keys())); const extra = rows.filter(row => row.playerId !== persistentId && !known.has(row.playerId)); if (extra.length) send(ws, 'sleeping_players', { players: extra }); }).catch(error => console.error('Sleeping player lookup failed:', error.message));
         for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "server_player_joined", { playerId, serverId }); } }
