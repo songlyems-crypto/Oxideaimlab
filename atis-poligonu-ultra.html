@@ -775,7 +775,7 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
       }
       if(msg.type==='server_joined'){
         if(!msg.server||typeof msg.server.id!=='string'){say('Sunucu yanıtı geçersiz. Tekrar deneyin.');return}
-        currentServerId=msg.server.id;inMatch=true;
+        currentServerId=msg.server.id;inMatch=true;try{localStorage.setItem('wildlandServerMultiplier',String(Math.max(1,Math.min(50,Number(msg.server.multiplier)||1))))}catch(e){}
         const modeSelect=el('mode');
         if(modeSelect&&modeSelect.value!=='5'){modeSelect.value='5';modeSelect.dispatchEvent(new Event('change',{bubbles:true}))}
         document.body.classList.add('game-active');
@@ -790,7 +790,7 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
       }
       if(msg.type==='server_player_joined'){if(msg.serverId===currentServerId&&msg.playerId!==playerId&&!remotes.has(msg.playerId))createRemote(msg.playerId);return}
       if(msg.type==='server_player_left'){if(msg.serverId===currentServerId)removeRemote(msg.playerId);send({type:'list_servers'});return}
-      if(msg.type==='server_left'){currentServerId=null;inMatch=false;clearRemotes();say('Sunucudan ayrıldın.');return}
+      if(msg.type==='server_left'){currentServerId=null;inMatch=false;try{localStorage.setItem('wildlandServerMultiplier','1')}catch(e){}clearRemotes();say('Sunucudan ayrıldın.');return}
       if(msg.type==='room_created'){el('onlineCode').value=msg.code;say('Özel oda hazır. Kod: '+msg.code+'\nDiğer oyuncular bu kodla katılabilir.');return}
       if(msg.type==='room_joined'||msg.type==='room_updated'){
         const ids=msg.players||[];
@@ -1083,7 +1083,7 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  const names={wood:'Odun',stone:'Taş',cloth:'Kumaş',metal:'Metal',scrap:'Hurda',bandage:'Bandaj',berries:'Yabani yemiş',dirtyWater:'Kirli su',cleanWater:'Temiz su',cookedMeal:'Pişmiş yemek'};
  const hint=t=>{$('wildlandInvHint').textContent=t};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(inv));localStorage.setItem(lootKey,JSON.stringify([...looted]));localStorage.setItem(survivalKey,JSON.stringify({hunger,thirst}))}catch(e){hint('Kayıt alanı dolu; bazı veriler saklanamadı.')}};
- const add=(k,n)=>inv[k]=Math.min(999,(inv[k]||0)+n);
+ let lootMultiplier=1;try{lootMultiplier=Math.max(1,Math.min(50,Number(localStorage.getItem('wildlandServerMultiplier'))||1))}catch(e){}const stackCap=999*lootMultiplier;const add=(k,n)=>inv[k]=Math.min(stackCap,(inv[k]||0)+Math.max(0,Math.floor(n)));const scaled=n=>Math.max(0,Math.floor(n*lootMultiplier));
  function draw(){
   $('wildlandInvCounts').innerHTML=Object.entries(names).map(([k,n])=>'<div class="invCell">'+n+': <b>'+Math.max(0,Math.floor(inv[k]||0))+'</b></div>').join('');
   $('wildlandHungerText').textContent=Math.round(hunger);$('wildlandThirstText').textContent=Math.round(thirst);
@@ -1097,7 +1097,7 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
   {id:'water',name:'Temiz su ×1',cost:{dirtyWater:1,wood:1},out:{cleanWater:1}}
  ];
  $('wildlandCraftList').innerHTML=recipes.map(r=>'<button data-recipe="'+r.id+'">'+r.name+' — '+Object.entries(r.cost).map(([k,v])=>v+' '+names[k]).join(', ')+'</button>').join('');
- function craft(id){const r=recipes.find(x=>x.id===id);if(!r)return;for(const [k,v] of Object.entries(r.cost))if((inv[k]||0)<v){hint('Yetersiz kaynak: '+names[k]);return}for(const [k,v] of Object.entries(r.cost))inv[k]-=v;for(const [k,v] of Object.entries(r.out))add(k,v);save();draw();hint(r.name+' üretildi.');}
+ function craft(id){const r=recipes.find(x=>x.id===id);if(!r)return;for(const [k,v] of Object.entries(r.cost))if((inv[k]||0)<v){hint('Yetersiz kaynak: '+names[k]);return}for(const [k,v] of Object.entries(r.cost))inv[k]-=v;for(const [k,v] of Object.entries(r.out))add(k,scaled(v));save();draw();hint(r.name+' üretildi.');}
  function nearest(){
   if(typeof mode==='undefined'||mode!==5)return null;let best=null,dist=5;
   for(let i=0;i<(tr||[]).length;i++){const p=tr[i],d=Math.hypot(px-p[0],pz-p[2]);if(d<dist&&!looted.has('tree:'+i)){dist=d;best={kind:'tree',id:i,d}}}
@@ -1109,14 +1109,14 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  $('wildlandGather').onclick=()=>{
   const n=nearest();if(!n){hint('Yakında toplanabilir kaynak yok. Ağaç veya kayalara yaklaş.');return}
   looted.add(n.kind+':'+n.id);
-  if(n.kind==='tree'){add('wood',8+Math.floor(Math.random()*6));if(Math.random()<.25)add('berries',1);hint('Ağaçtan odun ve bazen yabani yemiş topladın.')}
-  else{add('stone',6+Math.floor(Math.random()*5));if(Math.random()<.3)add('metal',1);hint('Kayadan taş ve bazen metal topladın.')}
+  if(n.kind==='tree'){add('wood',scaled(8+Math.floor(Math.random()*6)));if(Math.random()<.25)add('berries',scaled(1));hint('Ağaçtan odun ve bazen yabani yemiş topladın.')}
+  else{add('stone',scaled(6+Math.floor(Math.random()*5)));if(Math.random()<.3)add('metal',scaled(1));hint('Kayadan taş ve bazen metal topladın.')}
   save();draw();
  };
  $('wildlandLoot').onclick=()=>{
   const n=nearestCache();if(!n){hint('Yakında açılmamış ganimet sandığı yok.');return}
-  looted.add('cache:'+n.id);add('scrap',5+Math.floor(Math.random()*8));add('metal',2+Math.floor(Math.random()*4));add('cloth',2+Math.floor(Math.random()*4));
-  if(Math.random()<.45)add('bandage',1);if(Math.random()<.7)add('berries',1+Math.floor(Math.random()*3));if(Math.random()<.65)add('dirtyWater',1);
+  looted.add('cache:'+n.id);add('scrap',scaled(5+Math.floor(Math.random()*8)));add('metal',scaled(2+Math.floor(Math.random()*4)));add('cloth',scaled(2+Math.floor(Math.random()*4)));
+  if(Math.random()<.45)add('bandage',scaled(1));if(Math.random()<.7)add('berries',scaled(1+Math.floor(Math.random()*3)));if(Math.random()<.65)add('dirtyWater',scaled(1));
   save();draw();hint('Sandıktan kaynak, yiyecek ve su malzemeleri buldun.');
  };
  $('wildlandCraftList').addEventListener('click',e=>{const b=e.target.closest('button[data-recipe]');if(b)craft(b.dataset.recipe)});
