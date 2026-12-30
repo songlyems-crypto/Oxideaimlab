@@ -899,7 +899,7 @@ requestAnimationFrame(loop);
  const $=id=>document.getElementById(id);
  const home=$('wildlandMainMenu'), panel=$('onlinePanel'), list=$('serverList');
  if(!home||!panel||!list)return;
- const showHome=()=>{home.hidden=false;panel.style.display='none';};
+ const showHome=()=>{document.body.classList.remove('game-active');home.hidden=false;panel.style.display='none';};
  const hideHome=()=>{home.hidden=true;};
  let returnHomeOnClose=false;
  const openServers=()=>{hideHome();panel.style.display='block';const url=$('onlineUrl');if(url)url.value='https://wildland-survival-server.onrender.com';if($('onlineConnect'))$('onlineConnect').click();};
