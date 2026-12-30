@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: oxide-aimlab-server
+    name: wildland-survival-server
     runtime: node
     plan: free
     region: frankfurt
