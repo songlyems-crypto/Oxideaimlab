@@ -1,6 +1,7 @@
 const { Pool } = require("pg");
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const SERVER_IDS = ["official-1x","loot-2x","loot-3x","loot-5x","loot-10x","loot-50x"];
 const pools = new Map();
@@ -117,7 +118,33 @@ async function getSleepingPlayers(serverId) {
   const result = await pool.query("SELECT player_id,data FROM player_profiles WHERE data->>'serverId'=$1 AND data->>'sleeping'='true'", [serverId]);
   return result.rows.map(row => ({ playerId: row.player_id, state: row.data?.state || null }));
 }
+
+async function loadWorldStructures(serverId) {
+  const pool = poolFor(serverId);
+  if (!pool || !ready.has(serverId)) return [];
+  const result = await pool.query("SELECT state->'piece' AS piece FROM world_structures WHERE server_id=$1 AND state ? 'piece' ORDER BY created_at ASC", [serverId]);
+  return result.rows.map(row => row.piece).filter(piece =>
+    Array.isArray(piece) && piece.length === 6 && piece.every(Number.isFinite) &&
+    piece[0] >= 0 && piece[0] <= 10 && Math.abs(piece[2]) <= 150 &&
+    Math.abs(piece[3]) <= 50 && Math.abs(piece[4]) <= 150
+  );
+}
+async function saveWorldStructure(serverId, piece, ownerId = null) {
+  const pool = poolFor(serverId);
+  if (!pool || !ready.has(serverId) || !Array.isArray(piece) || piece.length !== 6 || !piece.every(Number.isFinite)) return false;
+  const position = { x: piece[2], y: piece[3], z: piece[4], rotation: piece[5] };
+  await pool.query("INSERT INTO world_structures(id,server_id,owner_id,structure_type,material,position,state) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb)",
+    [crypto.randomUUID(), serverId, ownerId, String(piece[0]), String(piece[1]), JSON.stringify(position), JSON.stringify({piece})]);
+  return true;
+}
+async function removeWorldStructure(serverId, piece) {
+  const pool = poolFor(serverId);
+  if (!pool || !ready.has(serverId)) return false;
+  await pool.query("DELETE FROM world_structures WHERE server_id=$1 AND state->'piece'=$2::jsonb", [serverId, JSON.stringify(piece)]);
+  return true;
+}
+
 async function close() {
   await Promise.allSettled(Array.from(new Set(poolsByUrl.values()), pool => pool.end()));
 }
-module.exports = { initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, close, SERVER_IDS };
+module.exports = { initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, close, SERVER_IDS };
