@@ -305,7 +305,7 @@ $('es').oninput=e=>{L[sel][2]=+e.target.value;layout()};$('eo').oninput=e=>{L[se
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);
 const over=(o,x,z,r)=>!o.off&&o.m.visible&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r;
 const islandSolid=(x,z,r=.38)=>mode===5&&(tr.some(o=>Math.hypot(x-o[0],z-o[2])<r+Math.max(.48,o[3]*.72))||rocks.some(o=>Math.hypot(x-o[0],z-o[2])<r+o[3]*.72)||monumentBounds.some(o=>Math.abs(x-o.x)<o.rx+r&&Math.abs(z-o.z)<o.rz+r));
-const blocked=(x,z)=>walls.some(o=>!rangeWalls.includes(o)&&over(o,x,z,.35)&&o.m.visible&&py<(o.y||0)+o.h-.41&&py+(crouch?1.1:1.7)>(o.y||0))||islandSolid(x,z)|| (mode===5?(Math.abs(x)>145||Math.abs(z)>145||groundAt(x,z)<-.15):mode===6?(Math.abs(x)>28.1||z<-56.1||z>20.1):(Math.abs(x)>25||z>15));
+const blocked=(x,z)=>walls.some(o=>(!(mode===5||mode===6)||!rangeWalls.includes(o))&&over(o,x,z,.35)&&o.m.visible&&py<(o.y||0)+o.h-.41&&py+(crouch?1.1:1.7)>(o.y||0))||islandSolid(x,z)|| (mode===5?(Math.abs(x)>145||Math.abs(z)>145||groundAt(x,z)<-.15):mode===6?(Math.abs(x)>28.1||z<-56.1||z>20.1):(Math.abs(x)>25||z>15));
 let last=performance.now(),lastFrame=0,eye=1.6,appPaused=document.hidden;
 document.addEventListener('visibilitychange',()=>{appPaused=document.hidden;last=performance.now();firing=0;joy={x:0,y:0};Object.keys(ptr).forEach(k=>delete ptr[k]);});
 function loop(now){requestAnimationFrame(loop);if(appPaused){last=now;lastFrame=now;return}const frameInterval=1000/Math.max(30,Math.min(120,+cfg.targetFps||60));if(lastFrame&&now-lastFrame<frameInterval)return;const dt=Math.min(.05,(now-last)/1000);last=now;lastFrame=now;const a=W[w];
