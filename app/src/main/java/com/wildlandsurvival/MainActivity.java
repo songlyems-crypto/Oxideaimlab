@@ -1,4 +1,4 @@
-package com.oxideaimlab;
+package com.wildlandsurvival;
 
 import android.app.Activity;
 import android.os.Bundle;
