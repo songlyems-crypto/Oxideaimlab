@@ -116,9 +116,9 @@ wss.on("connection", ws => {
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw new Error('INVALID_PLAYER_KEY');
         persistentIds.set(playerId, key);
         let restored = null, restoredServer = null;
-        for (const [serverId, sleepers] of sleepersByServer) { const entry = sleepers.get(key); if (entry) { restored = entry.state; restoredServer = serverId; sleepers.delete(key); broadcastAwake(serverId, key); break; } }
+        for (const [serverId, sleepers] of sleepersByServer) { const entry = sleepers.get(key); if (entry) { restored = entry.state; restoredServer = serverId; break; } }
         if (restored) send(ws, 'player_restore', { state: restored, serverId: restoredServer });
-        database.loadPlayerSnapshot(key).then(profile => { if (!restored && profile && profile.state) send(ws, 'player_restore', { state: profile.state, serverId: profile.serverId || null }); if (profile && profile.state && profile.serverId) database.savePlayerSnapshot(key, profile.serverId, profile.state, false).catch(error => console.error('Wake snapshot save failed:', error.message)); }).catch(error => console.error('Player restore failed:', error.message));
+        database.loadPlayerSnapshot(key).then(profile => { if (!restored && profile && profile.state) send(ws, 'player_restore', { state: profile.state, serverId: profile.serverId || null }); }).catch(error => console.error('Player restore failed:', error.message));
         send(ws, 'identified', { playerKey: key }); return;
       }
       if (msg.type === "list_servers") { send(ws, "server_list", { servers: getServerList() }); return; }
@@ -132,10 +132,16 @@ wss.on("connection", ws => {
         if (members.size >= def.maxPlayers) throw new Error("SERVER_FULL");
         const previous = playerServers.get(playerId);
         if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
+        const persistentId = persistentIds.get(playerId);
+        if (persistentId) {
+          const sleeping = sleepersByServer.get(serverId);
+          if (sleeping && sleeping.delete(persistentId)) broadcastAwake(serverId, persistentId);
+          database.loadPlayerSnapshot(persistentId).then(profile => { if (profile && profile.state && profile.serverId === serverId) { playerStates.set(playerId, profile.state); database.savePlayerSnapshot(persistentId, serverId, profile.state, false).catch(error => console.error('Wake snapshot save failed:', error.message)); } }).catch(error => console.error('Player state restore failed:', error.message));
+        }
         members.add(playerId); playerServers.set(playerId, serverId);
         send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
         const sleepers = sleepersByServer.get(serverId) || new Map(); send(ws, 'sleeping_players', { players: Array.from(sleepers.values()) });
-        database.getSleepingPlayers(serverId).then(rows => { const known = new Set(Array.from(sleepers.keys())); const extra = rows.filter(row => !known.has(row.playerId)); if (extra.length) send(ws, 'sleeping_players', { players: extra }); }).catch(error => console.error('Sleeping player lookup failed:', error.message));
+        database.getSleepingPlayers(serverId).then(rows => { const known = new Set(Array.from(sleepers.keys())); const extra = rows.filter(row => row.playerId !== persistentId && !known.has(row.playerId)); if (extra.length) send(ws, 'sleeping_players', { players: extra }); }).catch(error => console.error('Sleeping player lookup failed:', error.message));
         for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "server_player_joined", { playerId, serverId }); } }
         return;
       }
