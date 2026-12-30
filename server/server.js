@@ -47,6 +47,13 @@ const persistentIds = new Map();
 const playerStates = new Map();
 const lastPersistAt = new Map();
 const sleepersByServer = new Map();
+const buildsByServer = new Map();
+function validBuildPiece(piece) {
+  return Array.isArray(piece) && piece.length >= 6 && piece.length <= 6 &&
+    piece.every(Number.isFinite) && piece[0] >= 0 && piece[0] <= 10 &&
+    Math.abs(piece[2]) <= 150 && Math.abs(piece[3]) <= 50 && Math.abs(piece[4]) <= 150;
+}
+
 function broadcastSleeping(serverId, playerId, state) { for (const otherId of serverPlayers.get(serverId) || []) { const other = clients.get(otherId); if (other) send(other, 'player_sleeping', { playerId, state, serverId }); } }
 function broadcastAwake(serverId, playerId) { for (const otherId of serverPlayers.get(serverId) || []) { const other = clients.get(otherId); if (other) send(other, 'player_awake', { playerId, serverId }); } }
 
@@ -130,7 +137,8 @@ wss.on("connection", ws => {
         if (!def) throw new Error("SERVER_NOT_FOUND");
         if (playerRooms.has(playerId)) throw new Error("LEAVE_CURRENT_ROOM_FIRST");
         const members = serverPlayers.get(serverId);
-        if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) }); return; }
+        if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
+        send(ws, "world_build_snapshot", { pieces: buildsByServer.get(serverId) || [], serverId }); return; }
         if (members.size >= def.maxPlayers) throw new Error("SERVER_FULL");
         const previous = playerServers.get(playerId);
         if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
@@ -214,6 +222,38 @@ wss.on("connection", ws => {
         return;
       }
       if (msg.type === "ping") { send(ws, "pong", { at: now }); return; }
+      if (msg.type === "player_hit") {
+        const serverId = playerServers.get(playerId);
+        const targetId = typeof msg.targetId === "string" ? msg.targetId : "";
+        const targetServer = playerServers.get(targetId);
+        if (!serverId || targetServer !== serverId || targetId === playerId) throw new Error("TARGET_NOT_IN_SERVER");
+        const target = clients.get(targetId);
+        if (!target) throw new Error("TARGET_OFFLINE");
+        const damage = Number.isFinite(msg.damage) ? Math.max(1, Math.min(100, msg.damage)) : 10;
+        send(target, "player_damaged", { playerId, damage, serverId });
+        return;
+      }
+      if (msg.type === "build_update") {
+        const serverId = playerServers.get(playerId);
+        if (!serverId) throw new Error("NOT_IN_SERVER");
+        const action = msg.action;
+        const piece = msg.piece;
+        if (!["place", "remove"].includes(action) || !validBuildPiece(piece)) throw new Error("INVALID_BUILD_UPDATE");
+        let builds = buildsByServer.get(serverId);
+        if (!builds) { builds = []; buildsByServer.set(serverId, builds); }
+        const key = JSON.stringify(piece);
+        if (action === "place") {
+          if (builds.length >= 150) throw new Error("BUILD_LIMIT");
+          if (!builds.some(p => JSON.stringify(p) === key)) builds.push(piece);
+        } else {
+          const index = builds.findIndex(p => JSON.stringify(p) === key);
+          if (index >= 0) builds.splice(index, 1);
+        }
+        for (const otherId of serverPlayers.get(serverId) || []) {
+          if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "world_build_update", { playerId, action, piece, serverId }); }
+        }
+        return;
+      }
       if (msg.type === "player_state") {
         const s = msg.state;
         if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("INVALID_STATE");
