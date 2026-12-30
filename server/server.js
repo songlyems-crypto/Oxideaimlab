@@ -106,7 +106,7 @@ wss.on("connection", ws => {
         const previous = playerServers.get(playerId);
         if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
         members.add(playerId); playerServers.set(playerId, serverId);
-        send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId) });
+        send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
         for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "server_player_joined", { playerId, serverId }); } }
         return;
       }
