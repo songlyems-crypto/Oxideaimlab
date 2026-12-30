@@ -2,6 +2,7 @@ const http = require("node:http");
 const crypto = require("node:crypto");
 const { WebSocketServer, WebSocket } = require("ws");
 const { rooms, createRoom, joinRoom, leaveRoom, joinQueue, removeFromQueues } = require("./rooms");
+const database = require("./db");
 
 const PORT = Number(process.env.PORT) || 3000;
 const server = http.createServer((req, res) => {
@@ -11,8 +12,13 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.url.startsWith("/health")) {
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ ok: true, service: "oxide-aimlab-server" }));
+    database.health().then(db => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, service: "wildland-survival-server", database: db }));
+    }).catch(() => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, service: "wildland-survival-server", database: { configured: false, connected: false } }));
+    });
     return;
   }
   res.writeHead(404);
@@ -217,7 +223,9 @@ const heartbeat = setInterval(() => {
   }
 }, 25000);
 
-server.listen(PORT, () => console.log("Oxide AimLab server listening on " + PORT));
+database.initializeDatabase()
+  .catch(error => console.error("PostgreSQL initialization failed:", error.message))
+  .finally(() => server.listen(PORT, () => console.log("Wildland Survival server listening on " + PORT)));
 
 function shutdown() {
   clearInterval(heartbeat);
