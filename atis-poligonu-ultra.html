@@ -730,19 +730,35 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
       if(msg.type==='player_sleeping'){if(msg.state){if(!remotes.has(msg.playerId))createRemote(msg.playerId,msg.state.appearance,true);const g=remotes.get(msg.playerId);g.position.set(Number.isFinite(msg.state.x)?msg.state.x:0,remoteGroundY(msg.state,Number.isFinite(msg.state.x)?msg.state.x:0,Number.isFinite(msg.state.z)?msg.state.z:0),Number.isFinite(msg.state.z)?msg.state.z:0);g.rotation.y=msg.state.yaw||0}return}
       if(msg.type==='player_awake'){removeRemote(msg.playerId);return}
       if(msg.type==='server_list'){
-        const list=el('serverList');list.textContent='';
-        (msg.servers||[]).forEach(server=>{
-          const row=document.createElement('div');row.className='serverRow';row.dataset.wfOnline=server.online===false?'0':'1';row.dataset.wfPlayers=String(Math.max(0,Number(server.players)||0));row.dataset.wfMaxPlayers=String(Math.max(0,Number(server.maxPlayers)||0));
-          const info=document.createElement('div');
-          const title=document.createElement('strong');title.textContent=server.name;
-          const meta=document.createElement('div');meta.className='serverMeta';
-          meta.textContent=(server.category==='official'?'RESMÎ':'TOPLULUK')+' · '+server.multiplier+'X · '+server.players+'/'+server.maxPlayers+' oyuncu · '+server.map;
-          info.append(title,meta);
-          const button=document.createElement('button');button.textContent='Katıl';
-          button.addEventListener('click',()=>sendWhenReady({type:'join_server',serverId:server.id}));
-          row.append(info,button);list.append(row);
-        });
-        if(!list.children.length)list.textContent='Şu anda sunucu bulunamadı.';
+        const list=el('serverList');
+        try{
+          if(!list)throw new Error('Sunucu listesi alanı bulunamadı.');
+          list.textContent='';
+          const records=Array.isArray(msg.servers)?msg.servers:[];
+          records.forEach(server=>{
+            try{
+              if(!server||typeof server!=='object'||typeof server.id!=='string'||!server.id||typeof server.name!=='string'||!server.name.trim())return;
+              const multiplier=Number(server.multiplier),players=Number(server.players),maxPlayers=Number(server.maxPlayers);
+              const row=document.createElement('div');row.className='serverRow';row.dataset.wfOnline=server.online===false?'0':'1';row.dataset.wfPlayers=String(Number.isFinite(players)?Math.max(0,players):0);row.dataset.wfMaxPlayers=String(Number.isFinite(maxPlayers)?Math.max(0,maxPlayers):0);
+              const info=document.createElement('div');
+              const title=document.createElement('strong');title.textContent=server.name.trim();
+              const meta=document.createElement('div');meta.className='serverMeta';
+              meta.textContent=(server.category==='official'?'RESMÎ':'TOPLULUK')+' · '+(Number.isFinite(multiplier)?multiplier:1)+'X · '+(Number.isFinite(players)?Math.max(0,players):0)+'/'+(Number.isFinite(maxPlayers)?Math.max(0,maxPlayers):0)+' oyuncu · '+(typeof server.map==='string'?server.map:'Ada');
+              info.append(title,meta);
+              const button=document.createElement('button');button.textContent='Katıl';
+              button.addEventListener('click',()=>sendWhenReady({type:'join_server',serverId:server.id}));
+              row.append(info,button);list.append(row);
+            }catch(rowError){console.warn('Geçersiz sunucu kaydı atlandı:',rowError)}
+          });
+          if(!list.querySelector('.serverRow'))list.textContent='Şu anda sunucu bulunamadı.';
+          window.wildlandDecorateServers?.();
+          clearTimeout(listTimer);listTimer=null;listRequestPending=false;
+          say('Sunucu listesi güncellendi. '+list.querySelectorAll('.serverRow').length+' sunucu bulundu.');
+        }catch(listError){
+          console.error('Sunucu listesi işlenemedi:',listError);
+          list.textContent='Sunucu listesi işlenirken hata oluştu. Yeniden deneyin.';
+          clearTimeout(listTimer);listTimer=null;listRequestPending=false;say('Sunucu listesi işlenemedi.');
+        }
         return;
       }
       if(msg.type==='server_joined'){
@@ -976,11 +992,13 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
   if(sort.value==='players')visible.sort((a,b)=>Number(b.dataset.wfPlayers)-Number(a.dataset.wfPlayers));
   const current=rows.filter(r=>!r.hidden);
   if(visible.some((row,i)=>row!==current[i]))visible.forEach(row=>list.appendChild(row));
+  let empty=list.querySelector('.wf-filter-empty');
+  if(rows.length&&!visible.length){if(!empty){empty=document.createElement('div');empty.className='wf-filter-empty';empty.textContent='Filtreye uyan sunucu yok.';list.appendChild(empty)}}
+  else if(empty)empty.remove();
  }
  [search,type,rate,favOnly,sort].forEach(el=>el.addEventListener('input',applyFilters));
  [type,rate,sort].forEach(el=>el.addEventListener('change',applyFilters));
- new MutationObserver(()=>decorate()).observe(list,{childList:true,subtree:true});
- $('serverRefresh').addEventListener('click',()=>setTimeout(decorate,250));
+ window.wildlandDecorateServers=decorate;
  home.hidden=false;
 })();
 </script>
