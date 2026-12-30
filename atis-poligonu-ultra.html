@@ -66,16 +66,7 @@ input[type=range]{width:55%;accent-color:var(--a)}
 #avatarPreview[data-hat="yes"] .avatarHair{height:7px;top:3px;border-radius:50% 50% 0 0;box-shadow:0 -5px 0 3px #6b5036}
 #characterPanel label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:9px 0}
 #characterPanel select{max-width:58%;padding:7px;border-radius:8px;background:#e8e1d2;color:#15201d}
-</style></head><body><style>
-#wildlandIntro{position:fixed;inset:0;z-index:20;background:#081216;display:flex;align-items:center;justify-content:center;flex-direction:column}
-#wildlandIntro img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
-#wildlandIntro button{position:relative;z-index:1;margin-top:min(66vh,580px);padding:14px 34px;border:2px solid #f5bd75;border-radius:10px;background:#182b2beF;color:#fff2d9;font:900 19px system-ui;letter-spacing:2px;box-shadow:0 6px 28px #000b}
-#wildlandIntro small{position:absolute;bottom:18px;color:#fff0d7;z-index:1;text-shadow:0 2px 5px #000}
-</style>
-<div id="wildlandIntro"><img src="wildland-cover.svg" alt="Wildland Survival kapak görseli"><button id="wildlandStart">OYUNA BAŞLA</button><small>WILDLAND SURVIVAL</small></div>
-<script>(()=>{const intro=document.getElementById('wildlandIntro');document.getElementById('wildlandStart').addEventListener('click',()=>{intro.style.display='none'});})();</script>
-
-<div id="scope"></div><div id="x" class="h">+</div><div id="hm" class="h">✕</div>
+</style></head><body><div id="scope"></div><div id="x" class="h">+</div><div id="hm" class="h">✕</div>
 <div id="stat" class="h"></div><div id="top" class="h"></div><div id="ammo" class="h"></div><div id="slots"></div>
 <div id="bb"><button id="bt">İnşa</button><span id="bp"><button id="bk">Parça</button><button id="bm">Malzeme</button><button id="bpl">Yerleştir</button><button id="brm">Sil</button><button id="bcl">Temizle</button><div id="buildWheel" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,#263b3a 0 27%,#10201df5 28% 68%,#b57a42 69% 70%,#10201df5 71%);border:1px solid #d9c9a2;z-index:8"></div></span></div>
 <canvas id="map" class="h" width="90" height="90" style="top:52px;left:10px;background:#10201da0;border-radius:50%"></canvas>
@@ -344,7 +335,7 @@ $('stat').textContent=`İsabet %${acc}\nKafa %${hsr}`+(round?`\nSüre ${Math.cei
 const deg=((-yaw*180/Math.PI)%360+360)%360;$('top').textContent=['K','KD','D','GD','G','GB','B','KB'][Math.round(deg/45)%8]+' '+Math.round(deg)+'°';
 $('ammo').textContent=reload?'Dolduruluyor':ammo[w]+' / '+a[3];
 B.ads.classList.toggle('on',!!ads);B.crouch.classList.toggle('on',!!crouch);
-muzzle.intensity=flash.visible?2.2:0;fpsFrames++;R.render(S,C)}
+muzzle.intensity=flash.visible?2.2:0;fpsFrames++;adaptiveFrames++;R.render(S,C)}
 // katmanlı silah sesi: çatırtı, gövde, yankı, mekanizma
 function bang(a){const h=a[9],l=a[10],d=a[11];snd(3500,0,.035,.5,0,'highpass');snd(h,l*2,d,.8);snd(h*.4,l,d*1.6,.6);snd(900,0,d*3,.18,.09);snd(500,0,d*4,.1,.22);snd(5000,0,.03,.15,.06,'bandpass');const n=a[0];if(n=='AK')snd(700,75,.3,.7);if(n=='Thompson')snd(450,95,.12,.6);if(n=='Deagle')snd(1200,55,.5,.9,.01);if(n=='DVL'){snd(500,45,.9,1);snd(2500,0,.06,.4,.55,'bandpass');snd(1800,0,.08,.4,.85,'bandpass')}if(n=='B51')snd(600,60,.28,.8)}
 let kickS=0;const fx=[];
@@ -588,19 +579,24 @@ $('pixelQuality').oninput=e=>{cfg.pixelQuality=+e.target.value;applyGraphics();s
 $('sfxVolume').oninput=e=>{cfg.sfxVolume=+e.target.value;applyGraphics();save()};
 const quality=()=>{applyGraphics()};
 $('fl').checked=cfg.fl;$('fl').onchange=e=>{cfg.fl=e.target.checked;save();quality()};
-let fpsFrames=0;const fps=document.createElement('div');fps.className='h';fps.style.cssText='right:10px;top:52px';document.body.append(fps);setInterval(()=>{fps.textContent=fpsFrames+' FPS';fpsFrames=0},1000);
+let fpsFrames=0;const fps=document.createElement('div');fps.className='h';fps.style.cssText='left:112px;top:8px';document.body.append(fps);setInterval(()=>{fps.textContent=fpsFrames+' FPS';fpsFrames=0},1000);
 quality();size();layout();place();equip(0);
-let perfLow=0,perfHigh=0,perfCheck=performance.now(),adaptiveRatio=R.getPixelRatio();
+let perfLow=0,perfHigh=0,adaptiveFrames=0,perfCheck=performance.now(),adaptiveRatio=R.getPixelRatio();
 (function adaptive(){setTimeout(()=>{
- if(document.hidden)return;
- const elapsed=performance.now()-perfCheck;perfCheck=performance.now();
- if(elapsed>1250&&elapsed<2500){
-  if(elapsed>1900){perfLow++;perfHigh=0}else if(elapsed<1500){perfHigh++;perfLow=0}else{perfLow=perfHigh=0}
+ const now=performance.now(),elapsed=now-perfCheck;
+ if(document.hidden){adaptiveFrames=0;perfCheck=now;perfLow=perfHigh=0}
+ else if(elapsed>=900){
+  const measuredFps=adaptiveFrames*1000/elapsed;
+  const targetFps=Math.max(30,Math.min(120,+cfg.targetFps||60));
+  adaptiveFrames=0;perfCheck=now;
+  if(measuredFps<targetFps*.78){perfLow++;perfHigh=0}
+  else if(measuredFps>=targetFps*.92){perfHigh++;perfLow=0}
+  else{perfLow=perfHigh=0}
   if(perfLow>=3&&adaptiveRatio>0.65){adaptiveRatio=Math.max(.65,adaptiveRatio-.15);R.setPixelRatio(adaptiveRatio);size();perfLow=0}
-  if(perfHigh>=8&&adaptiveRatio<Math.min(devicePixelRatio,1.5,cfg.pixelQuality||1)){adaptiveRatio=Math.min(Math.min(devicePixelRatio,1.5,cfg.pixelQuality||1),adaptiveRatio+.1);R.setPixelRatio(adaptiveRatio);size();perfHigh=0}
+  if(perfHigh>=6&&adaptiveRatio<Math.min(devicePixelRatio,1.5,cfg.pixelQuality||1)){adaptiveRatio=Math.min(Math.min(devicePixelRatio,1.5,cfg.pixelQuality||1),adaptiveRatio+.1);R.setPixelRatio(adaptiveRatio);size();perfHigh=0}
  }
  adaptive();
- },1800)})();
+},1000)})();
 requestAnimationFrame(loop);
 </script>
 <style>
@@ -686,7 +682,8 @@ requestAnimationFrame(loop);
 (()=>{
   const el=id=>document.getElementById(id);
   const status=el('onlineStatus');
-  let socket=null, playerId=null, inMatch=false, lastSend=0, currentServerId=null;
+  let socket=null, playerId=null, inMatch=false, lastSend=0, currentServerId=null, identified=false;
+  const pendingMessages=[];
   const playerKey=(()=>{try{let k=localStorage.getItem('wildlandPlayerKey');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(k||'')){k='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)});localStorage.setItem('wildlandPlayerKey',k)}return k}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)})}})();
   const remotes=new Map();
   el('onlineUrl').value='https://wildland-survival-server.onrender.com';try{localStorage.setItem('oxideOnlineUrl',el('onlineUrl').value)}catch(e){}
@@ -705,11 +702,15 @@ requestAnimationFrame(loop);
     if(socket&&socket.readyState===WebSocket.OPEN){say('Zaten bağlı.');return}
     try{socket=new WebSocket(address)}catch(e){say('Bağlantı kurulamadı: '+e.message);return}
     say('Sunucuya bağlanılıyor…');
-    socket.onopen=()=>{say('Sunucuya bağlanılıyor…')};
+    socket.onopen=()=>{identified=false;say('Sunucuya bağlanılıyor…')};
     socket.onmessage=event=>{
       let msg;try{msg=JSON.parse(event.data)}catch(e){return}
-      if(msg.type==='connected'){playerId=msg.playerId;send({type:'identify',playerKey});return}
-      if(msg.type==='identified'){send({type:'list_servers'});return}
+      if(msg.type==='connected'){identified=false;playerId=msg.playerId;send({type:'identify',playerKey});return}
+      if(msg.type==='identified'){
+        identified=true;send({type:'list_servers'});
+        while(pendingMessages.length)send(pendingMessages.shift());
+        return;
+      }
       if(msg.type==='player_restore'){if(msg.state){px=Number.isFinite(msg.state.x)?msg.state.x:px;pz=Number.isFinite(msg.state.z)?msg.state.z:pz;py=Number.isFinite(msg.state.y)?msg.state.y:py;yaw=Number.isFinite(msg.state.yaw)?msg.state.yaw:yaw;if(msg.serverId)currentServerId=msg.serverId;say('Son konumun geri yüklendi. Sunucuya yeniden katılabilirsin.')}return}
       if(msg.type==='sleeping_players'){(msg.players||[]).forEach(p=>{if(!p||!p.playerId||!p.state)return;if(!remotes.has(p.playerId))createRemote(p.playerId,p.state.appearance,true);const g=remotes.get(p.playerId);g.position.set(p.state.x||0,Number.isFinite(p.state.y)?p.state.y:groundAt(p.state.x||0,p.state.z||0),p.state.z||0);g.rotation.y=p.state.yaw||0});return}
       if(msg.type==='player_sleeping'){if(msg.state){if(!remotes.has(msg.playerId))createRemote(msg.playerId,msg.state.appearance,true);const g=remotes.get(msg.playerId);g.position.set(msg.state.x||0,Number.isFinite(msg.state.y)?msg.state.y:groundAt(msg.state.x||0,msg.state.z||0),msg.state.z||0);g.rotation.y=msg.state.yaw||0}return}
@@ -760,14 +761,14 @@ requestAnimationFrame(loop);
       if(msg.type==='error'){say('Sunucu: '+msg.code);return}
       if(msg.type==='heartbeat'){send({type:'ping'});return}
     };
-    socket.onclose=()=>{inMatch=false;currentServerId=null;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
+    socket.onclose=()=>{identified=false;inMatch=false;currentServerId=null;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
     socket.onerror=()=>say('Bağlantı hatası. Sunucu adresini ve yayın durumunu kontrol et.');
   }
   function send(data){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
   function sendWhenReady(data){
-    if(socket&&socket.readyState===WebSocket.OPEN){send(data);return}
-    if(!socket||socket.readyState===WebSocket.CLOSED)connect();
-    if(socket)socket.addEventListener('open',()=>send(data),{once:true});
+    if(socket&&socket.readyState===WebSocket.OPEN&&identified){send(data);return}
+    pendingMessages.push(data);
+    if(!socket||socket.readyState===WebSocket.CLOSED||socket.readyState===WebSocket.CLOSING)connect();
   }
   function createRemote(id,appearance,sleeping=false){
     const a=appearance||window.wildlandCharacter||{skin:'#d9ad87',hair:'#68452c',outfit:'#526b54',hat:'no'};
