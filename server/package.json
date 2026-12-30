@@ -1,8 +1,8 @@
 {
-  "name": "oxide-aimlab-server",
+  "name": "wildland-survival-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Room and matchmaking server for Oxide AimLab",
+  "description": "Room and matchmaking server for Wildland Survival",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
