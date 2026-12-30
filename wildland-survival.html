@@ -586,6 +586,11 @@ requestAnimationFrame(loop);
 #wildlandMainMenu .wm-name{font-size:clamp(17px,2.2vw,25px);font-weight:1000;letter-spacing:.12em;text-shadow:0 3px 12px #000}
 #wildlandMainMenu .wm-sub{font-size:9px;letter-spacing:.24em;color:#d6b58c;margin-top:3px}
 #wildlandMainMenu .wm-topnote{font-size:10px;letter-spacing:.18em;color:#b5bcb5}
+#wildlandMainMenu .wm-active{display:flex;align-items:center;gap:9px;min-width:150px;padding:9px 13px;background:rgba(8,12,14,.88);border:1px solid rgba(210,154,88,.7);box-shadow:0 4px 16px #0009;color:#f4eadb;text-shadow:0 2px 5px #000}
+#wildlandMainMenu .wm-active-dot{width:8px;height:8px;border-radius:50%;background:#76d477;box-shadow:0 0 10px #76d477}
+#wildlandMainMenu .wm-active strong{font-size:20px;line-height:1;font-weight:950;font-variant-numeric:tabular-nums}
+#wildlandMainMenu .wm-active small{font-size:9px;letter-spacing:.13em;color:#e0c7a3;white-space:nowrap}
+@media(max-width:600px){#wildlandMainMenu .wm-active{min-width:0;padding:7px 9px;gap:6px}#wildlandMainMenu .wm-active strong{font-size:17px}#wildlandMainMenu .wm-active small{font-size:8px}}
 #wildlandMainMenu .wm-body{display:grid;grid-template-columns:minmax(210px,270px) minmax(300px,1fr) minmax(190px,260px);gap:clamp(12px,2vw,26px);align-items:center;padding:clamp(14px,3vw,42px);max-width:1500px;width:100%;margin:auto}
 #wildlandMainMenu .wm-nav{display:grid;gap:7px;align-content:center;padding:12px;background:#080f11d9;border:1px solid #b68a5555;box-shadow:0 16px 45px #0008}
 #wildlandMainMenu .wm-nav:before{content:"MAIN MENU";font-size:10px;letter-spacing:.25em;color:#c99a69;padding:4px 10px 12px}
@@ -632,7 +637,7 @@ requestAnimationFrame(loop);
  <div class="wm-frame">
   <header class="wm-top">
    <div class="wm-brand"><img class="wm-logo" src="wildland-cover.svg" alt="WILDLAND SURVIVAL"><div><div class="wm-name">WILDLAND SURVIVAL</div><div class="wm-sub">SURVIVE · EXPLORE · BUILD</div></div></div>
-   <div class="wm-topnote">OPEN WORLD SURVIVAL · ANDROID</div>
+   <div class="wm-active" id="wmActivePlayers"><span class="wm-active-dot"></span><strong>—</strong><small>AKTİF OYUNCU</small></div>
   </header>
   <div class="wm-body">
    <nav class="wm-nav" aria-label="Ana menü">
@@ -890,7 +895,24 @@ requestAnimationFrame(loop);
  const $=id=>document.getElementById(id);
  const home=$('wildlandMainMenu'), panel=$('onlinePanel'), list=$('serverList');
  if(!home||!panel||!list)return;
- const showHome=()=>{home.hidden=false;panel.style.display='none';};
+ const activeCount=$('wmActivePlayers');
+ const refreshActivePlayers=async()=>{
+  if(!activeCount)return;
+  const strong=activeCount.querySelector('strong');
+  try{
+   let raw=$('onlineUrl')?.value?.trim()||'https://wildland-survival-server.onrender.com';
+   const base=raw.replace(/^wss:\/\//i,'https://').replace(/^ws:\/\//i,'http://').replace(/\/$/,'');
+   const response=await fetch(base+'/stats',{cache:'no-store'});
+   if(!response.ok)throw new Error('stats unavailable');
+   const data=await response.json();
+   strong.textContent=String(Math.max(0,Number(data.activePlayers)||0));
+   activeCount.title='Sunucuya bağlı aktif oyuncu sayısı';
+  }catch(_){
+   strong.textContent='—';
+   activeCount.title='Aktif oyuncu sayısı alınamadı; sunucu bağlantısını kontrol et.';
+  }
+ };
+ const showHome=()=>{home.hidden=false;panel.style.display='none';refreshActivePlayers();};
  const hideHome=()=>{home.hidden=true;};
  const openServers=()=>{
   hideHome();panel.style.display='block';
@@ -958,6 +980,8 @@ requestAnimationFrame(loop);
  new MutationObserver(()=>decorate()).observe(list,{childList:true,subtree:true});
  $('serverRefresh').addEventListener('click',()=>setTimeout(decorate,250));
  home.hidden=false;
+ refreshActivePlayers();
+ setInterval(()=>{if(!home.hidden)refreshActivePlayers()},15000);
 })();
 </script>
 
