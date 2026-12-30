@@ -71,6 +71,15 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <label>Dürbün hassasiyeti<input type="range" id="ss" min="0.2" max="2" step="0.1"></label>
 <label>Tepme gücü<input type="range" id="rc" min="0.5" max="2" step="0.1"></label>
 <label>Akıcı mod (gölgesiz)<input type="checkbox" id="fl"></label>
+<details open><summary style="padding:8px 0">Grafik ayarları</summary>
+<label>Görüş mesafesi <span id="distVal">340</span><input type="range" id="viewDistance" min="80" max="500" step="10"></label>
+<label>Gölgeler<input type="checkbox" id="shadows"></label>
+<label>Renk profili<select id="colorMode"><option value="normal">Normal</option><option value="vivid">Canlı</option><option value="colorful">Renkli</option><option value="realistic">Gerçekçi</option><option value="dark">Karanlık</option></select></label>
+<label>Partiküller ve kovan efektleri<input type="checkbox" id="particles"></label>
+<label>Piksel kalitesi <span id="pixelVal">100%</span><input type="range" id="pixelQuality" min="0.35" max="1.25" step="0.05"></label>
+<p style="font-size:11px;opacity:.8">Piksel kalitesi düştükçe görüntü bilerek bulanıklaşır ve performans artabilir.</p>
+<label>Efekt ses seviyesi <span id="sfxVal">80%</span><input type="range" id="sfxVolume" min="0" max="1" step="0.05"></label>
+</details>
 <details><summary style="padding:8px 0">Jiroskop</summary>
 <label>Ne zaman<select id="gm"><option value="0">Kapalı</option><option value="1">Her zaman</option><option value="2">Dürbün açıkken</option><option value="3">Ateş ederken</option><option value="4">Dürbün veya ateş</option></select></label>
 <label>Yatay hassasiyet<input type="range" id="gs" min="0.3" max="4" step="0.1"></label>
@@ -157,8 +166,8 @@ const fz=i==2?.06:-.24,fy=i==2?-.11:-.07;
 [[.02,-.1,.1],[-.04,fy,fz]].forEach(([x,y,z],k)=>{box(.075,.07,.085,hand,x,y,z,g);for(let n=0;n<3;n++)box(.02,.018,.07,hand,x+(k?.035:-.035),y+.022-n*.022,z-.01,g);const a=box(.085,.085,.4,sleeve,x+(k?-.12:.1),y-.09,z+.2,g);a.rotation.set(.35,k?-.5:.4,0)});
 C.add(g);return g});
 const flash=box(.07,.07,.07,0xffdd66,0,0,0,C);flash.material=new T.MeshBasicMaterial({color:0xffdd66});flash.visible=false;
-let AC,noise,bus;
-function audio(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext)();bus=AC.createDynamicsCompressor();bus.connect(AC.destination);const dl=AC.createDelay(),fb=AC.createGain(),lp=AC.createBiquadFilter();dl.delayTime.value=.17;fb.gain.value=.22;lp.frequency.value=1100;bus.connect(dl).connect(lp).connect(fb).connect(dl);fb.connect(AC.destination);noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);noise.getChannelData(0).forEach((_,i,d)=>d[i]=Math.random()*2-1)}
+let AC,noise,bus,master;
+function audio(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext)();bus=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=cfg.sfxVolume??.8;bus.connect(master).connect(AC.destination);const dl=AC.createDelay(),fb=AC.createGain(),lp=AC.createBiquadFilter();dl.delayTime.value=.17;fb.gain.value=.22;lp.frequency.value=1100;bus.connect(dl).connect(lp).connect(fb).connect(dl);fb.connect(master);noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);noise.getChannelData(0).forEach((_,i,d)=>d[i]=Math.random()*2-1)}
 function env(node,vol,dur,at){const g=AC.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+dur);node.connect(g).connect(bus);node.start(at);node.stop(at+dur)}
 function snd(hz,low,dur,vol=.5,delay=0,type='lowpass'){if(!AC)return;const at=AC.currentTime+delay,n=AC.createBufferSource(),f=AC.createBiquadFilter();n.buffer=noise;f.type=type;f.frequency.value=hz;n.connect(f);
 const g=AC.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+dur);f.connect(g).connect(bus);n.start(at);n.stop(at+dur);
@@ -190,7 +199,7 @@ const moving=Math.hypot(joy.x,joy.y),spread=(ads?.001:w==3?.06:.012)+moving*.025
 rc.setFromCamera({x:(Math.random()-.5)*spread,y:(Math.random()-.5)*spread},C);
 const objs=walls.filter(o=>!o.off).map(o=>o.m);targets.forEach(g=>{if(g.visible&&!g.userData.down)objs.push(g.children[0],g.children[1])});balls.forEach(b=>b.visible&&objs.push(b));
 S.updateMatrixWorld();const hit=rc.intersectObjects(objs)[0];
-tracer(hit?hit.point:rc.ray.at(60,new T.Vector3()));eject();
+if(cfg.particles){tracer(hit?hit.point:rc.ray.at(60,new T.Vector3()));eject()}
 if(hit){const u=hit.object.userData;if(u.ball){st.h++;st.k++;move3(hit.object);$('hm').style.opacity=1;snd(5000,700,.09,.3)}else if(u.t){st.h++;if(u.head)st.hs++;const d=u.t.userData;d.hp-=a[1]*(u.head?2.5:1);
 if(d.hp<=0){d.down=2;st.k++}$('hm').style.opacity=1;$('hm').style.color=u.head?'#ff8a2a':'#fff';playHitSound(!!u.head)}
 else{const h=box(.07,.07,.07,0x111111,hit.point.x,hit.point.y,hit.point.z);holes.push(h);if(holes.length>60)S.remove(holes.shift())}}
@@ -200,7 +209,7 @@ yaw+=a[8]*k*(n<4?.2:Math.sin((n-3)*.55+w)*1.3);
 if(w==3)ads=0;if(!ammo[w])doReload()}
 const DEF={joy:[14,70,130,.6],fire:[87,64,88,.75],fire2:[9,34,62,.55],ads:[92,37,58,.65],rel:[76,84,52,.65],jump:[94,83,58,.65],crouch:[85,87,52,.65]};
 const names={joy:'',fire:'Ateş',fire2:'Ateş',ads:'Dürbün',rel:'Doldur',jump:'Zıpla',crouch:'Eğil'};
-let L=JSON.parse(JSON.stringify(DEF)),cfg={sn:1,ss:.7,rc:1.3,gs:2,gv:1.6,ga:.8,gf:0,ax:0,ay:1,kx:1,ky:-1,ko:90,fl:false,gd:.2,gm:0,ix:false,iy:false,hitSound:0};
+let L=JSON.parse(JSON.stringify(DEF)),cfg={sn:1,ss:.7,rc:1.3,gs:2,gv:1.6,ga:.8,gf:0,ax:0,ay:1,kx:1,ky:-1,ko:90,fl:false,gd:.2,gm:0,ix:false,iy:false,hitSound:0,viewDistance:340,shadows:true,colorMode:'normal',particles:true,pixelQuality:1,sfxVolume:.8};
 try{const d=JSON.parse(localStorage.getItem('poligon'));if(d){Object.assign(L,d.L);Object.assign(cfg,d.cfg)}}catch(e){}
 const save=()=>{try{localStorage.setItem('poligon',JSON.stringify({L,cfg}))}catch(e){}};
 const B={};
@@ -442,7 +451,33 @@ $('cal').onclick=()=>{cal=null;show('cal',0)};
 
 addEventListener('orientationchange',()=>{gp=null;sx=sy=0;cfg.ko=angle();save()});
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',()=>{gp=null;sx=sy=0;cfg.ko=angle();save()});
-const quality=()=>{sun.castShadow=!cfg.fl;R.setPixelRatio(cfg.fl?1:Math.min(devicePixelRatio,1.25));size()};
+const applyGraphics=()=>{
+ const maxRatio=Math.min(devicePixelRatio,1.5);
+ const ratio=Math.max(.35,Math.min(maxRatio,cfg.pixelQuality||1));
+ R.setPixelRatio(ratio);
+ const shadows=!!cfg.shadows&&!cfg.fl;
+ R.shadowMap.enabled=shadows;sun.castShadow=shadows;
+ const far=Math.max(80,Math.min(500,+cfg.viewDistance||340));
+ S.fog.far=far;S.fog.near=far*.38;C.far=far+80;C.updateProjectionMatrix();
+ const filters={normal:'none',vivid:'saturate(1.28) contrast(1.08)',colorful:'saturate(1.65) contrast(1.06)',realistic:'saturate(.88) contrast(1.08) brightness(.98)',dark:'saturate(.82) brightness(.78) contrast(1.18)'};
+ R.domElement.style.filter=filters[cfg.colorMode]||'none';
+ if(master)master.gain.setTargetAtTime(cfg.sfxVolume??.8,AC.currentTime,.04);
+ $('distVal').textContent=far+' m';$('pixelVal').textContent=Math.round(ratio*100)+'%';$('sfxVal').textContent=Math.round((cfg.sfxVolume??.8)*100)+'%';
+ size();
+};
+$('viewDistance').value=cfg.viewDistance??340;
+$('shadows').checked=cfg.shadows!==false;
+$('colorMode').value=cfg.colorMode||'normal';
+$('particles').checked=cfg.particles!==false;
+$('pixelQuality').value=cfg.pixelQuality??1;
+$('sfxVolume').value=cfg.sfxVolume??.8;
+$('viewDistance').oninput=e=>{cfg.viewDistance=+e.target.value;applyGraphics();save()};
+$('shadows').onchange=e=>{cfg.shadows=e.target.checked;applyGraphics();save()};
+$('colorMode').onchange=e=>{cfg.colorMode=e.target.value;applyGraphics();save()};
+$('particles').onchange=e=>{cfg.particles=e.target.checked;save()};
+$('pixelQuality').oninput=e=>{cfg.pixelQuality=+e.target.value;applyGraphics();save()};
+$('sfxVolume').oninput=e=>{cfg.sfxVolume=+e.target.value;applyGraphics();save()};
+const quality=()=>{applyGraphics()};
 $('fl').checked=cfg.fl;$('fl').onchange=e=>{cfg.fl=e.target.checked;save();quality()};
 let fr=0;const fps=document.createElement('div');fps.className='h';fps.style.cssText='right:10px;top:52px';document.body.append(fps);setInterval(()=>{fps.textContent=fr+' FPS';fr=0},1000);(function count(){fr++;requestAnimationFrame(count)})();
 quality();size();layout();place();equip(0);
