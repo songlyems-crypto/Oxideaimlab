@@ -310,7 +310,7 @@ const islandSolid=(x,z,r=.38)=>mode===5&&(tr.some(o=>Math.hypot(x-o[0],z-o[2])<r
 const blocked=(x,z)=>walls.some(o=>(!(mode===5||mode===6)||!rangeWalls.includes(o))&&over(o,x,z,.35)&&o.m.visible&&py<(o.y||0)+o.h-.41&&py+(crouch?1.1:1.7)>(o.y||0))||islandSolid(x,z)|| (mode===5?(Math.abs(x)>145||Math.abs(z)>145||groundAt(x,z)<-.15):mode===6?(Math.abs(x)>28.1||z<-56.1||z>20.1):(Math.abs(x)>25||z>15||z< -59));
 let last=performance.now(),lastFrame=0,eye=1.6,appPaused=document.hidden;
 document.addEventListener('visibilitychange',()=>{appPaused=document.hidden;last=performance.now();firing=0;joy={x:0,y:0};Object.keys(ptr).forEach(k=>delete ptr[k]);});
-function loop(now){requestAnimationFrame(loop);sun.position.set(px+14,22,pz+8);sun.target.position.set(px,0,pz);if(appPaused||document.getElementById('onlinePanel')?.style.display==='block'||(document.getElementById('wildlandMainMenu')&&!document.getElementById('wildlandMainMenu').hidden)){last=now;lastFrame=now;firing=0;joy={x:0,y:0};return}const frameInterval=1000/Math.max(30,Math.min(120,+cfg.targetFps||60));if(lastFrame&&now-lastFrame<frameInterval-1.5)return;const dt=Math.min(.05,(now-last)/1000);last=now;lastFrame=now;const a=W[w];if(mode===5&&py< -8){let bed=null;try{bed=JSON.parse(localStorage.getItem('wildlandRespawn')||'null')}catch(e){}px=bed&&Number.isFinite(bed.x)?bed.x:0;pz=bed&&Number.isFinite(bed.z)?bed.z:3;py=groundAt(px,pz);vy=0;myHp=100}
+function loop(now){requestAnimationFrame(loop);sun.position.set(px+14,22,pz+8);sun.target.position.set(px,0,pz);if(appPaused||document.getElementById('wildlandInventoryPanel')?.style.display==='block'||document.getElementById('onlinePanel')?.style.display==='block'||(document.getElementById('wildlandMainMenu')&&!document.getElementById('wildlandMainMenu').hidden)){last=now;lastFrame=now;firing=0;joy={x:0,y:0};return}const frameInterval=1000/Math.max(30,Math.min(120,+cfg.targetFps||60));if(lastFrame&&now-lastFrame<frameInterval-1.5)return;const dt=Math.min(.05,(now-last)/1000);last=now;lastFrame=now;const a=W[w];if(mode===5&&py< -8){let bed=null;try{bed=JSON.parse(localStorage.getItem('wildlandRespawn')||'null')}catch(e){}px=bed&&Number.isFinite(bed.x)?bed.x:0;pz=bed&&Number.isFinite(bed.z)?bed.z:3;py=groundAt(px,pz);vy=0;myHp=100}
 wait=Math.max(0,wait-dt);since+=dt;if(since>.3)shot=0;
 // Placed turrets automatically defend against visible training bots.
 if(mode===4){for(const part of walls){if(part.pc?.[0]!==8||!part.m.visible)continue;part.turretCd=(part.turretCd||0)-dt;if(part.turretCd>0)continue;const target=bots.filter(b=>b.visible&&!b.userData.down).sort((a,b)=>a.position.distanceToSquared(part.m.position)-b.position.distanceToSquared(part.m.position))[0];if(target&&target.position.distanceTo(part.m.position)<24){part.turretCd=.65;target.userData.hp-=45;if(target.userData.hp<=0){target.userData.down=2;st.k++}}}}
@@ -464,7 +464,7 @@ if(bk<3||bk==6||bk==7)return ax?[bk,bm,e(qx),y,sz,1]:[bk,bm,sx,y,e(qz),0];
 return[bk,bm,sx,y,sz,ax?(fx<0?1:3):(fz<0?0:2)]}
 function parts3([k,m,x,y,z,r]){return spec(k).map(([u,b,v,w,h,d,door,materialKey])=>{const [dx,dz]=[[u,v],[v,-u],[-u,-v],[-v,u]][r];return{x:x+dx,y:y+b,z:z+dz,w:r%2?d:w,h,d:r%2?w:d,door,mat:materialKey==='fabric'?bedFabric:materialKey==='wood'?bedWood:door?MAT[0][1]:MAT[m][1]}})}
 function add(pc){base.push(pc);if(pc[0]>=9){const group=new T.Group();parts3(pc).forEach(o=>{const m=new T.Mesh(new T.BoxGeometry(o.w,o.h,o.d),o.mat);m.position.set(o.x,o.y+o.h/2,o.z);m.castShadow=true;m.receiveShadow=true;group.add(m)});group.userData={pc,x:pc[2],z:pc[4],type:pc[0]===9?'quick':'fabric'};S.add(group);bedObjects.push(group);return}parts3(pc).forEach(o=>{o.m=box(o.w,o.h,o.d,0,o.x,o.y+o.h/2,o.z);o.m.material=o.mat;if(o.door)o.m.material=metal;o.m.castShadow=o.m.receiveShadow=true;o.pc=pc;o.hp=pc[0]===8?BUILD_HP.turret:MAT_HP[pc[1]];o.maxHp=o.hp;o.m.userData.buildPart=o;walls.push(o)})}
-function drop(pc){if(!switchingBuildMode&&pc&&pc[0]>=9){const b=bedObjects.find(x=>x.userData.pc===pc);if(b){try{const saved=JSON.parse(localStorage.getItem('wildlandRespawn')||'null');if(saved&&Math.hypot(saved.x-b.userData.x,saved.z-b.userData.z)<1.5)localStorage.removeItem('wildlandRespawn')}catch(e){}}}holes.splice(0).forEach(h=>S.remove(h));for(let i=walls.length-1;i>=0;i--)if(walls[i].pc===pc){S.remove(walls[i].m);if(walls[i].m.geometry)walls[i].m.geometry.dispose();walls.splice(i,1)}for(let i=bedObjects.length-1;i>=0;i--)if(bedObjects[i].userData.pc===pc){const bed=bedObjects[i];S.remove(bed);bed.traverse(o=>{if(o.geometry)o.geometry.dispose()});bedObjects.splice(i,1)}base.splice(base.indexOf(pc),1)}
+function drop(pc){if(!switchingBuildMode&&pc&&pc[0]>=9){const b=bedObjects.find(x=>x.userData.pc===pc);if(b){try{const saved=JSON.parse(localStorage.getItem('wildlandRespawn')||'null');if(saved&&Math.hypot(saved.x-b.userData.x,saved.z-b.userData.z)<1.5)localStorage.removeItem('wildlandRespawn')}catch(e){}}}for(let i=walls.length-1;i>=0;i--)if(walls[i].pc===pc){S.remove(walls[i].m);if(walls[i].m.geometry)walls[i].m.geometry.dispose();walls.splice(i,1)}for(let i=bedObjects.length-1;i>=0;i--)if(bedObjects[i].userData.pc===pc){const bed=bedObjects[i];S.remove(bed);bed.traverse(o=>{if(o.geometry)o.geometry.dispose()});bedObjects.splice(i,1)}const baseIndex=base.indexOf(pc);if(baseIndex>=0)base.splice(baseIndex,1)}
 const buildKey=()=>`poligonUs_mode_${mode}_${activeBiome}`;const legacyBuildKey=()=>`poligonUs_mode_${mode}`;const keep=()=>{try{localStorage.setItem(buildKey(),JSON.stringify(base))}catch(e){}};
 const gh3=new T.Group();S.add(gh3);const gm=new T.MeshBasicMaterial({color:0x6fe0ff,transparent:true,opacity:.35,depthWrite:false});
 function ghost(){gh3.visible=!!bon;if(!bon)return;const a=aim(),key=a.join();if(key==gKey)return;gKey=key;gh3.children.forEach(o=>{if(o.geometry)o.geometry.dispose()});gh3.clear();parts3(a).forEach(o=>box(o.w,o.h,o.d,0,o.x,o.y+o.h/2,o.z,gh3).material=gm)}
@@ -556,20 +556,21 @@ $('cal').onclick=()=>{cal=null;show('cal',0)};
 
 let lastOrientation=angle();addEventListener('orientationchange',()=>{gp=null;sx=sy=0;lastOrientation=angle()});
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',()=>{gp=null;sx=sy=0;lastOrientation=angle()});
+let appliedPixelRatio=0,appliedShadows=null;
 const applyGraphics=()=>{
  const maxRatio=Math.min(devicePixelRatio||1,/Android|iPhone|iPad/i.test(navigator.userAgent)?1.1:1.25);
- const ratio=Math.max(.65,Math.min(maxRatio,cfg.pixelQuality||1));
- R.setPixelRatio(ratio);
+ const ratio=Math.max(.65,Math.min(maxRatio,Number(cfg.pixelQuality)||1));
+ if(Math.abs(ratio-appliedPixelRatio)>.001){R.setPixelRatio(ratio);appliedPixelRatio=ratio;size()}
  const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
  const shadows=!!cfg.shadows&&!cfg.fl&&!(mobile&&ratio<1.1);
- R.shadowMap.enabled=shadows;sun.castShadow=shadows;S.traverse(o=>{if(o.isMesh&&o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.needsUpdate=true);else o.material.needsUpdate=true}});sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.near=.5;sun.shadow.camera.far=360;sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;
+ if(shadows!==appliedShadows){R.shadowMap.enabled=shadows;sun.castShadow=shadows;appliedShadows=shadows}
+ sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);sun.shadow.camera.near=.5;sun.shadow.camera.far=150;sun.shadow.camera.left=-68;sun.shadow.camera.right=68;sun.shadow.camera.top=68;sun.shadow.camera.bottom=-68;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.camera.updateProjectionMatrix();
  const far=Math.max(80,Math.min(500,+cfg.viewDistance||340));
  if(mode===5){S.fog.color.copy(biomeFogColor);S.fog.near=Math.min(42,far*.25);S.fog.far=far}else if(mode===6){S.fog.color.set(0x03060d);S.fog.near=80;S.fog.far=Math.max(220,far)}else{S.fog.near=far*.38;S.fog.far=far}C.far=far+80;C.updateProjectionMatrix();
  const filters={normal:'none',vivid:'saturate(1.28) contrast(1.08)',colorful:'saturate(1.65) contrast(1.06)',realistic:'saturate(.88) contrast(1.08) brightness(.98)',dark:'saturate(.82) brightness(.78) contrast(1.18)'};
  R.domElement.style.filter=filters[cfg.colorMode]||'none';
  if(master)master.gain.setTargetAtTime(cfg.sfxVolume??.8,AC.currentTime,.04);
  $('distVal').textContent=far+' m';$('pixelVal').textContent=Math.round(ratio*100)+'%';$('sfxVal').textContent=Math.round((cfg.sfxVolume??.8)*100)+'%';
- size();
 };
 $('targetFps').value=cfg.targetFps??60;
 $('targetFps').onchange=e=>{cfg.targetFps=+e.target.value;lastFrame=0;save()};
@@ -587,7 +588,7 @@ $('pixelQuality').oninput=e=>{cfg.pixelQuality=+e.target.value;applyGraphics();s
 $('sfxVolume').oninput=e=>{cfg.sfxVolume=+e.target.value;applyGraphics();save()};
 const quality=()=>{applyGraphics()};
 $('fl').checked=cfg.fl;$('fl').onchange=e=>{cfg.fl=e.target.checked;save();quality()};
-let fpsFrames=0;const fps=document.createElement('div');fps.className='h';fps.style.cssText='left:112px;top:8px';document.body.append(fps);setInterval(()=>{fps.textContent=fpsFrames+' FPS';fpsFrames=0},1000);
+let fpsFrames=0;const fps=document.createElement('div');fps.className='h';fps.style.cssText='right:12px;top:48px;left:auto;text-align:right;white-space:nowrap;font-size:11px';document.body.append(fps);setInterval(()=>{fps.textContent=fpsFrames+' FPS';fpsFrames=0},1000);
 quality();size();layout();place();equip(0);
 let perfLow=0,perfHigh=0,adaptiveFrames=0,perfCheck=performance.now(),adaptiveRatio=R.getPixelRatio();
 (function adaptive(){setTimeout(()=>{
@@ -1031,4 +1032,55 @@ function paint(){remember();ctx.clearRect(0,0,SIZE,SIZE);ctx.save();ctx.translat
 mini.title='Büyük haritayı aç';mini.addEventListener('click',()=>{overlay.classList.add('open');zoom=1;paint()});document.getElementById('wildMapClose').onclick=()=>overlay.classList.remove('open');document.getElementById('wildMapZoomIn').onclick=()=>{zoom=Math.min(4,zoom*1.25);paint()};document.getElementById('wildMapZoomOut').onclick=()=>{zoom=Math.max(.7,zoom/1.25);paint()};setInterval(()=>{if(overlay.classList.contains('open'))paint();else remember()},1500);
 const tracker=document.createElement('div');tracker.id='wildServerTracker';tracker.innerHTML='<strong>SUNUCU TAKİBİ</strong><div id="wildServerStats">Sunucu verileri bekleniyor…</div><small id="wildServerUpdated">Otomatik yenileme açık</small>';const browser=document.getElementById('serverBrowser'),refresh=document.getElementById('serverRefresh'),list=document.getElementById('serverList');if(browser&&list){browser.insertBefore(tracker,list);const update=()=>{const rows=[...list.querySelectorAll('.serverRow')],total=rows.length,online=rows.filter(r=>r.dataset.wfOnline!=='0').length,players=rows.reduce((n,r)=>n+Number(r.dataset.wfPlayers||0),0),capacity=rows.reduce((n,r)=>n+Number(r.dataset.wfMaxPlayers||0),0);const stats=document.getElementById('wildServerStats');if(stats)stats.textContent=total?total+' sunucu · '+online+' çevrimiçi · '+players+'/'+capacity+' oyuncu':'Sunucu listesi bekleniyor…';const stamp=document.getElementById('wildServerUpdated');if(stamp)stamp.textContent='Son kontrol: '+new Date().toLocaleTimeString('tr-TR')};new MutationObserver(update).observe(list,{childList:true,subtree:true,characterData:true});update();setInterval(()=>{const p=document.getElementById('onlinePanel');if(p&&getComputedStyle(p).display!=='none'&&refresh)refresh.click()},20000)}
 })();</script>
+
+<!-- Functional survival inventory, harvesting, crafting and loot -->
+<style>
+#wildlandInventoryOpen{position:fixed;z-index:12;top:108px;right:12px;padding:9px 12px;border:1px solid #d9a36b;border-radius:9px;background:#172b2c;color:#f3ead2;font-weight:800}
+#wildlandInventoryPanel{display:none;position:fixed;z-index:35;inset:7% 4%;max-height:86%;overflow:auto;padding:14px;background:#101b1af5;color:#f3ead2;border:1px solid #d98745;border-radius:14px;touch-action:pan-y}
+#wildlandInventoryPanel button{padding:8px 10px;margin:4px 2px;border:1px solid #b8a47b;border-radius:8px;background:#263b35;color:#f3ead2;font-weight:750;touch-action:manipulation}
+#wildlandInventoryPanel .invGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+#wildlandInventoryPanel .invCell{padding:8px;background:#ffffff0c;border:1px solid #ffffff1c;border-radius:8px}
+#wildlandInventoryPanel h3{margin:12px 0 5px;color:#f5bd75}
+</style>
+<button id="wildlandInventoryOpen" type="button">Envanter</button>
+<section id="wildlandInventoryPanel" aria-label="Envanter ve üretim">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Envanter & Üretim</h2><button id="wildlandInventoryClose">Kapat</button></div>
+ <p id="wildlandInvHint">Açık dünyada kaynak topla ve ganimet sandıklarını ara.</p>
+ <div id="wildlandInvCounts" class="invGrid"></div>
+ <h3>Yakındaki kaynak / ganimet</h3><button id="wildlandGather">Kaynak topla</button><button id="wildlandLoot">Sandığı yağmala</button>
+ <h3>Üretim</h3><div id="wildlandCraftList"></div>
+ <h3>Hızlı işlemler</h3><button id="wildlandUseBandage">Bandaj kullan</button><button id="wildlandCraftAmmo">Şarjör doldur</button>
+</section>
+<script id="wildland-inventory-script">
+(()=>{
+ const $=id=>document.getElementById(id),panel=$('wildlandInventoryPanel');if(!panel)return;
+ const key='wildlandInventory_v1',lootKey='wildlandLooted_'+(typeof activeBiome!=='undefined'?activeBiome:'forest')+'_'+(typeof wipeSeed!=='undefined'?wipeSeed:1);
+ const empty={wood:0,stone:0,cloth:0,metal:0,scrap:0,bandage:0};let inv={...empty};let looted=new Set();
+ try{inv={...empty,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){}
+ try{looted=new Set(JSON.parse(localStorage.getItem(lootKey)||'[]'))}catch(e){}
+ const names={wood:'Odun',stone:'Taş',cloth:'Kumaş',metal:'Metal',scrap:'Hurda',bandage:'Bandaj'};
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(inv));localStorage.setItem(lootKey,JSON.stringify([...looted]))}catch(e){hint('Kayıt alanı dolu; bazı veriler saklanamadı.')}};
+ const hint=t=>{$('wildlandInvHint').textContent=t};
+ function draw(){ $('wildlandInvCounts').innerHTML=Object.entries(names).map(([k,n])=>'<div class="invCell">'+n+': <b>'+Math.max(0,Math.floor(inv[k]||0))+'</b></div>').join(''); }
+ const recipes=[
+  {id:'bandage',name:'Bandaj ×1',cost:{cloth:5,scrap:1},out:{bandage:1}},
+  {id:'cloth',name:'Kumaş ×5',cost:{scrap:3},out:{cloth:5}},
+  {id:'metal',name:'Metal ×3',cost:{stone:8,scrap:2},out:{metal:3}},
+  {id:'scrap',name:'Hurda ×5',cost:{stone:5,wood:5},out:{scrap:5}}
+ ];
+ $('wildlandCraftList').innerHTML=recipes.map(r=>'<button data-recipe="'+r.id+'">'+r.name+' — '+Object.entries(r.cost).map(([k,v])=>v+' '+names[k]).join(', ')+'</button>').join('');
+ function craft(id){const r=recipes.find(x=>x.id===id);if(!r)return;for(const [k,v] of Object.entries(r.cost))if((inv[k]||0)<v){hint('Yetersiz kaynak: '+names[k]);return}for(const [k,v] of Object.entries(r.cost))inv[k]-=v;for(const [k,v] of Object.entries(r.out))inv[k]=(inv[k]||0)+v;save();draw();hint(r.name+' üretildi.');}
+ function nearest(){if(typeof mode==='undefined'||mode!==5)return null;let best=null,dist=5;for(let i=0;i<(tr||[]).length;i++){const p=tr[i],d=Math.hypot(px-p[0],pz-p[2]);if(d<dist&&!looted.has('tree:'+i)){dist=d;best={kind:'tree',id:i,d}}}for(let i=0;i<(rocks||[]).length;i++){const p=rocks[i],d=Math.hypot(px-p[0],pz-p[2]);if(d<dist&&!looted.has('rock:'+i)){dist=d;best={kind:'rock',id:i,d}}}return best;}
+ const caches=[[-48,-38],[48,-42],[0,58],[-34,-20]];
+ function nearestCache(){if(typeof mode==='undefined'||mode!==5)return null;let b=null,d=6;caches.forEach((p,i)=>{const n=Math.hypot(px-p[0],pz-p[1]);if(n<d&&!looted.has('cache:'+i)){d=n;b={id:i,d}}});return b}
+ $('wildlandGather').onclick=()=>{const n=nearest();if(!n){hint('Yakında toplanabilir kaynak yok. Ağaç veya kayalara yaklaş.');return}looted.add(n.kind+':'+n.id);if(n.kind==='tree'){inv.wood+=8+Math.floor(Math.random()*6);inv.cloth+=Math.random()<.25?1:0;hint('Ağaçtan odun topladın.')}else{inv.stone+=6+Math.floor(Math.random()*5);inv.metal+=Math.random()<.3?1:0;hint('Kayadan taş topladın.')}save();draw()};
+ $('wildlandLoot').onclick=()=>{const n=nearestCache();if(!n){hint('Yakında açılmamış ganimet sandığı yok.');return}looted.add('cache:'+n.id);inv.scrap+=5+Math.floor(Math.random()*8);inv.metal+=2+Math.floor(Math.random()*4);inv.cloth+=2+Math.floor(Math.random()*4);if(Math.random()<.35)inv.bandage++;save();draw();hint('Ganimet bulundu: hurda, metal ve kumaş.');};
+ $('wildlandCraftList').addEventListener('click',e=>{const b=e.target.closest('button[data-recipe]');if(b)craft(b.dataset.recipe)});
+ $('wildlandUseBandage').onclick=()=>{if(!inv.bandage){hint('Bandajın yok. Üretim bölümünden hazırlayabilirsin.');return}if(typeof myHp==='undefined'||myHp>=100){hint('Sağlığın zaten dolu.');return}inv.bandage--;myHp=Math.min(100,myHp+35);save();draw();hint('Bandaj kullanıldı. Sağlık yenilendi.');};
+ $('wildlandCraftAmmo').onclick=()=>{if(typeof w==='undefined'||typeof ammo==='undefined'||typeof W==='undefined'){hint('Mühimmat sistemi hazır değil.');return}const cost=10;if(inv.scrap<cost){hint('Bir şarjör için 10 hurda gerekli.');return}inv.scrap-=cost;ammo[w]=W[w][3];save();draw();hint('Seçili silahın şarjörü dolduruldu.');};
+ $('wildlandInventoryOpen').onclick=()=>{if(typeof mode!=='undefined'&&mode!==5){hint('Envanter kaynakları Açık Dünya modunda toplanır.');}panel.style.display='block';draw()};
+ $('wildlandInventoryClose').onclick=()=>{panel.style.display='none'};
+ draw();
+})();
+</script>
 </body></html>
