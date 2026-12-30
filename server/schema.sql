@@ -4,7 +4,23 @@ CREATE TABLE IF NOT EXISTS players (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE TABLE IF NOT EXISTS player_profiles (
+CREATE TABLE IF NOT EXISTS accounts (
+  player_id UUID PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+  username VARCHAR(18) NOT NULL UNIQUE,
+  password_hash VARCHAR(128) NOT NULL,
+  password_salt VARCHAR(64) NOT NULL,
+  profile JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS account_sessions (
+  token_hash CHAR(64) PRIMARY KEY,
+  player_id UUID NOT NULL REFERENCES accounts(player_id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS account_sessions_expiry_idx ON account_sessions(expires_at);
+\nCREATE TABLE IF NOT EXISTS player_profiles (
   player_id UUID PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
   data JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
