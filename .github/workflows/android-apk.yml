@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
       - "atis-poligonu-ultra.html"
       - "wildland-cover.svg"
       - "three.min.js"
