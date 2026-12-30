@@ -10,17 +10,16 @@ android {
         applicationId 'com.oxideaimlab'
         minSdk 23
         targetSdk 28
-        versionCode 3
-        versionName '1.2.0'
+        versionCode 4
+        versionName '2.0.0'
     }
 }
 
 tasks.register('copyGameAssets', Copy) {
-    from(rootProject.file('wildland-cover.svg'))
     from(rootProject.file('three.min.js'))
-    from(rootProject.file('atis-poligonu-ultra.html')) {
-        rename { 'index.html' }
-    }
+    from(rootProject.file('index.html'))
+    from(rootProject.file('css')) { into 'css' }
+    from(rootProject.file('js')) { into 'js' }
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 
