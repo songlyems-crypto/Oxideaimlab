@@ -251,7 +251,7 @@ if(hit){const u=hit.object.userData;if(u.ball){st.h++;st.k++;move3(hit.object);$
 if(d.hp<=0){d.down=2;st.k++}$('hm').style.opacity=1;$('hm').style.color=u.head?'#ff8a2a':'#fff';playHitSound(!!u.head)}
 else{const h=box(.07,.07,.07,0x111111,hit.point.x,hit.point.y,hit.point.z);holes.push(h);if(holes.length>60)S.remove(holes.shift())}}
 // sabit desen: öğrenilebilir tepme
-const n=shot++,k=(ads?.75:1)*(crouch?.7:1);k*=cfg.rc;kickS=1;pitch+=a[7]*k*(n<8?1+n*.06:.55);
+const n=shot++;let k=(ads?.75:1)*(crouch?.7:1);k*=cfg.rc;kickS=1;pitch+=a[7]*k*(n<8?1+n*.06:.55);
 yaw+=a[8]*k*(n<4?.2:Math.sin((n-3)*.55+w)*1.3);
 if(w==3)ads=0;if(!ammo[w])doReload()}
 const DEF={joy:[14,70,130,.6],fire:[87,64,88,.75],fire2:[9,34,62,.55],ads:[92,37,58,.65],rel:[76,84,52,.65],jump:[94,83,58,.65],crouch:[85,87,52,.65]};
@@ -657,7 +657,8 @@ requestAnimationFrame(loop);
   </nav>
   <div class="wm-foot" style="grid-column:1/-1">WILDLAND SURVIVAL · ANDROID</div>
  </div>
-</section>\n<button id="onlineOpen">ONLINE</button>
+</section>
+<button id="onlineOpen">ONLINE</button>
 <div id="onlinePanel">
   <h3>Wildland Survival Online</h3>
   <label>Sunucu adresi (https://... veya wss://...)</label>
@@ -688,7 +689,7 @@ requestAnimationFrame(loop);
   let socket=null, playerId=null, inMatch=false, lastSend=0, currentServerId=null;
   const playerKey=(()=>{try{let k=localStorage.getItem('wildlandPlayerKey');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(k||'')){k='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)});localStorage.setItem('wildlandPlayerKey',k)}return k}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return(c==='x'?n:(n&3|8)).toString(16)})}})();
   const remotes=new Map();
-  try{el('onlineUrl').value=localStorage.getItem('oxideOnlineUrl')||''}catch(e){}
+  el('onlineUrl').value='https://wildland-survival-server.onrender.com';try{localStorage.setItem('oxideOnlineUrl',el('onlineUrl').value)}catch(e){}
   function say(t){status.textContent=t}
   function wsAddress(){
     let value=el('onlineUrl').value.trim();
@@ -710,13 +711,13 @@ requestAnimationFrame(loop);
       if(msg.type==='connected'){playerId=msg.playerId;send({type:'identify',playerKey});return}
       if(msg.type==='identified'){send({type:'list_servers'});return}
       if(msg.type==='player_restore'){if(msg.state){px=Number.isFinite(msg.state.x)?msg.state.x:px;pz=Number.isFinite(msg.state.z)?msg.state.z:pz;py=Number.isFinite(msg.state.y)?msg.state.y:py;yaw=Number.isFinite(msg.state.yaw)?msg.state.yaw:yaw;if(msg.serverId)currentServerId=msg.serverId;say('Son konumun geri yüklendi. Sunucuya yeniden katılabilirsin.')}return}
-      if(msg.type==='sleeping_players'){(msg.players||[]).forEach(p=>{if(!p||!p.playerId||!p.state)return;if(!remotes.has(p.playerId))createRemote(p.playerId,p.state.appearance,true);const g=remotes.get(p.playerId);g.position.set(p.state.x||0,0,p.state.z||0);g.rotation.y=p.state.yaw||0});return}
-      if(msg.type==='player_sleeping'){if(msg.state){if(!remotes.has(msg.playerId))createRemote(msg.playerId,msg.state.appearance,true);const g=remotes.get(msg.playerId);g.position.set(msg.state.x||0,0,msg.state.z||0);g.rotation.y=msg.state.yaw||0}return}
+      if(msg.type==='sleeping_players'){(msg.players||[]).forEach(p=>{if(!p||!p.playerId||!p.state)return;if(!remotes.has(p.playerId))createRemote(p.playerId,p.state.appearance,true);const g=remotes.get(p.playerId);g.position.set(p.state.x||0,Number.isFinite(p.state.y)?p.state.y:groundAt(p.state.x||0,p.state.z||0),p.state.z||0);g.rotation.y=p.state.yaw||0});return}
+      if(msg.type==='player_sleeping'){if(msg.state){if(!remotes.has(msg.playerId))createRemote(msg.playerId,msg.state.appearance,true);const g=remotes.get(msg.playerId);g.position.set(msg.state.x||0,Number.isFinite(msg.state.y)?msg.state.y:groundAt(msg.state.x||0,msg.state.z||0),msg.state.z||0);g.rotation.y=msg.state.yaw||0}return}
       if(msg.type==='player_awake'){removeRemote(msg.playerId);return}
       if(msg.type==='server_list'){
         const list=el('serverList');list.textContent='';
         (msg.servers||[]).forEach(server=>{
-          const row=document.createElement('div');row.className='serverRow';
+          const row=document.createElement('div');row.className='serverRow';row.dataset.wfOnline=server.online===false?'0':'1';row.dataset.wfPlayers=String(Math.max(0,Number(server.players)||0));row.dataset.wfMaxPlayers=String(Math.max(0,Number(server.maxPlayers)||0));
           const info=document.createElement('div');
           const title=document.createElement('strong');title.textContent=server.name;
           const meta=document.createElement('div');meta.className='serverMeta';
@@ -790,7 +791,7 @@ requestAnimationFrame(loop);
       if(a.outfit)v.body.material.color.set(a.outfit);if(a.skin)v.head.material.color.set(a.skin);if(a.hair)v.hair.material.color.set(a.hair);
       v.hat.visible=a.hat==='yes';v.hair.scale.y=a.hairStyle==='long'?1.35:a.hairStyle==='shaved'?.55:1;
     }
-    g.position.set(state.x,0,state.z);g.rotation.y=state.yaw||0;
+    g.position.set(state.x,Number.isFinite(state.y)?state.y:groundAt(state.x,state.z),state.z);g.rotation.y=state.yaw||0;
   }
   function removeRemote(id){const g=remotes.get(id);if(g){S.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotes.delete(id)}}
   function clearRemotes(){for(const id of remotes.keys())removeRemote(id)}
@@ -814,7 +815,7 @@ requestAnimationFrame(loop);
 
 <!-- Wildland Survival: survival progression catalogue -->
 <style>
-#wildlandSystemsOpen{position:fixed;z-index:12;top:12px;right:12px;padding:9px 12px;background:#263b35;color:#f3ead2;border:1px solid #b8a47b;border-radius:8px;font-weight:800}
+#wildlandSystemsOpen{position:fixed;z-index:12;top:54px;right:12px;padding:9px 12px;background:#263b35;color:#f3ead2;border:1px solid #b8a47b;border-radius:8px;font-weight:800}
 #wildlandSystems{display:none;position:fixed;z-index:30;inset:5% 4%;overflow:auto;background:#101b1af5;color:#f3ead2;border:1px solid #8d8066;border-radius:12px;padding:14px;touch-action:pan-y}
 #wildlandSystems h2{font-size:20px;margin:4px 0 10px}
 #wildlandSystems .wsTabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
@@ -895,21 +896,19 @@ requestAnimationFrame(loop);
  if(!home||!panel||!list)return;
  const showHome=()=>{home.hidden=false;panel.style.display='none';};
  const hideHome=()=>{home.hidden=true;};
- const openServers=()=>{
-  hideHome();panel.style.display='block';
-  const url=$('onlineUrl');
-  if(url)url.value='https://wildland-survival-server.onrender.com';
-  if($('onlineConnect'))$('onlineConnect').click();
- };
- $('wmPlay').addEventListener('click',openServers);
+ let returnHomeOnClose=false;
+ const openServers=()=>{hideHome();panel.style.display='block';const url=$('onlineUrl');if(url)url.value='https://wildland-survival-server.onrender.com';if($('onlineConnect'))$('onlineConnect').click();};
+ const startGame=()=>{hideHome();const mode=$('mode');if(mode){mode.value='5';mode.dispatchEvent(new Event('change'));}const go=$('go');if(go)go.click();};
+ $('wmPlay').addEventListener('click',startGame);
  $('wmServers').addEventListener('click',openServers);
- $('wmSettings').addEventListener('click',()=>{hideHome();$('gear').click();});
- $('wmCharacter').addEventListener('click',()=>{hideHome();$('characterOpen').click();});
+  $('wmSettings').addEventListener('click',()=>{returnHomeOnClose=true;hideHome();$('gear').click();});
+ $('wmCharacter').addEventListener('click',()=>{returnHomeOnClose=true;hideHome();$('characterOpen').click();});
  $('onlineOpen').addEventListener('click',hideHome);
  $('onlineClose').addEventListener('click',()=>{const t=$('onlineStatus')?.textContent||'';if(t.includes('sunucusuna katıldın')||t.includes('Eşleşme hazır'))home.hidden=true;else showHome();});
- $('close').addEventListener('click',()=>{if(!document.hidden)showHome();});
- $('charClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
- $('wildlandSystemsClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
+ $('close').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
+ $('charClose').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
+ $('wildlandSystemsOpen').addEventListener('click',()=>{returnHomeOnClose=!home.hidden;});
+ $('wildlandSystemsClose').addEventListener('click',()=>{if(returnHomeOnClose){showHome();returnHomeOnClose=false;}});
  const favKey='wildlandFavoriteServers';
  const getFavs=()=>{try{return new Set(JSON.parse(localStorage.getItem(favKey)||'[]'))}catch(e){return new Set()}};
  const saveFavs=set=>{try{localStorage.setItem(favKey,JSON.stringify([...set]))}catch(e){}};
@@ -927,7 +926,7 @@ requestAnimationFrame(loop);
    row.dataset.wfName=name.toLowerCase();
    row.dataset.wfType=m.includes('RESMÎ')?'official':'community';
    row.dataset.wfRate=(m.match(/\b\d+X\b/)||[''])[0];
-   row.dataset.wfPlayers=String(Number((m.match(/(\d+)\/\d+ oyuncu/)||[])[1]||0));
+   row.dataset.wfPlayers=String(Number((m.match(/(\d+)\s*\/\s*\d+\s*oyuncu/i)||[])[1]||row.dataset.wfPlayers||0));
    let fav=row.querySelector('.wf-fav');
    if(!fav){
     fav=document.createElement('button');fav.type='button';fav.className='wf-fav';fav.setAttribute('aria-label','Favoriye ekle');
@@ -936,7 +935,7 @@ requestAnimationFrame(loop);
     });
     row.insertBefore(fav,row.lastElementChild);
    }
-   fav.textContent=favs.has(id)?'★':'☆';fav.title=favs.has(id)?'Favorilerden çıkar':'Favoriye ekle';
+   const favText=favs.has(id)?'★':'☆';if(fav.textContent!==favText)fav.textContent=favText;fav.title=favs.has(id)?'Favorilerden çıkar':'Favoriye ekle';
    row.dataset.wfFav=favs.has(id)?'1':'0';
   });
   applyFilters();
@@ -974,17 +973,15 @@ requestAnimationFrame(loop);
 #wildServerTracker{margin:8px 0;padding:9px 11px;border:1px solid #ffffff26;border-radius:9px;background:#0a191c;color:#eaf1e8;font-size:12px}
 #wildServerTracker strong{color:#f2ad68}
 </style>
-<div id="wildMapOverlay"><div class="mapHead"><span>WILDLAND SURVIVAL · HARİTA</span><span>OYUNCU MERKEZDE</span></div><canvas id="wildMapCanvas" width="600" height="600"></canvas><div class="mapActions"><button id="wildMapZoomIn">Yakınlaştır +</button><button id="wildMapZoomOut">Uzaklaştır −</button><button id="wildMapClose">Kapat</button></div><small style="color:#c9d3c8;margin-top:8px">Mevcut oyun radarının büyütülmüş görünümü</small></div>
+<div id="wildMapOverlay"><div class="mapHead"><span>WILDLAND SURVIVAL · HARİTA</span><span>OYUNCU MERKEZDE</span></div><canvas id="wildMapCanvas" width="600" height="600"></canvas><div class="mapActions"><button id="wildMapZoomIn">Yakınlaştır +</button><button id="wildMapZoomOut">Uzaklaştır −</button><button id="wildMapClose">Kapat</button></div><small style="color:#c9d3c8;margin-top:8px">Arazi, keşif alanları, oyuncu konumu ve önemli noktalar</small></div>
 <script>(()=>{
-const mini=document.getElementById("map"),overlay=document.getElementById("wildMapOverlay"),big=document.getElementById("wildMapCanvas");if(!mini||!overlay||!big)return;
-const ctx=big.getContext("2d");let zoom=1;
-function paint(){ctx.clearRect(0,0,600,600);ctx.fillStyle="#10201d";ctx.fillRect(0,0,600,600);ctx.save();ctx.translate(300,300);ctx.scale(zoom,zoom);ctx.drawImage(mini,-300,-300,600,600);ctx.restore();ctx.strokeStyle="#f5c18b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(300,300,12,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(300,300,4,0,Math.PI*2);ctx.fill();}
-mini.title="Büyük haritayı aç";mini.addEventListener("click",()=>{overlay.classList.add("open");zoom=1;paint()});
-document.getElementById("wildMapClose").onclick=()=>overlay.classList.remove("open");
-document.getElementById("wildMapZoomIn").onclick=()=>{zoom=Math.min(4,zoom*1.25);paint()};
-document.getElementById("wildMapZoomOut").onclick=()=>{zoom=Math.max(.7,zoom/1.25);paint()};
-const tracker=document.createElement("div");tracker.id="wildServerTracker";tracker.innerHTML="<strong>SUNUCU TAKİBİ</strong><div id=\"wildServerStats\">Sunucu verileri bekleniyor…</div><small id=\"wildServerUpdated\">Otomatik yenileme açık</small>";
-const browser=document.getElementById("serverBrowser"),refresh=document.getElementById("serverRefresh"),list=document.getElementById("serverList");
-if(browser&&list){browser.insertBefore(tracker,list);const update=()=>{const rows=[...list.querySelectorAll(".serverRow")],total=rows.length;const online=rows.filter(r=>/çevrimiçi|online|aktif/i.test(r.innerText)).length;const players=rows.reduce((n,r)=>n+Number((r.innerText.match(/(\d+)\s*\/\s*\d+\s*oyuncu/i)||[])[1]||0),0);const stats=document.getElementById("wildServerStats");if(stats)stats.textContent=total?total+" sunucu listelendi · "+online+" çevrimiçi etiketi · "+players+" aktif oyuncu":"Sunucu listesi bekleniyor…";const stamp=document.getElementById("wildServerUpdated");if(stamp)stamp.textContent="Son kontrol: "+new Date().toLocaleTimeString("tr-TR")};new MutationObserver(update).observe(list,{childList:true,subtree:true,characterData:true});update();setInterval(()=>{const panel=document.getElementById("onlinePanel");if(panel&&getComputedStyle(panel).display!=="none"&&refresh)refresh.click()},20000)}
+const mini=document.getElementById('map'),overlay=document.getElementById('wildMapOverlay'),canvas=document.getElementById('wildMapCanvas');if(!mini||!overlay||!canvas)return;const ctx=canvas.getContext('2d'),SIZE=600,SCALE=2;let zoom=1;const exploredKey='wildlandExplored_'+(typeof activeBiome!=='undefined'?activeBiome:'forest');let explored=new Set();try{explored=new Set(JSON.parse(localStorage.getItem(exploredKey)||'[]'))}catch(e){}
+const pos=(x,z)=>({x:(x+150)*SCALE,y:(z+150)*SCALE});
+function remember(){if(typeof mode==='undefined'||mode!==5||!Number.isFinite(px)||!Number.isFinite(pz))return;const cx=Math.floor((px+150)/10),cz=Math.floor((pz+150)/10);let changed=false;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const x=cx+dx,z=cz+dz;if(x>=0&&x<30&&z>=0&&z<30){const k=x+','+z;if(!explored.has(k)){explored.add(k);changed=true}}}if(changed){try{localStorage.setItem(exploredKey,JSON.stringify([...explored]))}catch(e){}}}
+function colorAt(x,z){if(Math.hypot(x,z)>136)return '#173e50';const h=groundAt(x,z);if(activeBiome==='snow')return h>8?'#dce6e6':h>4?'#aebfc0':'#718e91';if(activeBiome==='desert')return h>8?'#8e7652':h>4?'#b48d59':'#d0ae72';if(activeBiome==='swamp')return h>5?'#65745a':h>1?'#526b4b':'#405b48';return h>8?'#687a55':h>4?'#718c4d':'#78945a'}
+function marker(x,z,label,color){const p=pos(x,z);ctx.fillStyle=color;ctx.strokeStyle='#101a18';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='bold 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#101a18';ctx.strokeText(label,p.x+9,p.y-7);ctx.fillStyle='#fff0d8';ctx.fillText(label,p.x+9,p.y-7)}
+function paint(){remember();ctx.clearRect(0,0,SIZE,SIZE);ctx.save();ctx.translate(300,300);ctx.scale(zoom,zoom);ctx.translate(-300,-300);ctx.fillStyle='#102b3b';ctx.fillRect(0,0,SIZE,SIZE);for(let z=-150;z<150;z+=3)for(let x=-150;x<150;x+=3){const p=pos(x,z);ctx.globalAlpha=Math.hypot(x+1.5,z+1.5)>136?.96:.62;ctx.fillStyle=colorAt(x+1.5,z+1.5);ctx.fillRect(p.x,p.y,6.2,6.2)}ctx.globalAlpha=1;for(const k of explored){const a=k.split(',').map(Number);if(a.length!==2)continue;const p=pos(a[0]*10-150,a[1]*10-150);ctx.fillStyle='rgba(230,222,166,.28)';ctx.fillRect(p.x,p.y,20,20);ctx.strokeStyle='rgba(242,224,167,.28)';ctx.lineWidth=.7;ctx.strokeRect(p.x,p.y,20,20)}ctx.strokeStyle='#b9d7cf';ctx.lineWidth=2;ctx.beginPath();ctx.arc(300,300,272,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;for(let n=0;n<=600;n+=100){ctx.beginPath();ctx.moveTo(n,0);ctx.lineTo(n,600);ctx.moveTo(0,n);ctx.lineTo(600,n);ctx.stroke()}marker(-48,-38,'ENDÜSTRİ','#f2a65a');marker(48,-42,'İSTASYON','#8fd0d2');marker(0,58,'SERVİS ALANI','#e5d18a');marker(0,3,'BAŞLANGIÇ','#a9d8a2');if(Number.isFinite(px)&&Number.isFinite(pz)){const p=pos(px,pz);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(typeof yaw==='number'?-yaw:0);ctx.fillStyle='#fff';ctx.strokeStyle='#14211d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,10);ctx.lineTo(0,6);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}ctx.restore()}
+mini.title='Büyük haritayı aç';mini.addEventListener('click',()=>{overlay.classList.add('open');zoom=1;paint()});document.getElementById('wildMapClose').onclick=()=>overlay.classList.remove('open');document.getElementById('wildMapZoomIn').onclick=()=>{zoom=Math.min(4,zoom*1.25);paint()};document.getElementById('wildMapZoomOut').onclick=()=>{zoom=Math.max(.7,zoom/1.25);paint()};setInterval(()=>{if(overlay.classList.contains('open'))paint();else remember()},1500);
+const tracker=document.createElement('div');tracker.id='wildServerTracker';tracker.innerHTML='<strong>SUNUCU TAKİBİ</strong><div id="wildServerStats">Sunucu verileri bekleniyor…</div><small id="wildServerUpdated">Otomatik yenileme açık</small>';const browser=document.getElementById('serverBrowser'),refresh=document.getElementById('serverRefresh'),list=document.getElementById('serverList');if(browser&&list){browser.insertBefore(tracker,list);const update=()=>{const rows=[...list.querySelectorAll('.serverRow')],total=rows.length,online=rows.filter(r=>r.dataset.wfOnline!=='0').length,players=rows.reduce((n,r)=>n+Number(r.dataset.wfPlayers||0),0),capacity=rows.reduce((n,r)=>n+Number(r.dataset.wfMaxPlayers||0),0);const stats=document.getElementById('wildServerStats');if(stats)stats.textContent=total?total+' sunucu · '+online+' çevrimiçi · '+players+'/'+capacity+' oyuncu':'Sunucu listesi bekleniyor…';const stamp=document.getElementById('wildServerUpdated');if(stamp)stamp.textContent='Son kontrol: '+new Date().toLocaleTimeString('tr-TR')};new MutationObserver(update).observe(list,{childList:true,subtree:true,characterData:true});update();setInterval(()=>{const p=document.getElementById('onlinePanel');if(p&&getComputedStyle(p).display!=='none'&&refresh)refresh.click()},20000)}
 })();</script>
 </body></html>
