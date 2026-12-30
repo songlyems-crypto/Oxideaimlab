@@ -615,7 +615,50 @@ requestAnimationFrame(loop);
 .serverMeta{font-size:11px;opacity:.8;margin-top:3px}
 .serverRow button{white-space:nowrap}
 </style>
-<button id="onlineOpen">ONLINE</button>
+
+<style id="wildland-main-menu-style">
+#wildlandMainMenu{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px 16px;background:linear-gradient(90deg,rgba(5,11,13,.94),rgba(7,14,16,.72) 58%,rgba(5,11,13,.9)),url('wildland-cover.svg') center/cover no-repeat;color:#f3ead2;touch-action:pan-y}
+#wildlandMainMenu .wm-wrap{width:min(920px,100%);display:grid;grid-template-columns:minmax(180px, .9fr) minmax(240px,1.1fr);gap:clamp(18px,4vw,46px);align-items:center}
+#wildlandMainMenu .wm-brand{text-align:center}
+#wildlandMainMenu .wm-logo{width:min(100%,290px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 12px 30px #000c);border-radius:18px}
+#wildlandMainMenu .wm-name{font-size:clamp(25px,5vw,42px);font-weight:1000;letter-spacing:.08em;text-shadow:0 4px 18px #000;margin-top:10px}
+#wildlandMainMenu .wm-sub{font-size:11px;letter-spacing:.32em;color:#d8b58b;margin-top:7px}
+#wildlandMainMenu .wm-actions{display:grid;gap:10px}
+#wildlandMainMenu button{width:100%;min-height:52px;padding:13px 16px;border:1px solid #c18a58;border-radius:7px;background:linear-gradient(110deg,#253632ee,#101a1bee);color:#f6ead4;font-weight:900;letter-spacing:.12em;text-align:left;box-shadow:0 7px 22px #0008;touch-action:manipulation}
+#wildlandMainMenu button.primary{background:linear-gradient(110deg,#a9472c,#64251f);border-color:#f0b47d;font-size:16px}
+#wildlandMainMenu button:active{transform:scale(.985);filter:brightness(1.2)}
+#wildlandMainMenu .wm-foot{font-size:10px;letter-spacing:.16em;opacity:.65;text-align:center;margin-top:18px}
+#wildlandMainMenu[hidden]{display:none}
+#wildlandServerFilters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:7px;margin:12px 0}
+#wildlandServerFilters input,#wildlandServerFilters select{min-width:0;width:100%;padding:10px;border-radius:7px;border:1px solid #ffffff30;background:#101b1c;color:#f3ead2;touch-action:manipulation}
+#wildlandServerFilters .wf-wide{grid-column:1/-1;display:flex;gap:7px;align-items:center;font-size:12px}
+#wildlandServerFilters .wf-wide input{width:auto}
+#serverList .serverRow{align-items:center}
+#serverList .serverRow .serverInfo{min-width:0;flex:1}
+#serverList .serverRow .serverInfo strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#serverList .serverRow .serverMeta{line-height:1.5}
+#serverList .serverRow .wf-fav{padding:7px 9px;min-width:40px;background:#263b35;color:#f7d49a;border:1px solid #92734f}
+#onlinePanel{max-height:90dvh;overflow:auto;touch-action:pan-y}
+#onlinePanel button,#onlinePanel input,#onlinePanel select{touch-action:manipulation}
+@media(max-width:620px){#wildlandMainMenu .wm-wrap{grid-template-columns:1fr;gap:12px;max-width:440px}#wildlandMainMenu .wm-logo{width:142px}#wildlandMainMenu .wm-name{font-size:27px}#wildlandMainMenu .wm-sub{margin-top:3px}#wildlandMainMenu .wm-actions{gap:8px}#wildlandMainMenu button{min-height:46px;padding:10px 13px}#wildlandMainMenu .wm-foot{margin-top:10px}}
+</style>
+<section id="wildlandMainMenu" aria-label="WILDLAND SURVIVAL ana menüsü">
+ <div class="wm-wrap">
+  <div class="wm-brand">
+   <img class="wm-logo" src="wildland-cover.svg" alt="WILDLAND SURVIVAL logosu">
+   <div class="wm-name">WILDLAND SURVIVAL</div>
+   <div class="wm-sub">SURVIVE · EXPLORE · BUILD</div>
+  </div>
+  <nav class="wm-actions" aria-label="Ana menü">
+   <button class="primary" id="wmPlay">OYNA <span style="float:right">›</span></button>
+   <button id="wmServers">SUNUCU TARAYICISI <span style="float:right">›</span></button>
+   <button id="wmSettings">AYARLAR <span style="float:right">›</span></button>
+   <button id="wmCharacter">KARAKTER <span style="float:right">›</span></button>
+   <button id="wmSystems">HAYATTA KALMA REHBERİ <span style="float:right">›</span></button>
+  </nav>
+  <div class="wm-foot" style="grid-column:1/-1">WILDLAND SURVIVAL · ANDROID</div>
+ </div>
+</section>\n<button id="onlineOpen">ONLINE</button>
 <div id="onlinePanel">
   <h3>Wildland Survival Online</h3>
   <label>Sunucu adresi (https://... veya wss://...)</label>
@@ -623,7 +666,13 @@ requestAnimationFrame(loop);
   <label>Takım boyutu</label>
   <select id="onlineSize"><option value="1">1V1</option><option value="2">2V2</option><option value="3">3V3</option><option value="4">4V4</option><option value="5">5V5</option></select>
   <button id="onlineConnect">Bağlan</button>
-  <div id="serverBrowser"><strong>Sunucular</strong><div id="serverList">Sunucu listesi için bağlan.</div><button id="serverRefresh">Listeyi yenile</button><button id="serverLeave">Sunucudan ayrıl</button></div>
+  
+<div id="wildlandServerFilters" aria-label="Sunucu filtreleri">
+ <input id="wfSearch" type="search" placeholder="Sunucu ara...">
+ <select id="wfType" aria-label="Sunucu türü"><option value="all">Tüm türler</option><option value="official">Resmî</option><option value="community">Topluluk</option></select>
+ <select id="wfRate" aria-label="Loot çarpanı"><option value="all">Tüm çarpanlar</option><option>1X</option><option>2X</option><option>3X</option><option>5X</option><option>10X</option><option>50X</option></select>
+ <div class="wf-wide"><label><input id="wfFavOnly" type="checkbox"> Yalnızca favoriler</label><select id="wfSort" aria-label="Sıralama"><option value="default">Varsayılan sıralama</option><option value="players">Oyuncu sayısı</option><option value="name">Sunucu adı</option></select></div>
+</div>\n  <div id="serverBrowser"><strong>WILDLAND SURVIVAL · SUNUCULAR</strong><div id="serverList">Sunucu listesi için bağlan.</div><button id="serverRefresh">Listeyi yenile</button><button id="serverLeave">Sunucudan ayrıl</button></div>
   <button id="onlineCreate">Özel oda oluştur</button>
   <label>Oda kodu</label><input id="onlineCode" maxlength="12" placeholder="Oda kodu">
   <button id="onlineJoin">Odaya katıl</button>
@@ -838,4 +887,79 @@ requestAnimationFrame(loop);
  window.WILDLAND_SURVIVAL_DATA={weapons:groups,lootMethods:methods,attachments:mods,biomes};
 })();
 </script>
-</body></html>
+
+<script id="wildland-menu-script">
+(()=> {
+ const $=id=>document.getElementById(id);
+ const home=$('wildlandMainMenu'), panel=$('onlinePanel'), list=$('serverList');
+ if(!home||!panel||!list)return;
+ const showHome=()=>{home.hidden=false;panel.style.display='none';};
+ const hideHome=()=>{home.hidden=true;};
+ const openServers=()=>{
+  hideHome();panel.style.display='block';
+  const url=$('onlineUrl');
+  if(url&&!url.value.trim())url.value='https://oxide-aimlab-server-os1a.onrender.com';
+  if($('onlineConnect'))$('onlineConnect').click();
+ };
+ $('wmPlay').addEventListener('click',openServers);
+ $('wmServers').addEventListener('click',openServers);
+ $('wmSettings').addEventListener('click',()=>{hideHome();$('gear').click();});
+ $('wmCharacter').addEventListener('click',()=>{hideHome();$('characterOpen').click();});
+ $('wmSystems').addEventListener('click',()=>{hideHome();$('wildlandSystemsOpen').click();});
+ $('onlineOpen').addEventListener('click',hideHome);
+ $('onlineClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
+ $('close').addEventListener('click',()=>{if(!document.hidden)showHome();});
+ $('characterClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
+ $('wildlandSystemsClose').addEventListener('click',()=>{if(!document.hidden)showHome();});
+ const favKey='wildlandFavoriteServers';
+ const getFavs=()=>{try{return new Set(JSON.parse(localStorage.getItem(favKey)||'[]'))}catch(e){return new Set()}};
+ const saveFavs=set=>{try{localStorage.setItem(favKey,JSON.stringify([...set]))}catch(e){}};
+ const search=$('wfSearch'),type=$('wfType'),rate=$('wfRate'),favOnly=$('wfFavOnly'),sort=$('wfSort');
+ function decorate(){
+  const favs=getFavs(), rows=[...list.querySelectorAll('.serverRow')];
+  rows.forEach((row,i)=>{
+   const info=row.querySelector('div');
+   if(info)info.classList.add('serverInfo');
+   const title=row.querySelector('strong');
+   const meta=row.querySelector('.serverMeta');
+   const name=title?.textContent||'';
+   const m=meta?.textContent||'';
+   const id=name+'|'+m.split(' · ').slice(0,2).join('|');
+   row.dataset.wfName=name.toLowerCase();
+   row.dataset.wfType=m.includes('RESMÎ')?'official':'community';
+   row.dataset.wfRate=(m.match(/\b\d+X\b/)||[''])[0];
+   row.dataset.wfPlayers=String(Number((m.match(/(\d+)\/\d+ oyuncu/)||[])[1]||0));
+   let fav=row.querySelector('.wf-fav');
+   if(!fav){
+    fav=document.createElement('button');fav.type='button';fav.className='wf-fav';fav.setAttribute('aria-label','Favoriye ekle');
+    fav.addEventListener('click',()=>{
+     const set=getFavs();if(set.has(id))set.delete(id);else set.add(id);saveFavs(set);decorate();
+    });
+    row.insertBefore(fav,row.lastElementChild);
+   }
+   fav.textContent=favs.has(id)?'★':'☆';fav.title=favs.has(id)?'Favorilerden çıkar':'Favoriye ekle';
+   row.dataset.wfFav=favs.has(id)?'1':'0';
+  });
+  applyFilters();
+ }
+ function applyFilters(){
+  const rows=[...list.querySelectorAll('.serverRow')];
+  const q=(search.value||'').trim().toLowerCase();
+  rows.forEach(row=>{
+   row.hidden=!!(q&&!row.dataset.wfName.includes(q))||
+    (type.value!=='all'&&row.dataset.wfType!==type.value)||
+    (rate.value!=='all'&&row.dataset.wfRate!==rate.value)||
+    (favOnly.checked&&row.dataset.wfFav!=='1');
+  });
+  const visible=rows.filter(r=>!r.hidden);
+  if(sort.value==='name')visible.sort((a,b)=>a.dataset.wfName.localeCompare(b.dataset.wfName));
+  if(sort.value==='players')visible.sort((a,b)=>Number(b.dataset.wfPlayers)-Number(a.dataset.wfPlayers));
+  visible.forEach(row=>list.appendChild(row));
+ }
+ [search,type,rate,favOnly,sort].forEach(el=>el.addEventListener('input',applyFilters));
+ [type,rate,sort].forEach(el=>el.addEventListener('change',applyFilters));
+ new MutationObserver(()=>decorate()).observe(list,{childList:true,subtree:true});
+ $('serverRefresh').addEventListener('click',()=>setTimeout(decorate,250));
+ home.hidden=false;
+})();
+</script>\n</body></html>
