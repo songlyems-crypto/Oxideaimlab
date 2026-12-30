@@ -1034,6 +1034,22 @@ requestAnimationFrame(loop);
 .wmRecipe small{color:#9ba9a1;line-height:1.5}
 #wmBuildActions button{width:100%;text-align:left;margin:4px 0}
 @media(max-width:650px){#wmShell{grid-template-columns:1fr}#wmRail{padding:12px;border-right:0;border-bottom:1px solid #b68a554d}#wmBrand{font-size:14px}#wmNav{display:flex;overflow-x:auto;margin-top:12px;gap:5px}#wmNav button{min-width:max-content;width:auto;padding:10px}#wmCloseHub{position:absolute;right:12px;top:10px;width:auto;margin:0;padding:8px 12px}#wmMain{padding:15px}#wmTopline{padding-right:82px}.wmGrid,#wmCraftList{grid-template-columns:1fr}}
+<style id="wildland-menu-screen-polish">
+#wildlandMenuHub{background:radial-gradient(ellipse at 78% 18%,#52634a33,transparent 38%),linear-gradient(125deg,#071014fa,#111d20f7 58%,#0a1215fa)}
+.wmOverviewHero{display:flex;align-items:center;gap:16px;padding:20px;margin:0 0 16px;background:linear-gradient(110deg,#26372f,#172326 65%,#10191b);border:1px solid #b68a5570}
+.wmHeroStamp{flex:none;width:62px;height:62px;display:grid;place-items:center;border:1px solid #d49a58;color:#f1c18a;font-weight:950;background:repeating-linear-gradient(135deg,#d49a5810 0 5px,transparent 5px 10px)}
+.wmOverviewHero b{color:#f0c18a;letter-spacing:.13em;font-size:12px}.wmOverviewHero p{color:#c3cbc2;font-size:12px;margin-top:7px;line-height:1.6}
+.wmDash{min-height:124px;text-align:left;padding:17px;background:linear-gradient(145deg,#1b2b2d,#0c171a);border:1px solid #b18a5a55;color:#f1eadc;display:flex;flex-direction:column;gap:9px}
+.wmDash span{font-size:10px;letter-spacing:.15em;color:#d5a36c}.wmDash b{font-size:17px;letter-spacing:.1em}.wmDash small{font-size:11px;color:#aeb9b0}
+.wmSection{margin:16px 0}.wmSection>h3,.wmSubhead{padding:9px 12px;background:#172527;border-left:3px solid #c18b54;color:#f0c18a;letter-spacing:.12em;font-size:12px;margin-bottom:9px}
+.wmWeaponGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.wmWeapon{display:grid;grid-template-columns:10px 1fr;gap:4px 8px;padding:10px;background:#ffffff08;border:1px solid #ffffff15}.wmWeaponMark{grid-row:span 2;width:7px;height:27px;background:linear-gradient(#d6a46b,#5e4630);border-radius:2px}.wmWeapon b{font-size:12px;color:#e9d8bd}.wmWeapon small{font-size:10px;line-height:1.45;color:#9eaaa2}
+.wmChipRow{display:flex;flex-wrap:wrap;gap:7px}.wmChipRow span{padding:8px 10px;background:#202d2d;border:1px solid #8b7658;color:#dfc49e;font-size:11px}
+.wmRecipeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wmRecipe{padding:13px;background:linear-gradient(145deg,#1b292b,#0e171a);border:1px solid #ffffff1b}.wmRecipeTop{display:flex;justify-content:space-between;align-items:center;gap:8px}.wmRecipeTop strong{font-size:16px;color:#f0d0a4}.wmRecipeTop span{font-size:9px;letter-spacing:.08em;color:#d4a36e;border:1px solid #8a6949;padding:4px 6px}.wmRecipe p{font-size:11px;line-height:1.5;color:#aeb9b0;margin-top:9px}
+.wmNotice{margin-top:14px;padding:11px 13px;background:#392d20;border-left:3px solid #d49a58;color:#e3c9a5;font-size:11px;line-height:1.55}
+.wmAccessGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wmAccess{display:flex;align-items:center;gap:12px;padding:15px;background:#142023;border:1px solid #ffffff1b}.wmAccessGlyph{width:38px;height:42px;display:grid;place-items:center;font-size:22px;background:#273333;border:1px solid #7d806d}.wmAccess b{font-size:12px;letter-spacing:.12em}.wmAccess p{font-size:11px;line-height:1.5;color:#aeb9b0;margin-top:5px}.wmAccess.green .wmAccessGlyph{color:#72c477;border-color:#4b8753}.wmAccess.blue .wmAccessGlyph{color:#70b7ed;border-color:#477ca2}.wmAccess.red .wmAccessGlyph{color:#ed7770;border-color:#a34c47}.wmAccess.lock .wmAccessGlyph{color:#e6bd7c;border-color:#97764c}
+.wmResourceCard{overflow:hidden}.wmResourceIcon{width:30px;height:30px;margin-bottom:12px;border:1px solid #ffffff35;background:linear-gradient(135deg,#a17a4c,#463627);transform:rotate(45deg)}.wmResourceIcon.stone{background:linear-gradient(135deg,#b2b7b1,#505b5b)}.wmResourceIcon.metal{background:linear-gradient(135deg,#c58e5c,#4a5557)}.wmResourceIcon.hqm{background:linear-gradient(135deg,#8bd4c5,#284e4c)}
+@media(max-width:650px){.wmWeaponGrid,.wmRecipeGrid,.wmAccessGrid{grid-template-columns:1fr}.wmDash{min-height:105px}.wmOverviewHero{padding:14px}.wmHeroStamp{width:48px;height:48px}}
+</style>
 </style>
 <button id="wildlandMenuOpen" style="position:fixed;z-index:13;right:12px;top:52px;padding:9px 12px;background:#172528;color:#f2e7d2;border:1px solid #c18b54;font-weight:900">MENÜ</button>
 <section id="wildlandMenuHub" aria-label="Wildland Survival oyun menüsü">
@@ -1061,58 +1077,24 @@ requestAnimationFrame(loop);
 </section>
 <script id="wildland-menu-hub-script">
 (()=>{
+ 'use strict';
  const $=id=>document.getElementById(id),hub=$('wildlandMenuHub'),page=$('wmPage'),title=$('wmPageTitle');
- if(!hub||!page)return;
+ if(!hub||!page||!title)return;
  const labels={overview:'GENEL BAKIŞ',character:'KARAKTER',inventory:'ENVANTER',craft:'ÜRETİM',build:'İNŞA',settings:'AYARLAR',world:'DÜNYA & LOOT'};
- const recipes=[
- ['HMLMG','Üretilebilir · kaynak ve tarif bağlantısı henüz tamamlanmadı'],
- ['M249','Üretilemez · kırmızı kart loot’u / kilitli sandık'],
- ['Minigun','Yalnızca ganimet olarak bulunur'],
- ['LR-300','Kırmızı kart bölgesi loot’u'],
- ['M39','Yeşil veya mavi kart bölgesi loot’u'],
- ['M16A2','Kırmızı kart bölgesi loot’u'],
- ['L96','Kırmızı kartlı kilitli sandık']
- ];
- function inventory(){
-  let bag={wood:0,stone:0,metal:0,hqm:0};
-  try{bag=Object.assign(bag,window.WildlandSurvivalInventory?.get?.()||JSON.parse(localStorage.getItem('wildlandInventoryV1')||'{}'))}catch(e){}
-  const rows=[['Odun','wood'],['Taş','stone'],['Metal cevheri','metal'],['Yüksek kaliteli metal','hqm']];
-  return '<div class="wmGrid">'+rows.map(([n,k])=>'<div class="wmCard"><h3>'+n.toUpperCase()+'</h3><div class="wmStat">'+Math.max(0,Number(bag[k])||0)+'</div><p>Taşıdığın kaynak</p></div>').join('')+'</div><p class="wmLead">Kaynak miktarları mevcut toplama sisteminden okunur. Bu ekranda henüz eşya sürükleme veya bölme özelliği yok.</p>';
- }
- function render(id){
-  title.textContent=labels[id]||labels.overview;
-  $('wmNav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.page===id)));
-  $('wmCharacterMount').style.display=id==='character'?'block':'none';
-  $('wmSettingsMount').style.display=id==='settings'?'block':'none';
-  page.style.display=(id==='character'||id==='settings')?'none':'block';
-  if(id==='overview')page.innerHTML='<p class="wmLead">Saha durumun ve hızlı erişim noktaların.</p><div class="wmGrid"><div class="wmCard"><h3>OPERATÖR</h3><div class="wmStat">SURVIVOR</div><p>Karakter görünümünü düzenle.</p><button class="wmAction" data-go="character">KARAKTERİ DÜZENLE</button></div><div class="wmCard"><h3>ENVANTER</h3><div class="wmStat">4</div><p>Temel kaynak türleri.</p><button class="wmAction" data-go="inventory">ENVANTERİ AÇ</button></div><div class="wmCard"><h3>ÜRETİM</h3><div class="wmStat">WORKBENCH</div><p>Tarif kataloğu ve loot kuralları.</p><button class="wmAction" data-go="craft">TARİFLERİ GÖR</button></div><div class="wmCard"><h3>ÜS KURMA</h3><div class="wmStat">BUILD</div><p>Yapı parçaları ve malzeme kademeleri.</p><button class="wmAction" data-go="build">İNŞA MENÜSÜ</button></div></div>';
-  else if(id==='inventory')page.innerHTML='<p class="wmLead">KAYNAKLAR · TAŞIMA DURUMU</p>'+inventory();
-  else if(id==='craft')page.innerHTML='<p class="wmLead">ÜRETİM KATALOĞU · LOOT DIŞI VE ÜRETİLEBİLİR ÖĞELER</p><div id="wmCraftList">'+recipes.map(([n,d])=>'<div class="wmRecipe"><strong>'+n+'</strong><small>'+d+'</small></div>').join('')+'</div><p class="wmLead">Not: Bu ekran şu anda katalogdur; üretim kuyruğu, tezgâh gereksinimleri ve malzeme düşümü henüz oynanışa bağlanmadı.</p>';
-  else if(id==='build')page.innerHTML='<p class="wmLead">YAPI PARÇASI SEÇ · MALZEME KADEMESİ BELİRLE · OYUN İÇİNDE YERLEŞTİR</p><div class="wmGrid"><div class="wmCard"><h3>YAPI PARÇALARI</h3><div id="wmBuildActions">'+['Duvar','Kapı','Pencere','Temel','Çatı','Merdiven','Garaj Kapısı','Kapı Çerçevesi','Taret','Hızlı Yatak','Kumaş Yatak'].map((n,i)=>'<button data-build="'+i+'">'+n+'</button>').join('')+'</div></div><div class="wmCard"><h3>MALZEME KADEMESİ</h3><div id="wmBuildMats">'+['Odun','Taş','Metal','HQM'].map((n,i)=>'<button data-mat="'+i+'">'+n+'</button>').join('')+'</div><p class="wmLead">Seçim, mevcut oyun içi inşa sistemine aktarılır.</p><button class="wmAction" id="wmStartBuild">İNŞA MODUNU AÇ</button></div></div>';
-  else if(id==='world')page.innerHTML='<p class="wmLead">DÜNYA ERİŞİMİ · KARTLI BÖLGELER · GANİMET</p><div class="wmGrid"><div class="wmCard"><h3>YEŞİL KART</h3><p>Başlangıç seviyesi erişim ve temel ganimet.</p></div><div class="wmCard"><h3>MAVİ KART</h3><p>Yeşil karttan ilerleyen orta seviye erişim.</p></div><div class="wmCard"><h3>KIRMIZI KART</h3><p>Üst seviye erişim ve nadir ganimet.</p></div><div class="wmCard"><h3>KİLİTLİ SANDIK</h3><p>Nadir ekipman ve özel ganimet noktası.</p></div></div>';
-  else page.innerHTML='';
- }
+ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function bag(){const o={wood:0,stone:0,metal:0,hqm:0};try{const x=window.WildlandSurvivalInventory?.get?.()||JSON.parse(localStorage.getItem('wildlandInventoryV1')||'{}');Object.keys(o).forEach(k=>o[k]=Math.max(0,Math.floor(Number(x?.[k])||0)))}catch(_){}return o}
+ function inventory(){const b=bag(),r=[['ODUN','wood'],['TAŞ','stone'],['METAL CEVHERİ','metal'],['YÜKSEK KALİTELİ METAL','hqm']];return '<div class="wmGrid">'+r.map(([n,k])=>'<div class="wmCard wmResourceCard"><div class="wmResourceIcon '+k+'"></div><h3>'+n+'</h3><div class="wmStat">'+b[k]+'</div><p>Toplanan kaynak</p></div>').join('')+'</div><p class="wmLead">Kaynak sayıları açık dünya toplama sisteminden okunur. Silah, mühimmat ve ekipman yuvaları henüz ortak eşya envanterine bağlanmadı.</p>'}
+ function weapons(){const d=window.WILDLAND_SURVIVAL_DATA||{},g=d.weapons||{};return Object.entries(g).map(([group,items])=>'<section class="wmSection"><h3>'+safe(group)+'</h3><div class="wmWeaponGrid">'+items.map(n=>'<div class="wmWeapon"><span class="wmWeaponMark"></span><b>'+safe(n)+'</b><small>'+safe(d.lootMethods?.[n]||'Üretim / ganimet kuralı tanımlanacak')+'</small></div>').join('')+'</div></section>').join('')+'<section class="wmSection"><h3>SİLAH EKLENTİLERİ</h3><div class="wmChipRow">'+(d.attachments||[]).map(n=>'<span>'+safe(n)+'</span>').join('')+'</div></section>'}
+ function craft(){const a=[['HMLMG','ÜRETİLEBİLİR','Üretim tarifi, tezgâh seviyesi ve kaynak tüketimi henüz oynanışa bağlanmadı.'],['M249','LOOT','Üretilemez. Kırmızı kart bölgesi / kilitli sandık.'],['Minigun','LOOT','Yalnızca ganimet olarak bulunur.'],['LR-300','KIRMIZI KART','Kırmızı kart bölgesi ganimeti.'],['M39','YEŞİL / MAVİ KART','Yeşil veya mavi kart bölgesi ganimeti.'],['M16A2','KIRMIZI KART','Kırmızı kart bölgesi ganimeti.'],['L96','KİLİTLİ SANDIK','Kırmızı kartlı kilitli sandık ganimeti.']];return '<p class="wmLead">ÜRETİM İSTASYONU · TARİF SINIFLANDIRMASI</p><div class="wmRecipeGrid">'+a.map(([n,t,d])=>'<article class="wmRecipe"><div class="wmRecipeTop"><strong>'+n+'</strong><span>'+t+'</span></div><p>'+d+'</p></article>').join('')+'</div><p class="wmNotice">Bu ekran taslakta tanımlanan üretim ve loot kurallarını gösterir. Gerçek üretim kuyruğu, tezgâh kontrolleri ve kaynak düşümü henüz tamamlanmış bir oyun mekaniği değildir.</p>'}
+ function world(){const d=window.WILDLAND_SURVIVAL_DATA||{},cards=[['green','YEŞİL KART','Başlangıç seviyesi erişim. Temel ganimet ve sonraki erişim kartına ilerleme.'],['blue','MAVİ KART','Yeşil kart aşamasından sonra orta seviye ganimet alanları.'],['red','KIRMIZI KART','Üst seviye erişim ve nadir ekipman ganimeti.'],['lock','KİLİTLİ SANDIK','Kırmızı kart loot hattındaki özel ganimet noktası.']];return '<p class="wmLead">ADA · BİYOMLAR · ANITLAR · KARTLI ERİŞİM</p><div class="wmAccessGrid">'+cards.map(([c,n,d])=>'<article class="wmAccess '+c+'"><div class="wmAccessGlyph">▰</div><div><b>'+n+'</b><p>'+d+'</p></div></article>').join('')+'</div><h3 class="wmSubhead">BİYOM VE ANIT TASLAĞI</h3><div class="wmGrid">'+Object.entries(d.biomes||{}).map(([n,places])=>'<article class="wmCard"><h3>'+safe(n)+'</h3><p>'+places.map(safe).join(' · ')+'</p></article>').join('')+'</div><p class="wmNotice">Kart erişimi, kapı kilitleri, gerçek sandık spawnları ve anıt loot tabloları henüz tümüyle oynanışa bağlanmış değildir.</p>'}
+ function render(id){if(!labels[id])id='overview';title.textContent=labels[id];$('wmNav').querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.page===id)));$('wmCharacterMount').style.display=id==='character'?'block':'none';$('wmSettingsMount').style.display=id==='settings'?'block':'none';page.style.display=(id==='character'||id==='settings')?'none':'block';
+ if(id==='overview')page.innerHTML='<p class="wmLead">SAHA KONTROLÜ · WILDLAND OPERASYON MERKEZİ</p><div class="wmOverviewHero"><div class="wmHeroStamp">WS / 01</div><div><b>HAYATTA KALMA PROTOKOLÜ</b><p>Karakterini düzenle, kaynaklarını kontrol et ve üs kurulumuna geç.</p></div></div><div class="wmGrid"><button class="wmDash" data-go="character"><span>01 / OPERATÖR</span><b>KARAKTER</b><small>Görünüm profili</small></button><button class="wmDash" data-go="inventory"><span>02 / TAŞIMA</span><b>ENVANTER</b><small>Toplanan temel kaynaklar</small></button><button class="wmDash" data-go="craft"><span>03 / İMALAT</span><b>ÜRETİM</b><small>Tarif ve ganimet sınıfları</small></button><button class="wmDash" data-go="world"><span>04 / KEŞİF</span><b>DÜNYA & LOOT</b><small>Kart erişimi ve biyom taslağı</small></button><button class="wmDash" data-action="build"><span>05 / ÜS</span><b>İNŞA MENÜSÜ</b><small>Mevcut oyun içi inşa arayüzü</small></button><button class="wmDash" data-go="settings"><span>06 / SİSTEM</span><b>AYARLAR</b><small>Grafik, kontrol ve ses seçenekleri</small></button></div>';
+ else if(id==='inventory')page.innerHTML='<p class="wmLead">TAŞIMA DURUMU · TEMEL HAM MADDELER</p>'+inventory();else if(id==='craft')page.innerHTML=craft();else if(id==='world')page.innerHTML=world();else page.innerHTML=''}
  $('wmNav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)render(b.dataset.page)});
- page.addEventListener('click',e=>{
-  const go=e.target.closest('[data-go]');if(go){render(go.dataset.go);return}
-  const b=e.target.closest('[data-build]');if(b){const k=+$('wmBuildActions').dataset.selected||0;$('wmBuildActions').dataset.selected=b.dataset.build;document.querySelectorAll('#wmBuildActions button').forEach(x=>x.style.borderColor=x===b?'#e5a65f':'#8a795e');return}
-  const m=e.target.closest('[data-mat]');if(m){$('wmBuildMats').dataset.selected=m.dataset.mat;document.querySelectorAll('#wmBuildMats button').forEach(x=>x.style.borderColor=x===m?'#e5a65f':'#8a795e');return}
-  if(e.target.id==='wmStartBuild'){
-   const k=+$('wmBuildActions').dataset.selected||0,mat=+$('wmBuildMats').dataset.selected||0;
-   $('bk').click();const buttons=[...$('buildWheel').querySelectorAll('button')];if(buttons[k])buttons[k].click();
-   const cur=+$('bm').dataset.mat||0;for(let i=0;i<4;i++){if(i===mat)break;$('bm').click()}
-   $('bt').click();hub.style.display='none';return;
-  }
- });
- $('wildlandMenuOpen').addEventListener('click',()=>{hub.style.display='block';render('overview');});
- $('wmCloseHub').addEventListener('click',()=>hub.style.display='none');
- $('wmCharacterMount').appendChild($('characterPanel'));
- $('wmSettingsMount').appendChild($('menu'));
- $('characterOpen').addEventListener('click',()=>{hub.style.display='block';render('character')});
- $('gear').addEventListener('click',()=>{hub.style.display='block';render('settings')});
- $('charClose').addEventListener('click',()=>{hub.style.display='block';render('overview')});
- $('close').addEventListener('click',()=>{hub.style.display='block';render('overview')});
- render('overview');
+ page.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){render(g.dataset.go);return}if(e.target.closest('[data-action="build"]')){hub.style.display='none';$('bt')?.click()}});
+ $('wildlandMenuOpen').addEventListener('click',()=>{hub.style.display='block';render('overview')});$('wmCloseHub').addEventListener('click',()=>hub.style.display='none');
+ $('wmCharacterMount').appendChild($('characterPanel'));$('wmSettingsMount').appendChild($('menu'));
+ $('characterOpen').addEventListener('click',()=>{hub.style.display='block';render('character')});$('gear').addEventListener('click',()=>{hub.style.display='block';render('settings')});render('overview');
 })();
 </script>
 </body></html>
