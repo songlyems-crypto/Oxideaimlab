@@ -7,7 +7,7 @@
    const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
    renderer.setSize(innerWidth,innerHeight,false);
-   if('outputColorSpace' in renderer)renderer.outputColorSpace=T.SRGBColorSpace;
+   if('outputColorSpace' in renderer)renderer.outputColorSpace=T.SRGBColorSpace;else if('outputEncoding' in renderer)renderer.outputEncoding=T.sRGBEncoding;
    const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.1,220);
    const world=WS.world.create(T,scene),player=WS.player.create(T,camera,canvas);
    camera.position.set(0,5,12);
@@ -16,7 +16,7 @@
     const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
    }
-   addEventListener('resize',resize,{passive:true});
+   addEventListener('resize',resize,{passive:true});\n   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;WS.ui.reportError('WebGL bağlamı kayboldu. Uygulamayı yeniden açın.')});\n   canvas.addEventListener('webglcontextrestored',()=>WS.ui.debug('WebGL bağlamı geri yüklendi; sahne yeniden başlatılmalı.'));
    function frame(now){
     if(!running)return;
     requestAnimationFrame(frame);
