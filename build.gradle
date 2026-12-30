@@ -1,26 +1,4 @@
+
 plugins {
-    id 'com.android.application'
-}
-
-android {
-    namespace 'com.oxideaimlab'
-    compileSdk 35
-
-    defaultConfig {
-        applicationId 'com.oxideaimlab'
-        minSdk 23
-        targetSdk 28
-        versionCode 1
-        versionName '1.0'
-    }
-}
-
-tasks.register('copyGameHtml', Copy) {
-    from(rootProject.file('atis-poligonu-ultra.html'))
-    into(layout.projectDirectory.dir('src/main/assets'))
-    rename { 'index.html' }
-}
-
-tasks.named('preBuild').configure {
-    dependsOn('copyGameHtml')
+    id 'com.android.application' version '8.7.3' apply false
 }
