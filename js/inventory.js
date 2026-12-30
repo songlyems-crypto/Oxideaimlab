@@ -1,0 +1,1 @@
+(()=>{WS.inventory={version:1,load(){try{return JSON.parse(localStorage.getItem('ws-v2-inventory')||'{}')}catch(_){return{}}},save(data){try{localStorage.setItem('ws-v2-inventory',JSON.stringify(data));return true}catch(e){WS.ui.debug('Envanter kaydı başarısız: '+e.message);return false}}};})();
