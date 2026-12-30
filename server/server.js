@@ -398,12 +398,16 @@ wss.on("connection", ws => {
           hairStyle: ["short", "long", "shaved"].includes(s.appearance.hairStyle) ? s.appearance.hairStyle : "short",
           hat: s.appearance.hat === "yes" ? "yes" : "no"
         } : null;
+        const displayName = typeof s.displayName === "string" ? s.displayName.replace(/[^a-zA-Z0-9_ -]/g, "").trim().slice(0,18) : "";
+        const preset = ["traveler","forest","explorer"].includes(s.preset) ? s.preset : "traveler";
         const state = {
           x: Number.isFinite(s.x) ? Math.max(-1000, Math.min(1000, s.x)) : 0,
           y: Number.isFinite(s.y) ? Math.max(-1000, Math.min(1000, s.y)) : 0,
           z: Number.isFinite(s.z) ? Math.max(-1000, Math.min(1000, s.z)) : 0,
           yaw: Number.isFinite(s.yaw) ? s.yaw : 0,
           pitch: Number.isFinite(s.pitch) ? Math.max(-1.5, Math.min(1.5, s.pitch)) : 0,
+          displayName: displayName || "Gezgin",
+          preset,
           appearance
         };
         const serverId = playerServers.get(playerId); playerStates.set(playerId, state);
