@@ -739,4 +739,80 @@ requestAnimationFrame(loop);
   window.addEventListener('beforeunload',()=>{try{send({type:'leave_room'})}catch(e){}});
 })();
 </script>
+
+<!-- Wildland Survival: survival progression catalogue -->
+<style>
+#wildlandSystemsOpen{position:fixed;z-index:12;top:12px;right:12px;padding:9px 12px;background:#263b35;color:#f3ead2;border:1px solid #b8a47b;border-radius:8px;font-weight:800}
+#wildlandSystems{display:none;position:fixed;z-index:30;inset:5% 4%;overflow:auto;background:#101b1af5;color:#f3ead2;border:1px solid #8d8066;border-radius:12px;padding:14px;touch-action:pan-y}
+#wildlandSystems h2{font-size:20px;margin:4px 0 10px}
+#wildlandSystems .wsTabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#wildlandSystems button{padding:8px 10px;border-radius:7px;border:1px solid #81765e;background:#263b35;color:#f3ead2}
+#wildlandSystems .wsTab[aria-selected=true]{background:#a66b35}
+#wildlandSystems .wsItem{padding:9px;margin:5px 0;background:#ffffff0c;border:1px solid #ffffff18;border-radius:7px}
+#wildlandSystems small{opacity:.75}
+</style>
+<button id="wildlandSystemsOpen" type="button">Hayatta Kalma</button>
+<section id="wildlandSystems" aria-label="Hayatta kalma sistemleri">
+ <div style="display:flex;justify-content:space-between;align-items:center"><h2>WILDLAND SURVIVAL</h2><button id="wildlandSystemsClose">Kapat</button></div>
+ <div class="wsTabs" id="wsTabs">
+  <button class="wsTab" data-tab="weapons" aria-selected="true">Silahlar</button>
+  <button class="wsTab" data-tab="craft">Üretim</button>
+  <button class="wsTab" data-tab="loot">Kart & Loot</button>
+  <button class="wsTab" data-tab="turret">Taretler</button>
+  <button class="wsTab" data-tab="biomes">Biyomlar & Anıtlar</button>
+ </div>
+ <div id="wsContent"></div>
+</section>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id), panel=$('wildlandSystems'), content=$('wsContent');
+ const groups={
+  'Tabancalar':['Eoka Pistol','Revolver','High Caliber Revolver','Python Revolver','Semi-Automatic Pistol (P2)','M92 Pistol','Prototype 17','Nailgun'],
+  'Hafif makineli':['Custom SMG','Thompson','MP5A4','Handmade SMG'],
+  'Ağır makineli':['M249','HMLMG','Minigun'],
+  'Pompalılar':['Waterpipe Shotgun','Double Barrel Shotgun','Pump Shotgun','M4 Shotgun'],
+  'Tüfekler':['Assault Rifle (AK)','LR-300 Assault Rifle','Semi-Automatic Rifle (SAR)','M39 Rifle','M16A2'],
+  'Keskin nişancı':['Bolt Action Rifle','L96 Rifle'],
+  'Yaylar':['Hunting Bow','Compound Bow','Crossbow','Mini Crossbow'],
+  'Özel silahlar':['Beancan Grenade','F1 Grenade','Molotov Cocktail','Flame Thrower','Multiple Grenade Launcher','Homing Missile Launcher'],
+  'Yakın dövüş':['Stone Spear','Wooden Spear','Combat Knife','Bone Knife','Butcher Knife','Machete','Longsword','Mace','Paddle','Candy Cane Club']
+ };
+ const methods={
+  'M249':'Üretilemez · Kırmızı kartlı bölge loot’u / kilitli sandık',
+  'HMLMG':'Üretilebilir',
+  'Minigun':'Yalnızca ganimet olarak bulunur',
+  'LR-300 Assault Rifle':'Kırmızı kartlı bölge loot’u',
+  'M39 Rifle':'Yeşil veya mavi kartlı bölge loot’u',
+  'M16A2':'Kırmızı kartlı bölge loot’u',
+  'L96 Rifle':'Kırmızı kartlı kilitli sandık'
+ };
+ const mods=['8x Zoom Scope','Holosight','Silencer','Muzzle Boost','Muzzle Brake','Extended Magazine'];
+ const biomes={
+  'Karlı':['Arctic Research Base','Kar yerleşimi','Buzul araştırma tesisi','Karlı mağara'],
+  'Çöl':['Çöl askeri tesisi','Kurak maden sahası','Çöl yerleşimi','Kanyon geçidi'],
+  'Yeşil / Orman':['Airfield','Launch Site','Train Yard','Water Treatment Plant','Satellite Dish Array','Harbor','Mining Outpost','The Dome'],
+  'Bataklık':['Bataklık araştırma istasyonu','Terk edilmiş sulak alan tesisi','Su basmış yerleşim','Bataklık mağarası']
+ };
+ const tabs=['weapons','craft','loot','turret','biomes'];
+ function item(title,detail=''){return '<div class="wsItem"><b>'+title+'</b>'+(detail?'<br><small>'+detail+'</small>':'')+'</div>'}
+ function render(tab){
+  if(tab==='weapons'){
+   content.innerHTML=Object.entries(groups).map(([g,items])=>'<h3>'+g+'</h3>'+items.map(n=>item(n,methods[n]||'Üretim veya loot yöntemi oyun dengesi aşamasında belirlenecek')).join('')).join('')+'<h3>Silah eklentileri</h3>'+mods.map(n=>item(n)).join('');
+  }else if(tab==='craft'){
+   content.innerHTML='<p>Üretim kategorileri</p>'+['Mermiler','Ateşli Silahlar','Ateşli Olmayan Silahlar','Patlayıcılar','Kapılar','Tezgâhlar'].map(n=>item(n,'Üretim tarifi ve tezgâh seviyesi henüz bağlanmadı.')).join('')+item('HMLMG','Üretilebilir')+item('M249','Üretim dışı — yalnızca loot');
+  }else if(tab==='loot'){
+   content.innerHTML='<h3>Kart erişimi</h3>'+['Yeşil Kart','Mavi Kart','Kırmızı Kart','Kilitli Sandık'].map(n=>item(n)).join('')+'<h3>Belirlenmiş ganimet kuralları</h3>'+Object.entries(methods).map(([n,d])=>item(n,d)).join('')+item('Wipe','Harita tohumu ve loot dağılımı her wipe için sunucu tarafından ortak belirlenmelidir.');
+  }else if(tab==='turret'){
+   content.innerHTML='<h3>Silah yuvası</h3>'+item('Değiştirilebilir silah yuvası','Taret için takılabilir silah ve uyumluluk sistemi tasarımda.')+item('Mühimmat','Taret mühimmatı ayrı envanter girdisi olacak.')+item('Uyumluluk','Tabanca, tüfek, makineli ve özel silah uyumluluğu henüz oyun mekaniğine bağlanmadı.');
+  }else{
+   content.innerHTML=Object.entries(biomes).map(([b,items])=>'<h3>'+b+'</h3>'+items.map(n=>item(n,'Biyoma özel anıt/alan fikri')).join('')).join('')+item('Ortak dünya','Her sunucu aynı wipe tohumu, biyom yerleşimi ve anıt konumlarını kullanmalı.')+item('Diğer Rust-esintili anıtlar','Outpost, Bandit Camp, Fishing Village, Ranch, Quarries, Caves, Train Tunnel Network, Military Tunnels, Oil Rig, Underwater Labs, Cargo Ship, Sewer Branch, Junkyard, Supermarket, Gas Station, Lighthouse.');
+  }
+  $('wsTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+ }
+ $('wildlandSystemsOpen').onclick=()=>{panel.style.display='block';render('weapons')};
+ $('wildlandSystemsClose').onclick=()=>panel.style.display='none';
+ $('wsTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)render(b.dataset.tab)});
+ window.WILDLAND_SURVIVAL_DATA={weapons:groups,lootMethods:methods,attachments:mods,biomes};
+})();
+</script>
 </body></html>
