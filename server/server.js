@@ -81,7 +81,34 @@ async function handleApi(req,res) {
       sendJson(res,status,{error:error.message||"REQUEST_FAILED"});return true;
     }
   }
-  if(path==="/servers") {sendJson(res,200,{servers:getServerList()});return true;}
+
+  if(path==="/game/save"&&req.method==="POST") {
+    try {
+      const account=await accountFromRequest(req);
+      if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
+      const body=await readJson(req),serverId=typeof body.serverId==="string"?body.serverId:"official-1x";
+      if(!SERVER_DEFS.some(item=>item.id===serverId)){sendJson(res,400,{error:"SERVER_INVALID"});return true;}
+      if(!body.data||typeof body.data!=="object"||Array.isArray(body.data)){sendJson(res,400,{error:"SAVE_INVALID"});return true;}
+      const allowed=["inventory","hotbar","survival","buildings","fires","map","character","environment"];
+      const data={};for(const key of allowed)if(body.data[key]!==undefined)data[key]=body.data[key];
+      const encoded=JSON.stringify(data);
+      if(Buffer.byteLength(encoded,"utf8")>48000){sendJson(res,413,{error:"SAVE_TOO_LARGE"});return true;}
+      if(data.buildings!==undefined&&(!Array.isArray(data.buildings)||data.buildings.length>250)){sendJson(res,400,{error:"BUILDINGS_INVALID"});return true;}
+      await database.saveGameState(account.player_id,serverId,data);
+      sendJson(res,200,{ok:true,serverId,savedAt:new Date().toISOString()});return true;
+    } catch(error){sendJson(res,error.message==="DATABASE_UNAVAILABLE"?503:400,{error:error.message||"SAVE_FAILED"});return true;}
+  }
+  if(path==="/game/load"&&req.method==="GET") {
+    try {
+      const account=await accountFromRequest(req);
+      if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
+      const serverId=new URL(req.url,"http://localhost").searchParams.get("serverId")||"official-1x";
+      if(!SERVER_DEFS.some(item=>item.id===serverId)){sendJson(res,400,{error:"SERVER_INVALID"});return true;}
+      const saved=await database.loadGameState(account.player_id,serverId);
+      sendJson(res,200,{serverId,save:saved?saved.data:null,updatedAt:saved?saved.updatedAt:null});return true;
+    } catch(error){sendJson(res,error.message==="DATABASE_UNAVAILABLE"?503:400,{error:error.message||"LOAD_FAILED"});return true;}
+  }
+\n  if(path==="/servers") {sendJson(res,200,{servers:getServerList()});return true;}
   if(path==="/health") {
     try{const db=await database.health();sendJson(res,200,{ok:true,service:"wildland-survival-server",database:db});}
     catch{sendJson(res,200,{ok:true,service:"wildland-survival-server",database:{configured:false,connected:false}});}
