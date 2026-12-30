@@ -768,10 +768,19 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
         return;
       }
       if(msg.type==='server_joined'){
-        currentServerId=msg.server.id;inMatch=true;const modeSelect=el('mode');if(modeSelect&&modeSelect.value!=='5'){modeSelect.value='5';modeSelect.dispatchEvent(new Event('change'))}document.body.classList.add('game-active');el('wildlandMainMenu')&&(el('wildlandMainMenu').hidden=true);clearRemotes();
+        if(!msg.server||typeof msg.server.id!=='string'){say('Sunucu yanıtı geçersiz. Tekrar deneyin.');return}
+        currentServerId=msg.server.id;inMatch=true;
+        const modeSelect=el('mode');
+        if(modeSelect&&modeSelect.value!=='5'){modeSelect.value='5';modeSelect.dispatchEvent(new Event('change',{bubbles:true}))}
+        document.body.classList.add('game-active');
+        const mainMenu=el('wildlandMainMenu');if(mainMenu)mainMenu.hidden=true;
+        const onlinePanel=el('onlinePanel');if(onlinePanel)onlinePanel.style.display='none';
+        const homeButton=el('returnHomeGame');if(homeButton)homeButton.style.display='block';
+        clearRemotes();
         (msg.players||[]).forEach(id=>{if(id!==playerId)createRemote(id)});
         say(msg.server.name+' sunucusuna katıldın. Loot çarpanı: '+msg.server.multiplier+'X');
-        send({type:'list_servers'});return;
+        send({type:'list_servers'});
+        return;
       }
       if(msg.type==='server_player_joined'){if(msg.serverId===currentServerId&&msg.playerId!==playerId&&!remotes.has(msg.playerId))createRemote(msg.playerId);return}
       if(msg.type==='server_player_left'){if(msg.serverId===currentServerId)removeRemote(msg.playerId);send({type:'list_servers'});return}
