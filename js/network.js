@@ -1,0 +1,1 @@
+(()=>{WS.network={url:'wss://wildland-survival-server.onrender.com',status:'offline',connect(){this.status='offline';WS.ui.debug('Aşama 1: ağ modülü iskeleti yüklendi; bağlantı Aşama 4te etkinleştirilecek.')}}})();
