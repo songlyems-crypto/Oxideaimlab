@@ -273,7 +273,7 @@ wss.on("connection", ws => {
           if (builds.length >= 150) throw new Error("BUILD_LIMIT");
           if (!builds.some(p => JSON.stringify(p) === key)) {
             builds.push(piece);
-            database.saveWorldStructure(serverId, piece, persistentIds.get(playerId) || null)
+            database.saveWorldStructure(serverId, piece, null)
               .catch(error => console.error("World structure save failed:", error.message));
           }
         } else {
