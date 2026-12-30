@@ -48,6 +48,33 @@ const playerStates = new Map();
 const lastPersistAt = new Map();
 const sleepersByServer = new Map();
 const buildsByServer = new Map();
+
+const buildLoads = new Map();
+function sendBuildSnapshot(ws, serverId) {
+  if (buildsByServer.has(serverId)) {
+    send(ws, "world_build_snapshot", { pieces: buildsByServer.get(serverId), serverId });
+    return;
+  }
+  let pending = buildLoads.get(serverId);
+  if (!pending) {
+    pending = database.loadWorldStructures(serverId).then(pieces => {
+      const merged = [...pieces];
+      for (const piece of buildsByServer.get(serverId) || []) {
+        if (!merged.some(existing => JSON.stringify(existing) === JSON.stringify(piece))) merged.push(piece);
+      }
+      buildsByServer.set(serverId, merged);
+      return merged;
+    }).catch(error => {
+      console.error("World structure restore failed:", error.message);
+      const current = buildsByServer.get(serverId) || [];
+      buildsByServer.set(serverId, current);
+      return current;
+    }).finally(() => buildLoads.delete(serverId));
+    buildLoads.set(serverId, pending);
+  }
+  pending.then(pieces => send(ws, "world_build_snapshot", { pieces, serverId }));
+}
+
 function validBuildPiece(piece) {
   return Array.isArray(piece) && piece.length >= 6 && piece.length <= 6 &&
     piece.every(Number.isFinite) && piece[0] >= 0 && piece[0] <= 10 &&
@@ -138,7 +165,7 @@ wss.on("connection", ws => {
         if (playerRooms.has(playerId)) throw new Error("LEAVE_CURRENT_ROOM_FIRST");
         const members = serverPlayers.get(serverId);
         if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
-        send(ws, "world_build_snapshot", { pieces: buildsByServer.get(serverId) || [], serverId }); return; }
+        sendBuildSnapshot(ws, serverId); return; }
         if (members.size >= def.maxPlayers) throw new Error("SERVER_FULL");
         const previous = playerServers.get(playerId);
         if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
@@ -244,10 +271,18 @@ wss.on("connection", ws => {
         const key = JSON.stringify(piece);
         if (action === "place") {
           if (builds.length >= 150) throw new Error("BUILD_LIMIT");
-          if (!builds.some(p => JSON.stringify(p) === key)) builds.push(piece);
+          if (!builds.some(p => JSON.stringify(p) === key)) {
+            builds.push(piece);
+            database.saveWorldStructure(serverId, piece, persistentIds.get(playerId) || null)
+              .catch(error => console.error("World structure save failed:", error.message));
+          }
         } else {
           const index = builds.findIndex(p => JSON.stringify(p) === key);
-          if (index >= 0) builds.splice(index, 1);
+          if (index >= 0) {
+            builds.splice(index, 1);
+            database.removeWorldStructure(serverId, piece)
+              .catch(error => console.error("World structure removal failed:", error.message));
+          }
         }
         for (const otherId of serverPlayers.get(serverId) || []) {
           if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "world_build_update", { playerId, action, piece, serverId }); }
