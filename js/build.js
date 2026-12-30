@@ -1,0 +1,1 @@
+(()=>{WS.build={version:1,ready:false,init(){this.ready=true}}})();
