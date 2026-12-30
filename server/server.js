@@ -115,10 +115,7 @@ wss.on("connection", ws => {
         const key = typeof msg.playerKey === 'string' ? msg.playerKey : '';
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw new Error('INVALID_PLAYER_KEY');
         persistentIds.set(playerId, key);
-        let restored = null, restoredServer = null;
-        for (const [serverId, sleepers] of sleepersByServer) { const entry = sleepers.get(key); if (entry) { restored = entry.state; restoredServer = serverId; break; } }
-        if (restored) send(ws, 'player_restore', { state: restored, serverId: restoredServer });
-        database.loadPlayerSnapshot(key).then(profile => { if (!restored && profile && profile.state) send(ws, 'player_restore', { state: profile.state, serverId: profile.serverId || null }); }).catch(error => console.error('Player restore failed:', error.message));
+        // Server-specific state is restored only after the player chooses that server.
         send(ws, 'identified', { playerKey: key }); return;
       }
       if (msg.type === "list_servers") { send(ws, "server_list", { servers: getServerList() }); return; }
@@ -135,8 +132,20 @@ wss.on("connection", ws => {
         const persistentId = persistentIds.get(playerId);
         if (persistentId) {
           const sleeping = sleepersByServer.get(serverId);
-          if (sleeping && sleeping.delete(persistentId)) broadcastAwake(serverId, persistentId);
-          database.loadPlayerSnapshot(persistentId).then(profile => { if (profile && profile.state && profile.serverId === serverId) { playerStates.set(playerId, profile.state); database.savePlayerSnapshot(persistentId, serverId, profile.state, false).catch(error => console.error('Wake snapshot save failed:', error.message)); } }).catch(error => console.error('Player state restore failed:', error.message));
+          const sleepingEntry = sleeping && sleeping.get(persistentId);
+          if (sleepingEntry) {
+            sleeping.delete(persistentId);
+            broadcastAwake(serverId, persistentId);
+            playerStates.set(playerId, sleepingEntry.state);
+            send(ws, 'player_restore', { state: sleepingEntry.state, serverId });
+          }
+          database.loadPlayerSnapshot(persistentId, serverId).then(profile => {
+            if (profile && profile.state) {
+              playerStates.set(playerId, profile.state);
+              send(ws, 'player_restore', { state: profile.state, serverId });
+              database.savePlayerSnapshot(persistentId, serverId, profile.state, false).catch(error => console.error('Wake snapshot save failed:', error.message));
+            }
+          }).catch(error => console.error('Player state restore failed:', error.message));
         }
         members.add(playerId); playerServers.set(playerId, serverId);
         send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
@@ -254,14 +263,14 @@ const heartbeat = setInterval(() => {
   }
 }, 25000);
 
-database.initializeDatabase()
+database.initializeDatabase(SERVER_DEFS.map(server => server.id))
   .catch(error => console.error("PostgreSQL initialization failed:", error.message))
   .finally(() => server.listen(PORT, () => console.log("Wildland Survival server listening on " + PORT)));
 
 function shutdown() {
   clearInterval(heartbeat);
   wss.close();
-  server.close(() => process.exit(0));
+  database.close().finally(() => server.close(() => process.exit(0)));
 }
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
