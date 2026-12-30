@@ -1034,6 +1034,21 @@ requestAnimationFrame(loop);
 .wmRecipe small{color:#9ba9a1;line-height:1.5}
 #wmBuildActions button{width:100%;text-align:left;margin:4px 0}
 @media(max-width:650px){#wmShell{grid-template-columns:1fr}#wmRail{padding:12px;border-right:0;border-bottom:1px solid #b68a554d}#wmBrand{font-size:14px}#wmNav{display:flex;overflow-x:auto;margin-top:12px;gap:5px}#wmNav button{min-width:max-content;width:auto;padding:10px}#wmCloseHub{position:absolute;right:12px;top:10px;width:auto;margin:0;padding:8px 12px}#wmMain{padding:15px}#wmTopline{padding-right:82px}.wmGrid,#wmCraftList{grid-template-columns:1fr}}
+<style id="wildland-menu-github-background">
+/* GitHub'da mevcut olan kapak görselini ana menü arka planına bağla. */
+#wildlandMenuHub{
+ background:
+  linear-gradient(90deg,rgba(4,10,12,.94) 0%,rgba(5,12,14,.78) 38%,rgba(5,12,14,.48) 100%),
+  linear-gradient(0deg,rgba(4,9,11,.58),rgba(4,9,11,.12)),
+  url("./wildland-cover.svg") center center / cover no-repeat fixed !important;
+}
+#wmRail{background:rgba(5,11,13,.82);backdrop-filter:blur(10px)}
+#wmMain{background:linear-gradient(110deg,rgba(7,14,16,.48),rgba(7,14,16,.12))}
+@media(max-width:650px){
+ #wildlandMenuHub{background-position:center!important}
+ #wmRail{background:rgba(5,11,13,.9)}
+}
+</style>
 <style id="wildland-menu-screen-polish">
 #wildlandMenuHub{background:radial-gradient(ellipse at 78% 18%,#52634a33,transparent 38%),linear-gradient(125deg,#071014fa,#111d20f7 58%,#0a1215fa)}
 .wmOverviewHero{display:flex;align-items:center;gap:16px;padding:20px;margin:0 0 16px;background:linear-gradient(110deg,#26372f,#172326 65%,#10191b);border:1px solid #b68a5570}
