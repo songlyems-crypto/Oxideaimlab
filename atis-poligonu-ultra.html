@@ -504,6 +504,11 @@ requestAnimationFrame(loop);
 #onlinePanel *{touch-action:auto}#onlinePanel input,#onlinePanel select{width:100%;padding:9px;margin:5px 0 10px;background:#f3ead2;color:#10201d;border:0}
 #onlinePanel button{padding:9px 11px;margin:3px;background:#f3ead2;color:#10201d;border:0;font-weight:700}
 #onlineStatus{font-size:13px;white-space:pre-wrap;margin:8px 0;color:#bfe6c0}
+#serverBrowser{margin:12px 0;padding:10px;background:#071315aa;border:1px solid #ffffff24;border-radius:10px}
+.serverRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff20}
+.serverRow:last-child{border-bottom:0}
+.serverMeta{font-size:11px;opacity:.8;margin-top:3px}
+.serverRow button{white-space:nowrap}
 </style>
 <button id="onlineOpen">ONLINE</button>
 <div id="onlinePanel">
@@ -513,6 +518,7 @@ requestAnimationFrame(loop);
   <label>Takım boyutu</label>
   <select id="onlineSize"><option value="1">1V1</option><option value="2">2V2</option><option value="3">3V3</option><option value="4">4V4</option><option value="5">5V5</option></select>
   <button id="onlineConnect">Bağlan</button>
+  <div id="serverBrowser"><strong>Sunucular</strong><div id="serverList">Sunucu listesi için bağlan.</div><button id="serverRefresh">Listeyi yenile</button><button id="serverLeave">Sunucudan ayrıl</button></div>
   <button id="onlineCreate">Özel oda oluştur</button>
   <label>Oda kodu</label><input id="onlineCode" maxlength="12" placeholder="Oda kodu">
   <button id="onlineJoin">Odaya katıl</button>
@@ -525,7 +531,7 @@ requestAnimationFrame(loop);
 (()=>{
   const el=id=>document.getElementById(id);
   const status=el('onlineStatus');
-  let socket=null, playerId=null, inMatch=false, lastSend=0;
+  let socket=null, playerId=null, inMatch=false, lastSend=0, currentServerId=null;
   const remotes=new Map();
   try{el('onlineUrl').value=localStorage.getItem('oxideOnlineUrl')||''}catch(e){}
   function say(t){status.textContent=t}
@@ -543,10 +549,35 @@ requestAnimationFrame(loop);
     if(socket&&socket.readyState===WebSocket.OPEN){say('Zaten bağlı.');return}
     try{socket=new WebSocket(address)}catch(e){say('Bağlantı kurulamadı: '+e.message);return}
     say('Sunucuya bağlanılıyor…');
-    socket.onopen=()=>say('Sunucuya bağlandı. Oda oluşturabilir veya eşleşebilirsin.');
+    socket.onopen=()=>{say('Sunucuya bağlandı. Sunucu listesi alınıyor…');send({type:'list_servers'});};
     socket.onmessage=event=>{
       let msg;try{msg=JSON.parse(event.data)}catch(e){return}
       if(msg.type==='connected'){playerId=msg.playerId;return}
+      if(msg.type==='server_list'){
+        const list=el('serverList');list.textContent='';
+        (msg.servers||[]).forEach(server=>{
+          const row=document.createElement('div');row.className='serverRow';
+          const info=document.createElement('div');
+          const title=document.createElement('strong');title.textContent=server.name;
+          const meta=document.createElement('div');meta.className='serverMeta';
+          meta.textContent=(server.category==='official'?'RESMÎ':'TOPLULUK')+' · '+server.multiplier+'X · '+server.players+'/'+server.maxPlayers+' oyuncu · '+server.map;
+          info.append(title,meta);
+          const button=document.createElement('button');button.textContent='Katıl';
+          button.addEventListener('click',()=>sendWhenReady({type:'join_server',serverId:server.id}));
+          row.append(info,button);list.append(row);
+        });
+        if(!list.children.length)list.textContent='Şu anda sunucu bulunamadı.';
+        return;
+      }
+      if(msg.type==='server_joined'){
+        currentServerId=msg.server.id;inMatch=true;clearRemotes();
+        (msg.players||[]).forEach(id=>{if(id!==playerId)createRemote(id)});
+        say(msg.server.name+' sunucusuna katıldın. Loot çarpanı: '+msg.server.multiplier+'X');
+        send({type:'list_servers'});return;
+      }
+      if(msg.type==='server_player_joined'){if(msg.serverId===currentServerId&&msg.playerId!==playerId&&!remotes.has(msg.playerId))createRemote(msg.playerId);return}
+      if(msg.type==='server_player_left'){if(msg.serverId===currentServerId)removeRemote(msg.playerId);send({type:'list_servers'});return}
+      if(msg.type==='server_left'){currentServerId=null;inMatch=false;clearRemotes();say('Sunucudan ayrıldın.');return}
       if(msg.type==='room_created'){el('onlineCode').value=msg.code;say('Özel oda hazır. Kod: '+msg.code+'\nDiğer oyuncular bu kodla katılabilir.');return}
       if(msg.type==='room_joined'||msg.type==='room_updated'){
         const ids=msg.players||[];
@@ -568,7 +599,7 @@ requestAnimationFrame(loop);
       if(msg.type==='error'){say('Sunucu: '+msg.code);return}
       if(msg.type==='heartbeat'){send({type:'ping'});return}
     };
-    socket.onclose=()=>{inMatch=false;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
+    socket.onclose=()=>{inMatch=false;currentServerId=null;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
     socket.onerror=()=>say('Bağlantı hatası. Sunucu adresini ve yayın durumunu kontrol et.');
   }
   function send(data){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
@@ -595,6 +626,8 @@ requestAnimationFrame(loop);
   el('onlineOpen').onclick=()=>{el('onlinePanel').style.display='block';firing=0};
   el('onlineClose').onclick=()=>el('onlinePanel').style.display='none';
   el('onlineConnect').onclick=connect;
+  el('serverRefresh').onclick=()=>sendWhenReady({type:'list_servers'});
+  el('serverLeave').onclick=()=>sendWhenReady({type:'leave_server'});
   el('onlineCreate').onclick=()=>sendWhenReady({type:'create_room',teamSize:+el('onlineSize').value});
   el('onlineJoin').onclick=()=>sendWhenReady({type:'join_room',code:el('onlineCode').value.trim()});
   el('onlineQueue').onclick=()=>sendWhenReady({type:'join_queue',teamSize:+el('onlineSize').value});
