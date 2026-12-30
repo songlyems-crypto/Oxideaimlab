@@ -2,8 +2,10 @@ const { Pool } = require("pg");
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Each logical game server owns a separate PostgreSQL database.
-// Example: DATABASE_URL_OFFICIAL_1X, DATABASE_URL_LOOT_2X, ...
+// Each logical game server can override the shared database with its own URL.
+// By default, all six game servers use the single Render PostgreSQL database
+// provided through DATABASE_URL. Server-specific data remains separated by
+// serverId in the stored profile/world records.
 const SERVER_IDS = [
   "official-1x",
   "loot-2x",
@@ -22,12 +24,16 @@ function envName(serverId) {
 function poolFor(serverId) {
   if (!SERVER_IDS.includes(serverId)) return null;
   if (pools.has(serverId)) return pools.get(serverId);
-  const connectionString = process.env[envName(serverId)];
+
+  // Prefer a dedicated URL when explicitly configured; otherwise share the
+  // Render-managed PostgreSQL connection across the logical game servers.
+  const connectionString = process.env[envName(serverId)] || process.env.DATABASE_URL;
   if (!connectionString) return null;
+
   const pool = new Pool({
     connectionString,
     ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
-    max: 5,
+    max: 2,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000
   });
@@ -43,7 +49,7 @@ async function initializeDatabase(serverIds = SERVER_IDS) {
     const pool = poolFor(serverId);
     if (!pool) {
       results[serverId] = { configured: false, connected: false };
-      console.warn(envName(serverId) + " is not configured; persistence is disabled for " + serverId + ".");
+      console.warn("No PostgreSQL URL configured for " + serverId + "; persistence is disabled.");
       return;
     }
     try {
@@ -77,7 +83,14 @@ async function health() {
   }));
   const configured = Object.values(servers).filter(item => item.configured).length;
   const connected = Object.values(servers).filter(item => item.connected).length;
-  return { configured: configured === SERVER_IDS.length, connected: connected === SERVER_IDS.length, configuredCount: configured, connectedCount: connected, total: SERVER_IDS.length, servers };
+  return {
+    configured: configured === SERVER_IDS.length,
+    connected: connected === SERVER_IDS.length,
+    configuredCount: configured,
+    connectedCount: connected,
+    total: SERVER_IDS.length,
+    servers
+  };
 }
 
 async function savePlayerSnapshot(playerId, serverId, state, sleeping) {
