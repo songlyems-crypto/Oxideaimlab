@@ -16,7 +16,9 @@
     const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
    }
-   addEventListener('resize',resize,{passive:true});\n   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;WS.ui.reportError('WebGL bağlamı kayboldu. Uygulamayı yeniden açın.')});\n   canvas.addEventListener('webglcontextrestored',()=>WS.ui.debug('WebGL bağlamı geri yüklendi; sahne yeniden başlatılmalı.'));
+   addEventListener('resize',resize,{passive:true});
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;WS.ui.reportError('WebGL bağlamı kayboldu. Uygulamayı yeniden açın.')});
+   canvas.addEventListener('webglcontextrestored',()=>WS.ui.debug('WebGL bağlamı geri yüklendi; sahne yeniden başlatılmalı.'));
    function frame(now){
     if(!running)return;
     requestAnimationFrame(frame);
