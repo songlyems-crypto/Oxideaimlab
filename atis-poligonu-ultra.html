@@ -658,7 +658,9 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
    <button class="primary" id="wmPlay">OYNA <span style="float:right">›</span></button>
    <button id="wmServers">SUNUCU TARAYICISI <span style="float:right">›</span></button>
    <button id="wmSettings">AYARLAR <span style="float:right">›</span></button>
+   <button id="wmControls">KONTROLLER <span style="float:right">›</span></button>
    <button id="wmCharacter">KARAKTER <span style="float:right">›</span></button>
+   <button id="wmExit">ÇIKIŞ <span style="float:right">›</span></button>
   </nav>
   <div class="wm-foot" style="grid-column:1/-1">WILDLAND SURVIVAL · ANDROID</div>
  </div>
@@ -940,12 +942,14 @@ body.game-active #returnHomeGame{display:block!important}#wildlandMainMenu[hidde
  $('returnHomeGame').addEventListener('click',()=>{document.body.classList.remove('game-active');home.hidden=false;panel.style.display='none';$('menu').style.display='none';$('characterPanel').style.display='none';$('bar').style.display='none';$('res').style.display='none';$('wildlandSystems').style.display='none';$('wildMapOverlay')?.classList.remove('open');returnHomeOnClose=false;});
  const hideHome=()=>{home.hidden=true;};
  let returnHomeOnClose=false,onlineWasInGame=false;
- const openServers=()=>{onlineWasInGame=document.body.classList.contains('game-active');hideHome();panel.style.display='block';if($('onlineConnect'))$('onlineConnect').click();};
- const startGame=()=>{returnHomeOnClose=false;hideHome();document.body.classList.add('game-active');const go=$('go');if(go)go.click();};
- $('wmPlay').addEventListener('click',()=>{const mode=$('mode');if(mode)mode.dispatchEvent(new Event('change'));startGame()});
+ const openServers=()=>{onlineWasInGame=document.body.classList.contains('game-active');hideHome();panel.style.display='block';};
+ const startGame=()=>{returnHomeOnClose=false;const mode=$('mode');if(mode){mode.value='5';mode.dispatchEvent(new Event('change',{bubbles:true}));}hideHome();document.body.classList.add('game-active');const go=$('go');if(go)go.click();};
+ $('wmPlay').addEventListener('click',startGame);
  $('wmServers').addEventListener('click',openServers);
-  $('wmSettings').addEventListener('click',()=>{returnHomeOnClose=true;hideHome();$('gear').click();});
+ $('wmSettings').addEventListener('click',()=>{returnHomeOnClose=true;hideHome();$('gear').click();});
+ $('wmControls').addEventListener('click',()=>{returnHomeOnClose=true;hideHome();$('edit').click();});
  $('wmCharacter').addEventListener('click',()=>{returnHomeOnClose=true;hideHome();$('characterOpen').click();});
+ $('wmExit').addEventListener('click',()=>{if(!window.confirm('WILDLAND SURVIVAL oyunundan çıkmak istiyor musun?'))return;try{window.close();}catch(e){}if(!window.closed){home.querySelector('.wm-foot').textContent='Çıkmak için uygulamanın geri tuşunu kullan.';}});
  $('onlineOpen').addEventListener('click',()=>{onlineWasInGame=document.body.classList.contains('game-active');hideHome()});
  $('onlineClose').addEventListener('click',()=>{panel.style.display='none';if(onlineWasInGame){home.hidden=true;document.body.classList.add('game-active')}else if(inOnlineMatch()){home.hidden=true;document.body.classList.add('game-active')}else showHome();});
  const inOnlineMatch=()=>{const t=$('onlineStatus')?.textContent||'';return t.includes('sunucusuna katıldın')||t.includes('Eşleşme hazır')};
@@ -1083,4 +1087,30 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  draw();
 })();
 </script>
+
+<style id="wildland-menu-final-fix">
+#wildlandMainMenu .wm-actions{min-width:0}
+#wildlandMainMenu .wm-actions button{display:block;min-height:48px}
+#wildlandMainMenu .wm-foot{line-height:1.5}
+@media(max-width:620px){
+ #wildlandMainMenu{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+ #wildlandMainMenu .wm-wrap{grid-template-columns:minmax(0,1fr);gap:9px;max-width:440px;margin:auto}
+ #wildlandMainMenu .wm-logo{width:112px}
+ #wildlandMainMenu .wm-name{font-size:clamp(21px,6vw,27px)}
+ #wildlandMainMenu .wm-sub{font-size:9px;letter-spacing:.24em}
+ #wildlandMainMenu .wm-actions{grid-template-columns:1fr;gap:7px}
+ #wildlandMainMenu button{min-height:44px;padding:9px 12px;font-size:13px}
+ #wildlandMainMenu button.primary{font-size:15px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #wildlandMainMenu{padding:8px}
+ #wildlandMainMenu .wm-wrap{grid-template-columns:150px minmax(220px,1fr);gap:16px;max-width:760px}
+ #wildlandMainMenu .wm-logo{width:92px}
+ #wildlandMainMenu .wm-name{font-size:20px}
+ #wildlandMainMenu .wm-sub{font-size:8px}
+ #wildlandMainMenu .wm-actions{grid-template-columns:1fr 1fr;gap:6px}
+ #wildlandMainMenu button{min-height:38px;padding:7px 9px;font-size:11px}
+ #wildlandMainMenu .wm-foot{margin-top:4px}
+}
+</style>
 </body></html>
