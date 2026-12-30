@@ -1060,6 +1060,12 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
 #wildlandInventoryPanel .invGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
 #wildlandInventoryPanel .invCell{padding:8px;background:#ffffff0c;border:1px solid #ffffff1c;border-radius:8px}
 #wildlandInventoryPanel h3{margin:12px 0 5px;color:#f5bd75}
+#wildlandWorkbenchList{display:grid;gap:8px;margin:8px 0}
+#wildlandWorkbenchList .wbCard{padding:9px;border:1px solid #ffffff24;border-radius:9px;background:#ffffff09}
+#wildlandWorkbenchList .wbCard strong{color:#f5bd75}
+#wildlandWorkbenchList .wbMeta{font-size:12px;opacity:.82;margin:4px 0}
+#wildlandWorkbenchList button:disabled{opacity:.45}
+
 </style>
 <button id="wildlandInventoryOpen" type="button">Envanter</button>
 <section id="wildlandInventoryPanel" aria-label="Envanter ve üretim">
@@ -1068,36 +1074,102 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  <div id="wildlandSurvivalStats" class="invGrid"><div class="invCell">Açlık: <b id="wildlandHungerText">100</b>%</div><div class="invCell">Susuzluk: <b id="wildlandThirstText">100</b>%</div></div>
  <div id="wildlandInvCounts" class="invGrid"></div>
  <h3>Yakındaki kaynak / ganimet</h3><button id="wildlandGather">Kaynak topla</button><button id="wildlandLoot">Sandığı yağmala</button>
- <h3>Üretim</h3><div id="wildlandCraftList"></div>
+ <h3>Normal üretim</h3><div id="wildlandCraftList"></div>
+ <h3>Workbench araştırma ve üretim</h3>
+ <div class="invCell" id="wildlandWorkbenchStatus">Workbench seviyesi: 0</div>
+ <div id="wildlandWorkbenchList"></div>
  <h3>Hızlı işlemler</h3><button id="wildlandUseBandage">Bandaj kullan</button><button id="wildlandEat">Yiyecek ye</button><button id="wildlandDrink">Su iç</button>
 </section>
 <script id="wildland-inventory-script">
 (()=>{
  const $=id=>document.getElementById(id),panel=$('wildlandInventoryPanel');if(!panel)return;
  const key='wildlandInventory_v2',oldKey='wildlandInventory_v1',lootKey='wildlandLooted_'+(typeof activeBiome!=='undefined'?activeBiome:'forest')+'_'+(typeof wipeSeed!=='undefined'?wipeSeed:1),survivalKey='wildlandSurvival_v1';
- const empty={wood:0,stone:0,cloth:0,metal:0,scrap:0,bandage:0,berries:0,dirtyWater:0,cleanWater:0,cookedMeal:0};
+ const empty={wood:0,stone:0,cloth:0,metal:0,scrap:0,bandage:0,berries:0,dirtyWater:0,cleanWater:0,cookedMeal:0,fuel:0,hqm:0,sleepingBag:0,buildingPlan:0,hammer:0,toolCupboard:0,woodenDoor:0,codeLock:0,furnace:0,workbench1:0,workbench2:0,workbench3:0,woodStorage:0,stoneWall:0,waterCollector:0,metalStorage:0,reinforcedDoor:0,solarLamp:0,hqmWall:0,hqmDoor:0};
  let inv={...empty},looted=new Set(),hunger=100,thirst=100,lastTick=Date.now(),tickCarry=0;
  try{inv={...empty,...JSON.parse(localStorage.getItem(key)||localStorage.getItem(oldKey)||'{}')}}catch(e){}
  try{looted=new Set(JSON.parse(localStorage.getItem(lootKey)||'[]'))}catch(e){}
  try{const v=JSON.parse(localStorage.getItem(survivalKey)||'{}');hunger=Math.max(0,Math.min(100,Number.isFinite(+v.hunger)?+v.hunger:100));thirst=Math.max(0,Math.min(100,Number.isFinite(+v.thirst)?+v.thirst:100))}catch(e){}
- const names={wood:'Odun',stone:'Taş',cloth:'Kumaş',metal:'Metal',scrap:'Hurda',bandage:'Bandaj',berries:'Yabani yemiş',dirtyWater:'Kirli su',cleanWater:'Temiz su',cookedMeal:'Pişmiş yemek'};
+ const names={wood:'Odun',stone:'Taş',cloth:'Kumaş',metal:'Metal',scrap:'Hurda',bandage:'Bandaj',berries:'Yabani yemiş',dirtyWater:'Kirli su',cleanWater:'Temiz su',cookedMeal:'Pişmiş yemek',fuel:'Yakıt',hqm:'Yüksek kaliteli metal',sleepingBag:'Uyku tulumu',buildingPlan:'İnşa planı',hammer:'Çekiç',toolCupboard:'Alet dolabı',woodenDoor:'Tahta kapı',codeLock:'Kod kilidi',furnace:'Fırın',workbench1:'Workbench 1',workbench2:'Workbench 2',workbench3:'Workbench 3',woodStorage:'Ahşap depo',stoneWall:'Taş duvar parçası',waterCollector:'Su toplayıcı',metalStorage:'Metal depo',reinforcedDoor:'Güçlendirilmiş kapı',solarLamp:'Güneş lambası',hqmWall:'Gelişmiş duvar parçası',hqmDoor:'Gelişmiş kapı'};
  const hint=t=>{$('wildlandInvHint').textContent=t};
- const save=()=>{try{localStorage.setItem(key,JSON.stringify(inv));localStorage.setItem(lootKey,JSON.stringify([...looted]));localStorage.setItem(survivalKey,JSON.stringify({hunger,thirst}))}catch(e){hint('Kayıt alanı dolu; bazı veriler saklanamadı.')}};
- let lootMultiplier=1;try{lootMultiplier=Math.max(1,Math.min(50,Number(localStorage.getItem('wildlandServerMultiplier'))||1))}catch(e){}const stackCap=999*lootMultiplier;const add=(k,n)=>inv[k]=Math.min(stackCap,(inv[k]||0)+Math.max(0,Math.floor(n)));const scaled=n=>Math.max(0,Math.floor(n*lootMultiplier));
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(inv));localStorage.setItem(lootKey,JSON.stringify([...looted]));localStorage.setItem(survivalKey,JSON.stringify({hunger,thirst}));saveWorkbench()}catch(e){hint('Kayıt alanı dolu; bazı veriler saklanamadı.')}};
+ let lootMultiplier=1;try{lootMultiplier=Math.max(1,Math.min(50,Number(localStorage.getItem('wildlandServerMultiplier'))||1))}catch(e){}const stackCap=Math.max(999,Math.floor(lootMultiplier*1000)-1);const add=(k,n)=>inv[k]=Math.min(stackCap,(inv[k]||0)+Math.max(0,Math.floor(n)));const scaled=n=>Math.max(0,Math.floor(n*lootMultiplier));
  function draw(){
   $('wildlandInvCounts').innerHTML=Object.entries(names).map(([k,n])=>'<div class="invCell">'+n+': <b>'+Math.max(0,Math.floor(inv[k]||0))+'</b></div>').join('');
   $('wildlandHungerText').textContent=Math.round(hunger);$('wildlandThirstText').textContent=Math.round(thirst);
  }
+
+ let workbenchLevel=0,learned=new Set();
+ try{const w=JSON.parse(localStorage.getItem('wildlandWorkbench_v1')||'{}');workbenchLevel=Math.max(0,Math.min(3,Number(w.level)||0));learned=new Set(Array.isArray(w.learned)?w.learned:[])}catch(e){}
+ const saveWorkbench=()=>{try{localStorage.setItem('wildlandWorkbench_v1',JSON.stringify({level:workbenchLevel,learned:[...learned]}))}catch(e){}};
  const recipes=[
   {id:'bandage',name:'Bandaj ×1',cost:{cloth:5,scrap:1},out:{bandage:1}},
   {id:'cloth',name:'Kumaş ×5',cost:{scrap:3},out:{cloth:5}},
   {id:'metal',name:'Metal ×3',cost:{stone:8,scrap:2},out:{metal:3}},
   {id:'scrap',name:'Hurda ×5',cost:{stone:5,wood:5},out:{scrap:5}},
   {id:'meal',name:'Pişmiş yemek ×1',cost:{berries:3,wood:1},out:{cookedMeal:1}},
-  {id:'water',name:'Temiz su ×1',cost:{dirtyWater:1,wood:1},out:{cleanWater:1}}
+  {id:'water',name:'Temiz su ×1',cost:{dirtyWater:1,wood:1},out:{cleanWater:1}},
+  {id:'sleepingBag',name:'Uyku tulumu',cost:{cloth:30},out:{sleepingBag:1}},
+  {id:'buildingPlan',name:'İnşa planı',cost:{wood:20},out:{buildingPlan:1}},
+  {id:'hammer',name:'Çekiç',cost:{wood:100},out:{hammer:1}},
+  {id:'toolCupboard',name:'Alet dolabı',cost:{wood:1000},out:{toolCupboard:1}},
+  {id:'woodenDoor',name:'Tahta kapı',cost:{wood:300},out:{woodenDoor:1}},
+  {id:'codeLock',name:'Kod kilidi',cost:{metal:100},out:{codeLock:1}},
+  {id:'furnace',name:'Fırın',cost:{stone:200,wood:100,fuel:50},out:{furnace:1}},
+  {id:'workbench1',name:'Workbench 1',cost:{wood:500,metal:100,scrap:50},out:{workbench1:1},special:'bench1'},
+  {id:'workbench2',name:'Workbench 2',cost:{wood:1000,metal:500,scrap:250},out:{workbench2:1},special:'bench2'},
+  {id:'workbench3',name:'Workbench 3',cost:{wood:1500,metal:1000,scrap:500,hqm:100},out:{workbench3:1},special:'bench3'}
  ];
- $('wildlandCraftList').innerHTML=recipes.map(r=>'<button data-recipe="'+r.id+'">'+r.name+' — '+Object.entries(r.cost).map(([k,v])=>v+' '+names[k]).join(', ')+'</button>').join('');
- function craft(id){const r=recipes.find(x=>x.id===id);if(!r)return;for(const [k,v] of Object.entries(r.cost))if((inv[k]||0)<v){hint('Yetersiz kaynak: '+names[k]);return}for(const [k,v] of Object.entries(r.cost))inv[k]-=v;for(const [k,v] of Object.entries(r.out))add(k,scaled(v));save();draw();hint(r.name+' üretildi.');}
+ $('wildlandCraftList').innerHTML=recipes.map(r=>'<button data-recipe="'+r.id+'">'+r.name+' — '+Object.entries(r.cost).map(([k,v])=>v+' '+(names[k]||k)).join(', ')+'</button>').join('');
+ const blueprints=[
+  {id:'bpWoodStorage',name:'Ahşap depo',tier:1,research:15,cost:{wood:150,stone:25},out:{woodStorage:1}},
+  {id:'bpStoneWall',name:'Taş yapı parçası',tier:1,research:25,cost:{wood:100,stone:200},out:{stoneWall:1}},
+  {id:'bpWaterCollector',name:'Su toplayıcı',tier:1,research:20,cost:{wood:100,metal:20,cloth:10},out:{waterCollector:1}},
+  {id:'bpMetalStorage',name:'Metal depo',tier:2,research:60,cost:{wood:200,metal:150,scrap:20},out:{metalStorage:1}},
+  {id:'bpReinforcedDoor',name:'Güçlendirilmiş kapı',tier:2,research:75,cost:{wood:200,metal:250},out:{reinforcedDoor:1}},
+  {id:'bpSolarLamp',name:'Güneş lambası',tier:2,research:50,cost:{metal:100,scrap:35},out:{solarLamp:1}},
+  {id:'bpHqmWall',name:'Gelişmiş duvar parçası',tier:3,research:150,cost:{wood:250,metal:250,hqm:50},out:{hqmWall:1}},
+  {id:'bpHqmDoor',name:'Gelişmiş kapı',tier:3,research:175,cost:{wood:200,metal:300,hqm:75},out:{hqmDoor:1}}
+ ];
+ function costText(cost){return Object.entries(cost).map(([k,v])=>v+' '+(names[k]||k)).join(', ')}
+ function drawWorkbench(){
+  const status=$('wildlandWorkbenchStatus'),list=$('wildlandWorkbenchList');if(!status||!list)return;
+  status.textContent='Workbench seviyesi: '+workbenchLevel+' / 3'+(workbenchLevel?' · Açık tarifler kalıcı kaydedilir.':' · Önce Workbench 1 üret.');
+  list.innerHTML=blueprints.map(b=>{
+   const available=workbenchLevel>=b.tier,known=learned.has(b.id);
+   const action=known?'<button data-bp-craft="'+b.id+'">Üret: '+names[Object.keys(b.out)[0]]+'</button>':'<button data-bp-learn="'+b.id+'" '+(available?'':'disabled')+'>Tarifi öğren · '+b.research+' hurda</button>';
+   return '<div class="wbCard"><strong>'+b.name+' · Workbench '+b.tier+'</strong><div class="wbMeta">'+(known?'Öğrenildi':available?'Öğrenilebilir':'Kilitli')+' · Üretim: '+costText(b.cost)+'</div>'+action+'</div>';
+  }).join('');
+ }
+ function craft(id){
+  const r=recipes.find(x=>x.id===id);if(!r)return;
+  if(r.special==='bench2'&&workbenchLevel<1){hint('Workbench 2 için önce Workbench 1 üret.');return}
+  if(r.special==='bench3'&&workbenchLevel<2){hint('Workbench 3 için önce Workbench 2 üret.');return}
+  for(const [k,v] of Object.entries(r.cost))if((inv[k]||0)<v){hint('Yetersiz kaynak: '+(names[k]||k));return}
+  for(const [k,v] of Object.entries(r.cost))inv[k]-=v;
+  for(const [k,v] of Object.entries(r.out))add(k,scaled(v));
+  if(r.special==='bench1')workbenchLevel=Math.max(workbenchLevel,1);
+  if(r.special==='bench2')workbenchLevel=Math.max(workbenchLevel,2);
+  if(r.special==='bench3')workbenchLevel=Math.max(workbenchLevel,3);
+  save();saveWorkbench();draw();drawWorkbench();hint(r.name+' üretildi.');
+ }
+ function learnBlueprint(id){
+  const b=blueprints.find(x=>x.id===id);if(!b||learned.has(id))return;
+  if(workbenchLevel<b.tier){hint('Bu tarif için Workbench '+b.tier+' gerekiyor.');return}
+  if((inv.scrap||0)<b.research){hint('Tarifi öğrenmek için '+b.research+' hurda gerekiyor.');return}
+  inv.scrap-=b.research;learned.add(id);save();saveWorkbench();draw();drawWorkbench();hint(b.name+' tarifi kalıcı olarak öğrenildi.');
+ }
+ function craftBlueprint(id){
+  const b=blueprints.find(x=>x.id===id);if(!b||!learned.has(id))return;
+  for(const [k,v] of Object.entries(b.cost))if((inv[k]||0)<v){hint('Yetersiz kaynak: '+(names[k]||k));return}
+  for(const [k,v] of Object.entries(b.cost))inv[k]-=v;
+  for(const [k,v] of Object.entries(b.out))add(k,scaled(v));
+  save();draw();drawWorkbench();hint(names[Object.keys(b.out)[0]]+' üretildi.');
+ }
+ $('wildlandWorkbenchList').addEventListener('click',e=>{
+  const learn=e.target.closest('button[data-bp-learn]'),make=e.target.closest('button[data-bp-craft]');
+  if(learn)learnBlueprint(learn.dataset.bpLearn);
+  if(make)craftBlueprint(make.dataset.bpCraft);
+ });
  function nearest(){
   if(typeof mode==='undefined'||mode!==5)return null;let best=null,dist=5;
   for(let i=0;i<(tr||[]).length;i++){const p=tr[i],d=Math.hypot(px-p[0],pz-p[2]);if(d<dist&&!looted.has('tree:'+i)){dist=d;best={kind:'tree',id:i,d}}}
@@ -1115,7 +1187,7 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  };
  $('wildlandLoot').onclick=()=>{
   const n=nearestCache();if(!n){hint('Yakında açılmamış ganimet sandığı yok.');return}
-  looted.add('cache:'+n.id);add('scrap',scaled(5+Math.floor(Math.random()*8)));add('metal',scaled(2+Math.floor(Math.random()*4)));add('cloth',scaled(2+Math.floor(Math.random()*4)));
+  looted.add('cache:'+n.id);add('scrap',scaled(5+Math.floor(Math.random()*8)));add('metal',scaled(2+Math.floor(Math.random()*4)));add('cloth',scaled(2+Math.floor(Math.random()*4)));add('fuel',scaled(2+Math.floor(Math.random()*5)));if(Math.random()<.08)add('hqm',scaled(1));
   if(Math.random()<.45)add('bandage',scaled(1));if(Math.random()<.7)add('berries',scaled(1+Math.floor(Math.random()*3)));if(Math.random()<.65)add('dirtyWater',scaled(1));
   save();draw();hint('Sandıktan kaynak, yiyecek ve su malzemeleri buldun.');
  };
@@ -1132,7 +1204,7 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  setInterval(survivalTick,1000);
  $('wildlandInventoryOpen').onclick=()=>{if(typeof mode!=='undefined'&&mode!==5)hint('Envanter kaynakları Açık Dünya modunda toplanır.');panel.style.display='block';draw()};
  $('wildlandInventoryClose').onclick=()=>{panel.style.display='none'};
- draw();
+ draw();drawWorkbench();
 })();
 </script>
 
