@@ -303,7 +303,8 @@ $('ammo').textContent=reload?'Dolduruluyor':ammo[w]+' / '+a[3];
 B.ads.classList.toggle('on',!!ads);B.crouch.classList.toggle('on',!!crouch);
 muzzle.intensity=flash.visible?2.2:0;fpsFrames++;adaptiveFrames++;R.render(S,C)}
 // katmanlı silah sesi: çatırtı, gövde, yankı, mekanizma
-function bang(a){const h=a[9],l=a[10],d=a[11];snd(3500,0,.035,.5,0,'highpass');snd(h,l*2,d,.8);snd(h*.4,l,d*1.6,.6);snd(900,0,d*3,.18,.09);snd(500,0,d*4,.1,.22);snd(5000,0,.03,.15,.06,'bandpass');const n=a[0];if(n=='AK')snd(700,75,.3,.7);if(n=='Thompson')snd(450,95,.12,.6);if(n=='Deagle')snd(1200,55,.5,.9,.01);if(n=='DVL'){snd(500,45,.9,1);snd(2500,0,.06,.4,.55,'bandpass');snd(1800,0,.08,.4,.85,'bandpass')}if(n=='B51')snd(600,60,.28,.8)}
+function bang(){}
+
 let kickS=0;const fx=[];
 function tracer(to){const from=C.localToWorld(new T.Vector3(ads?0:.19,-.12,-1));const m=new T.Line(new T.BufferGeometry().setFromPoints([from,to]),new T.LineBasicMaterial({color:0xffe6a0,transparent:true,opacity:.6}));S.add(m);fx.push({m,t:.05})}
 function eject(){const m=box(.012,.012,.045,0xd4a640,0,0,0);m.position.copy(C.localToWorld(new T.Vector3(ads?.04:.22,-.1,-.45)));const v=new T.Vector3(1.6,1.8,0).applyQuaternion(C.quaternion);fx.push({m,v,t:.7})}
