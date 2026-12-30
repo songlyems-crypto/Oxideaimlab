@@ -118,7 +118,7 @@ wss.on("connection", ws => {
         let restored = null, restoredServer = null;
         for (const [serverId, sleepers] of sleepersByServer) { const entry = sleepers.get(key); if (entry) { restored = entry.state; restoredServer = serverId; break; } }
         if (restored) send(ws, 'player_restore', { state: restored, serverId: restoredServer });
-        database.loadPlayerSnapshot(key).then(profile => { if (!restored && profile && profile.state) send(ws, 'player_restore', { state: profile.state, serverId: profile.serverId || null }); }).catch(error => console.error('Player restore failed:', error.message));
+        // Player snapshots are loaded only after a server is selected, from that server's own database.
         send(ws, 'identified', { playerKey: key }); return;
       }
       if (msg.type === "list_servers") { send(ws, "server_list", { servers: getServerList() }); return; }
@@ -136,7 +136,7 @@ wss.on("connection", ws => {
         if (persistentId) {
           const sleeping = sleepersByServer.get(serverId);
           if (sleeping && sleeping.delete(persistentId)) broadcastAwake(serverId, persistentId);
-          database.loadPlayerSnapshot(persistentId).then(profile => { if (profile && profile.state && profile.serverId === serverId) { playerStates.set(playerId, profile.state); database.savePlayerSnapshot(persistentId, serverId, profile.state, false).catch(error => console.error('Wake snapshot save failed:', error.message)); } }).catch(error => console.error('Player state restore failed:', error.message));
+          database.loadPlayerSnapshot(persistentId, serverId).then(profile => { if (profile && profile.state) { playerStates.set(playerId, profile.state); send(ws, 'player_restore', { state: profile.state, serverId }); database.savePlayerSnapshot(persistentId, serverId, profile.state, false).catch(error => console.error('Wake snapshot save failed:', error.message)); } }).catch(error => console.error('Player state restore failed:', error.message));
         }
         members.add(playerId); playerServers.set(playerId, serverId);
         send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
@@ -254,7 +254,7 @@ const heartbeat = setInterval(() => {
   }
 }, 25000);
 
-database.initializeDatabase()
+database.initializeDatabase(SERVER_DEFS.map(server => server.id))
   .catch(error => console.error("PostgreSQL initialization failed:", error.message))
   .finally(() => server.listen(PORT, () => console.log("Wildland Survival server listening on " + PORT)));
 
