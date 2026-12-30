@@ -108,7 +108,7 @@ async function handleApi(req,res) {
       sendJson(res,200,{serverId,save:saved?saved.data:null,updatedAt:saved?saved.updatedAt:null});return true;
     } catch(error){sendJson(res,error.message==="DATABASE_UNAVAILABLE"?503:400,{error:error.message||"LOAD_FAILED"});return true;}
   }
-\n  if(path==="/servers") {sendJson(res,200,{servers:getServerList()});return true;}
+  if(path==="/servers") {sendJson(res,200,{servers:getServerList()});return true;}
   if(path==="/health") {
     try{const db=await database.health();sendJson(res,200,{ok:true,service:"wildland-survival-server",database:db});}
     catch{sendJson(res,200,{ok:true,service:"wildland-survival-server",database:{configured:false,connected:false}});}
