@@ -408,9 +408,9 @@ monumentBlock(recyclerX,recyclerZ-1.15,1.7,.22,.18,0xc18a4e,1.0);
 monumentTank(recyclerX+.78,recyclerZ, .34,2.2,0x8b9991);
 monumentBlock(recyclerX-.72,recyclerZ+.35,.18,1.4,.18,0xb5a77d);
 const safeRing=new T.Mesh(new T.TorusGeometry(8,.12,8,64),new T.MeshBasicMaterial({color:0x72c78b,transparent:true,opacity:.72}));
-safeRing.rotation.x=Math.PI/2;safeRing.position.set(0,groundAt(0,3)+.08,3);monumentGroup.add(safeRing);
+safeRing.rotation.x=Math.PI/2;safeRing.position.set(0,groundAt(0,3)+.08,3);S.add(safeRing);
 const safeMarker=new T.Mesh(new T.CylinderGeometry(7.8,7.8,.035,48),new T.MeshBasicMaterial({color:0x4eae75,transparent:true,opacity:.10,side:T.DoubleSide}));
-safeMarker.position.set(0,groundAt(0,3)+.035,3);monumentGroup.add(safeMarker);
+safeMarker.position.set(0,groundAt(0,3)+.035,3);S.add(safeMarker);
 const monumentBounds=monumentGroup.children.map(o=>{o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;return{x:o.position.x,z:o.position.z,rx:(b.max.x-b.min.x)/2,rz:(b.max.z-b.min.z)/2}});
 // Biyoma göre atmosfer ve sis
 const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),g=x.createLinearGradient(0,0,0,256);const skyStops={forest:['#3f7fb8','#b9d6da'],snow:['#718da8','#dce8ec'],desert:['#b8753e','#e8c58d'],swamp:['#394b48','#84918a']};g.addColorStop(0,skyStops[activeBiome][0]);g.addColorStop(.5,skyStops[activeBiome][1]);x.fillStyle=g;x.fillRect(0,0,4,256)}S.background=new T.CanvasTexture(sky);S.fog.color.set(activeBiome==='snow'?0xb9c9d0:activeBiome==='desert'?0xc7a276:activeBiome==='swamp'?0x66766c:0xb0cdd2);S.fog.near=activeBiome==='swamp'?55:130;S.fog.far=activeBiome==='swamp'?210:340;
