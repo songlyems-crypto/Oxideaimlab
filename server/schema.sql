@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS account_sessions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS account_sessions_expiry_idx ON account_sessions(expires_at);
-\nCREATE TABLE IF NOT EXISTS player_profiles (
+CREATE TABLE IF NOT EXISTS player_profiles (
   player_id UUID PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
   data JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -80,4 +80,12 @@ CREATE TABLE IF NOT EXISTS server_settings (
   server_id VARCHAR(64) PRIMARY KEY,
   settings JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS player_game_saves (
+  player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  server_id VARCHAR(64) NOT NULL,
+  data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY(player_id, server_id)
 );
