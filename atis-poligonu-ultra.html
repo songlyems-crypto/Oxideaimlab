@@ -261,8 +261,9 @@ function renderCharacter(){
 }
 function readCharacter(){wildlandCharacter={skin:$('charSkin').value,hair:$('charHair').value,hairStyle:$('charHairStyle').value,outfit:$('charOutfit').value,hat:$('charHat').value};window.wildlandCharacter=wildlandCharacter;renderCharacter()}
 ['charSkin','charHair','charHairStyle','charOutfit','charHat'].forEach(id=>$(id).addEventListener('change',readCharacter));
-$('characterOpen').onclick=()=>{$('menu').style.display='none';$('characterPanel').style.display='block';renderCharacter()};
-$('charClose').onclick=()=>{$('characterPanel').style.display='none';$('menu').style.display='block'};
+let characterReturnToMenu=false;
+$('characterOpen').onclick=()=>{characterReturnToMenu=$('menu').style.display!=='none';$('menu').style.display='none';$('characterPanel').style.display='block';renderCharacter()};
+$('charClose').onclick=()=>{$('characterPanel').style.display='none';$('menu').style.display=characterReturnToMenu?'block':'none'};
 $('charSave').onclick=()=>{readCharacter();try{localStorage.setItem('wildlandCharacter',JSON.stringify(wildlandCharacter));$('charStatus').textContent='Karakter görünümü kaydedildi.'}catch(e){$('charStatus').textContent='Bu cihazda kaydedilemedi.'}};
 renderCharacter();
 const B={};
@@ -617,7 +618,7 @@ requestAnimationFrame(loop);
 </style>
 
 <style id="wildland-main-menu-style">
-#wildlandMainMenu{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px 16px;background:linear-gradient(90deg,rgba(5,11,13,.94),rgba(7,14,16,.72) 58%,rgba(5,11,13,.9)),url('wildland-cover.svg') center/cover no-repeat;color:#f3ead2;touch-action:pan-y}
+#wildlandMainMenu[hidden]{display:none!important}body:not(.game-active)>canvas{visibility:hidden}#wildlandMainMenu{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px 16px;background:linear-gradient(90deg,rgba(5,11,13,.94),rgba(7,14,16,.72) 58%,rgba(5,11,13,.9)),url('wildland-cover.svg') center/cover no-repeat;color:#f3ead2;touch-action:pan-y}
 #wildlandMainMenu .wm-wrap{width:min(920px,100%);display:grid;grid-template-columns:minmax(180px, .9fr) minmax(240px,1.1fr);gap:clamp(18px,4vw,46px);align-items:center}
 #wildlandMainMenu .wm-brand{text-align:center}
 #wildlandMainMenu .wm-logo{width:min(100%,290px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 12px 30px #000c);border-radius:18px}
@@ -666,7 +667,6 @@ requestAnimationFrame(loop);
   <label>Takım boyutu</label>
   <select id="onlineSize"><option value="1">1V1</option><option value="2">2V2</option><option value="3">3V3</option><option value="4">4V4</option><option value="5">5V5</option></select>
   <button id="onlineConnect">Bağlan</button>
-  
 <div id="wildlandServerFilters" aria-label="Sunucu filtreleri">
  <input id="wfSearch" type="search" placeholder="Sunucu ara...">
  <select id="wfType" aria-label="Sunucu türü"><option value="all">Tüm türler</option><option value="official">Resmî</option><option value="community">Topluluk</option></select>
@@ -700,7 +700,7 @@ requestAnimationFrame(loop);
     return value.replace(/\/$/,'');
   }
   function connect(){
-    if(socket&&(socket.readyState===WebSocket.CONNECTING||socket.readyState===WebSocket.OPEN)){say(socket.readyState===WebSocket.CONNECTING?'Bağlantı zaten kuruluyor…':'Zaten bağlı.');return}
+    if(socket&&(socket.readyState===WebSocket.CONNECTING||socket.readyState===WebSocket.OPEN||socket.readyState===WebSocket.CLOSING)){say(socket.readyState===WebSocket.CONNECTING?'Bağlantı zaten kuruluyor…':socket.readyState===WebSocket.CLOSING?'Önceki bağlantı kapanıyor…':'Zaten bağlı.');return}
     let address;
     try{address=wsAddress()}catch(e){say(e.message);return}
     try{localStorage.setItem('oxideOnlineUrl',el('onlineUrl').value.trim())}catch(e){}
@@ -768,7 +768,7 @@ requestAnimationFrame(loop);
     socket.onclose=()=>{identified=false;inMatch=false;currentServerId=null;clearRemotes();say('Sunucu bağlantısı kapandı. Yeniden bağlanabilirsin.')};
     socket.onerror=()=>say('Bağlantı hatası. Sunucu adresini ve yayın durumunu kontrol et.');
   }
-  function send(data){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
+  function send(data){if(!socket||socket.readyState!==WebSocket.OPEN)return;if(data&&data.type!=='identify'&&!identified)return;socket.send(JSON.stringify(data))}
   function sendWhenReady(data){
     if(socket&&socket.readyState===WebSocket.OPEN&&identified){send(data);return}
     pendingMessages.push(data);
@@ -820,7 +820,7 @@ requestAnimationFrame(loop);
 
 <!-- Wildland Survival: survival progression catalogue -->
 <style>
-#wildlandSystemsOpen{position:fixed;z-index:12;top:54px;right:12px;padding:9px 12px;background:#263b35;color:#f3ead2;border:1px solid #b8a47b;border-radius:8px;font-weight:800}
+#wildlandSystemsOpen{position:fixed;z-index:12;top:64px;right:12px;padding:9px 12px;background:#263b35;color:#f3ead2;border:1px solid #b8a47b;border-radius:8px;font-weight:800}
 #wildlandSystems{display:none;position:fixed;z-index:30;inset:5% 4%;overflow:auto;background:#101b1af5;color:#f3ead2;border:1px solid #8d8066;border-radius:12px;padding:14px;touch-action:pan-y}
 #wildlandSystems h2{font-size:20px;margin:4px 0 10px}
 #wildlandSystems .wsTabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
@@ -903,7 +903,7 @@ requestAnimationFrame(loop);
  const hideHome=()=>{home.hidden=true;};
  let returnHomeOnClose=false;
  const openServers=()=>{hideHome();panel.style.display='block';const url=$('onlineUrl');if(url)url.value='https://wildland-survival-server.onrender.com';if($('onlineConnect'))$('onlineConnect').click();};
- const startGame=()=>{hideHome();const mode=$('mode');if(mode){mode.value='5';mode.dispatchEvent(new Event('change'));}const go=$('go');if(go)go.click();};
+ const startGame=()=>{returnHomeOnClose=false;hideHome();document.body.classList.add('game-active');const mode=$('mode');if(mode){mode.value='5';mode.dispatchEvent(new Event('change'));}const go=$('go');if(go)go.click();};
  $('wmPlay').addEventListener('click',startGame);
  $('wmServers').addEventListener('click',openServers);
   $('wmSettings').addEventListener('click',()=>{returnHomeOnClose=true;hideHome();$('gear').click();});
@@ -931,7 +931,7 @@ requestAnimationFrame(loop);
    row.dataset.wfName=name.toLowerCase();
    row.dataset.wfType=m.includes('RESMÎ')?'official':'community';
    row.dataset.wfRate=(m.match(/\b\d+X\b/)||[''])[0];
-   row.dataset.wfPlayers=String(Number((m.match(/(\d+)\s*\/\s*\d+\s*oyuncu/i)||[])[1]||row.dataset.wfPlayers||0));
+   row.dataset.wfPlayers=String(Math.max(0,Number(row.dataset.wfPlayers)||Number((m.match(/([0-9]+)\s*\/\s*[0-9]+\s*oyuncu/i)||[])[1])||0));
    let fav=row.querySelector('.wf-fav');
    if(!fav){
     fav=document.createElement('button');fav.type='button';fav.className='wf-fav';fav.setAttribute('aria-label','Favoriye ekle');
@@ -949,10 +949,11 @@ requestAnimationFrame(loop);
   const rows=[...list.querySelectorAll('.serverRow')];
   const q=(search.value||'').trim().toLowerCase();
   rows.forEach(row=>{
-   row.hidden=!!(q&&!row.dataset.wfName.includes(q))||
+   const hide=!!(q&&!row.dataset.wfName.includes(q))||
     (type.value!=='all'&&row.dataset.wfType!==type.value)||
     (rate.value!=='all'&&row.dataset.wfRate!==rate.value)||
     (favOnly.checked&&row.dataset.wfFav!=='1');
+   row.hidden=hide;row.style.display=hide?'none':'flex';
   });
   const visible=rows.filter(r=>!r.hidden);
   if(sort.value==='name')visible.sort((a,b)=>a.dataset.wfName.localeCompare(b.dataset.wfName));
