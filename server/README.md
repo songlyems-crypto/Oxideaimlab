@@ -1,4 +1,4 @@
-# Oxide AimLab Online Server
+# Wildland Survival Online Server
 
 This Node.js WebSocket service provides temporary private rooms and random matchmaking for 1v1 through 5v5.
 
@@ -9,7 +9,7 @@ This Node.js WebSocket service provides temporary private rooms and random match
 3. Select the `main` branch and review the `render.yaml` service definition.
 4. Deploy the Blueprint.
 5. When the service is live, copy its public URL (for example, `https://your-service.onrender.com`).
-6. In Oxide AimLab, open **ONLINE**, paste that URL, and tap **Bağlan**. The game converts HTTPS to secure WebSocket automatically.
+6. In Wildland Survival, open **ONLINE**, paste that URL, and tap **Bağlan**. The game converts HTTPS to secure WebSocket automatically.
 
 The free service may sleep after inactivity; its first connection after sleeping can take a little while. The room list is in memory, so rooms and queues reset whenever the service restarts.
 
