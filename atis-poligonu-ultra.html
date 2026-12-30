@@ -1079,7 +1079,7 @@ const tracker=document.createElement('div');tracker.id='wildServerTracker';track
  let inv={...empty},looted=new Set(),hunger=100,thirst=100,lastTick=Date.now(),tickCarry=0;
  try{inv={...empty,...JSON.parse(localStorage.getItem(key)||localStorage.getItem(oldKey)||'{}')}}catch(e){}
  try{looted=new Set(JSON.parse(localStorage.getItem(lootKey)||'[]'))}catch(e){}
- try{const v=JSON.parse(localStorage.getItem(survivalKey)||'{}');hunger=Math.max(0,Math.min(100,+v.hunger||100));thirst=Math.max(0,Math.min(100,+v.thirst||100))}catch(e){}
+ try{const v=JSON.parse(localStorage.getItem(survivalKey)||'{}');hunger=Math.max(0,Math.min(100,Number.isFinite(+v.hunger)?+v.hunger:100));thirst=Math.max(0,Math.min(100,Number.isFinite(+v.thirst)?+v.thirst:100))}catch(e){}
  const names={wood:'Odun',stone:'Taş',cloth:'Kumaş',metal:'Metal',scrap:'Hurda',bandage:'Bandaj',berries:'Yabani yemiş',dirtyWater:'Kirli su',cleanWater:'Temiz su',cookedMeal:'Pişmiş yemek'};
  const hint=t=>{$('wildlandInvHint').textContent=t};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(inv));localStorage.setItem(lootKey,JSON.stringify([...looted]));localStorage.setItem(survivalKey,JSON.stringify({hunger,thirst}))}catch(e){hint('Kayıt alanı dolu; bazı veriler saklanamadı.')}};
