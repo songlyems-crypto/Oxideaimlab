@@ -48,6 +48,24 @@ input[type=range]{width:55%;accent-color:var(--a)}
 #hp i{background:linear-gradient(90deg,#5cae58,#b7df72)!important}
 #dmg{filter:drop-shadow(0 0 8px #f33)}
 #x{font-weight:300;text-shadow:0 0 8px #fff9}
+</style>
+<style>
+#characterPanel{z-index:8;text-align:center}
+#avatarPreview{height:180px;margin:8px auto 14px;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 90%,#667a5738,transparent 65%),linear-gradient(150deg,#243b3b,#101a20);border:1px solid #ffffff28;border-radius:14px;overflow:hidden}
+#avatarPreview:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(120deg,transparent 0 30px,#ffffff08 31px 32px)}
+.avatarFigure{position:relative;width:90px;height:160px;z-index:1}
+.avatarHead{position:absolute;top:12px;left:29px;width:34px;height:38px;border-radius:45% 45% 40% 40%;background:var(--skin,#d9ad87);box-shadow:inset -5px -3px #0002}
+.avatarHair{position:absolute;top:7px;left:26px;width:40px;height:19px;border-radius:50% 50% 15% 15%;background:var(--hair,#38251c)}
+.avatarBody{position:absolute;top:49px;left:15px;width:62px;height:68px;border-radius:16px 16px 8px 8px;background:var(--outfit,#526b54);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+.avatarLeg{position:absolute;top:111px;width:23px;height:45px;background:#303438;border-radius:5px}
+.avatarLeg.left{left:20px;transform:rotate(3deg)}.avatarLeg.right{right:20px;transform:rotate(-3deg)}
+.avatarVest{position:absolute;top:53px;left:27px;width:36px;height:54px;border-left:5px solid #171d1b88;border-right:5px solid #171d1b88}
+#avatarPreview[data-hair="short"] .avatarHair{height:13px;border-radius:50% 50% 8% 8%}
+#avatarPreview[data-hair="long"] .avatarHair{height:26px;border-radius:50% 50% 12% 12%;box-shadow:0 13px 0 -2px var(--hair)}
+#avatarPreview[data-hair="shaved"] .avatarHair{height:5px;top:10px;border-radius:50%}
+#avatarPreview[data-hat="yes"] .avatarHair{height:7px;top:3px;border-radius:50% 50% 0 0;box-shadow:0 -5px 0 3px #6b5036}
+#characterPanel label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:9px 0}
+#characterPanel select{max-width:58%;padding:7px;border-radius:8px;background:#e8e1d2;color:#15201d}
 </style></head><body><style>
 #wildlandIntro{position:fixed;inset:0;z-index:20;background:#081216;display:flex;align-items:center;justify-content:center;flex-direction:column}
 #wildlandIntro img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
@@ -92,7 +110,20 @@ input[type=range]{width:55%;accent-color:var(--a)}
 <label>Yatayı ters çevir<input type="checkbox" id="ix"></label>
 <label>Dikeyi ters çevir<input type="checkbox" id="iy"></label>
 <button id="gc">Yönleri kalibre et</button><p id="gi"></p></details>
-<label>Vuruş sesi<select id="hitSound"><option value="0">Taktik metalik</option><option value="1">Derin ve tok</option><option value="2">Keskin kısa</option><option value="3">Elektronik onay</option><option value="4">Kapalı</option></select></label><button id="hitPreview">Sesi dinle</button><button id="go">60 saniyelik tur başlat</button><button id="edit">Tuşları düzenle</button><button id="close">Kapat</button></div>
+<label>Vuruş sesi<select id="hitSound"><option value="0">Taktik metalik</option><option value="1">Derin ve tok</option><option value="2">Keskin kısa</option><option value="3">Elektronik onay</option><option value="4">Kapalı</option></select></label><button id="hitPreview">Sesi dinle</button><button id="go">60 saniyelik tur başlat</button><button id="characterOpen">Karakter Özelleştir</button><button id="edit">Tuşları düzenle</button><button id="close">Kapat</button></div>
+<div id="characterPanel" class="pan">
+<h2>Karakter Özelleştirme</h2>
+<div id="avatarPreview" data-hair="short" data-hat="no">
+ <div class="avatarFigure"><div class="avatarHair"></div><div class="avatarHead"></div><div class="avatarBody"></div><div class="avatarVest"></div><div class="avatarLeg left"></div><div class="avatarLeg right"></div></div>
+</div>
+<label>Ten rengi<select id="charSkin"><option value="#f0c7a0">Açık</option><option value="#d9ad87" selected>Buğday</option><option value="#a96f4d">Bronz</option><option value="#70452f">Koyu</option></select></label>
+<label>Saç rengi<select id="charHair"><option value="#241a16">Siyah</option><option value="#68452c" selected>Kahverengi</option><option value="#b78a45">Kumral</option><option value="#bfc3c4">Gri</option></select></label>
+<label>Saç stili<select id="charHairStyle"><option value="short" selected>Kısa</option><option value="long">Uzun</option><option value="shaved">Tıraşlı</option></select></label>
+<label>Kıyafet<select id="charOutfit"><option value="#526b54" selected>Orman kamuflajı</option><option value="#344b62">Lacivert taktik</option><option value="#8a704d">Çöl kıyafeti</option><option value="#48464d">Koyu gri</option><option value="#6b3d35">Kızıl keşif</option></select></label>
+<label>Başlık<select id="charHat"><option value="no" selected>Yok</option><option value="yes">Saha şapkası</option></select></label>
+<button id="charSave">Karakteri Kaydet</button><button id="charClose">Kapat</button>
+<p id="charStatus" style="font-size:12px;opacity:.8;margin-top:8px">Görünüm bu cihazda saklanır.</p>
+</div>
 <div id="res" class="pan"><p id="rt" style="white-space:pre;line-height:1.8"></p><button id="ok">Tamam</button></div>
 <div id="bar">Tuşu sürükle, seçip ayarla.<br>Boyut <input type="range" id="es" min="40" max="160"><br>Saydamlık <input type="range" id="eo" min="0.15" max="1" step="0.05"><br><button id="done">Bitti</button><button id="def">Varsayılan</button></div>
 <div id="cal" class="pan" style="z-index:6;text-align:center"></div>
@@ -214,6 +245,21 @@ const names={joy:'',fire:'Ateş',fire2:'Ateş',ads:'Dürbün',rel:'Doldur',jump:
 let L=JSON.parse(JSON.stringify(DEF)),cfg={sn:1,ss:.7,rc:1.3,gs:2,gv:1.6,ga:.8,gf:0,ax:0,ay:1,kx:1,ky:-1,ko:90,fl:false,gd:.2,gm:0,ix:false,iy:false,hitSound:0,targetFps:60,viewDistance:340,shadows:true,colorMode:'normal',particles:true,pixelQuality:1,sfxVolume:.8};
 try{const d=JSON.parse(localStorage.getItem('poligon'));if(d){Object.assign(L,d.L);Object.assign(cfg,d.cfg)}}catch(e){}
 const save=()=>{try{localStorage.setItem('poligon',JSON.stringify({L,cfg}))}catch(e){}};
+const characterDefaults={skin:'#d9ad87',hair:'#68452c',hairStyle:'short',outfit:'#526b54',hat:'no'};
+let wildlandCharacter={...characterDefaults};
+try{wildlandCharacter={...characterDefaults,...JSON.parse(localStorage.getItem('wildlandCharacter')||'{}')}}catch(e){}
+window.wildlandCharacter=wildlandCharacter;
+function renderCharacter(){
+ const p=$('avatarPreview');p.style.setProperty('--skin',wildlandCharacter.skin);p.style.setProperty('--hair',wildlandCharacter.hair);p.style.setProperty('--outfit',wildlandCharacter.outfit);
+ p.dataset.hair=wildlandCharacter.hairStyle;p.dataset.hat=wildlandCharacter.hat;
+ $('charSkin').value=wildlandCharacter.skin;$('charHair').value=wildlandCharacter.hair;$('charHairStyle').value=wildlandCharacter.hairStyle;$('charOutfit').value=wildlandCharacter.outfit;$('charHat').value=wildlandCharacter.hat;
+}
+function readCharacter(){wildlandCharacter={skin:$('charSkin').value,hair:$('charHair').value,hairStyle:$('charHairStyle').value,outfit:$('charOutfit').value,hat:$('charHat').value};window.wildlandCharacter=wildlandCharacter;renderCharacter()}
+['charSkin','charHair','charHairStyle','charOutfit','charHat'].forEach(id=>$(id).addEventListener('change',readCharacter));
+$('characterOpen').onclick=()=>{$('menu').style.display='none';$('characterPanel').style.display='block';renderCharacter()};
+$('charClose').onclick=()=>{$('characterPanel').style.display='none';$('menu').style.display='block'};
+$('charSave').onclick=()=>{readCharacter();try{localStorage.setItem('wildlandCharacter',JSON.stringify(wildlandCharacter));$('charStatus').textContent='Karakter görünümü kaydedildi.'}catch(e){$('charStatus').textContent='Bu cihazda kaydedilemedi.'}};
+renderCharacter();
 const B={};
 function layout(){for(const id in B){const [x,y,s,o]=L[id];Object.assign(B[id].style,{left:x+'%',top:y+'%',width:s+'px',height:s+'px',opacity:o,fontSize:Math.max(10,s/6)+'px'});B[id].classList.toggle('sel',!!edit&&id==sel)}}
 const ptr={};
@@ -620,17 +666,27 @@ requestAnimationFrame(loop);
     if(!socket||socket.readyState===WebSocket.CLOSED)connect();
     if(socket)socket.addEventListener('open',()=>send(data),{once:true});
   }
-  function createRemote(id){
+  function createRemote(id,appearance){
+    const a=appearance||window.wildlandCharacter||{skin:'#d9ad87',hair:'#68452c',outfit:'#526b54',hat:'no'};
     const g=new T.Group();
-    const body=new T.Mesh(new T.BoxGeometry(.55,1.1,.3),new T.MeshLambertMaterial({color:0x36b8d1}));
+    const body=new T.Mesh(new T.BoxGeometry(.55,1.1,.3),new T.MeshLambertMaterial({color:a.outfit||'#526b54'}));
     body.position.y=.8;g.add(body);
-    const head=new T.Mesh(new T.SphereGeometry(.22,10,8),new T.MeshLambertMaterial({color:0xe7c39b}));
-    head.position.y=1.55;g.add(head);S.add(g);remotes.set(id,g);
+    const head=new T.Mesh(new T.SphereGeometry(.22,12,10),new T.MeshLambertMaterial({color:a.skin||'#d9ad87'}));
+    head.position.y=1.55;g.add(head);
+    const hair=new T.Mesh(new T.SphereGeometry(.225,12,7,0,Math.PI*2,0,Math.PI*.48),new T.MeshLambertMaterial({color:a.hair||'#68452c'}));hair.position.y=1.64;g.add(hair);
+    const hat=new T.Mesh(new T.CylinderGeometry(.25,.27,.09,12),new T.MeshLambertMaterial({color:0x6b5036}));hat.position.y=1.78;hat.visible=a.hat==='yes';g.add(hat);
+    g.userData.avatar={body,head,hair,hat,style:a.hairStyle||'short'};
+    S.add(g);remotes.set(id,g);
   }
   function updateRemote(id,state){
     if(!state||id===playerId)return;
-    if(!remotes.has(id))createRemote(id);
-    const g=remotes.get(id);
+    if(!remotes.has(id))createRemote(id,state.appearance);
+    const g=remotes.get(id),a=state.appearance;
+    if(a&&g.userData.avatar){
+      const v=g.userData.avatar;
+      if(a.outfit)v.body.material.color.set(a.outfit);if(a.skin)v.head.material.color.set(a.skin);if(a.hair)v.hair.material.color.set(a.hair);
+      v.hat.visible=a.hat==='yes';v.hair.scale.y=a.hairStyle==='long'?1.35:a.hairStyle==='shaved'?.55:1;
+    }
     g.position.set(state.x,0,state.z);g.rotation.y=state.yaw||0;
   }
   function removeRemote(id){const g=remotes.get(id);if(g){S.remove(g);remotes.delete(id)}}
@@ -647,7 +703,7 @@ requestAnimationFrame(loop);
   setInterval(()=>{
     if(!inMatch||!socket||socket.readyState!==WebSocket.OPEN||!playerId)return;
     const now=Date.now();if(now-lastSend<100)return;lastSend=now;
-    send({type:'player_state',state:{x:px,y:py,z:pz,yaw,pitch}});
+    send({type:'player_state',state:{x:px,y:py,z:pz,yaw,pitch,appearance:window.wildlandCharacter}});
   },100);
   window.addEventListener('beforeunload',()=>{try{send({type:'leave_room'})}catch(e){}});
 })();
