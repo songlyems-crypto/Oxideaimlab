@@ -16,10 +16,6 @@ function sendAdminJson(res,status,data) {
   res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});
   res.end(JSON.stringify(data));
 }
-function sendAdminJson(res,status,data) {
-  res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});
-  res.end(JSON.stringify(data));
-}
 function readJson(req) {
   return new Promise((resolve,reject)=>{
     let body="",size=0;
@@ -45,10 +41,20 @@ function safeTokenEqual(a,b){if(typeof a!=="string"||typeof b!=="string"||!a||!b
 
 const authAttempts = new Map(),saveAttempts=new Map();
 function allowAuthRequest(ip){const now=Date.now(),recent=(authAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=12){authAttempts.set(ip,recent);return false;}if(!authAttempts.has(ip)&&authAttempts.size>=5000){for(const[key,times]of authAttempts)if(!times.some(t=>now-t<60000))authAttempts.delete(key);if(authAttempts.size>=5000)return false;}recent.push(now);authAttempts.set(ip,recent);return true;}
-function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}recent.push(now);saveAttempts.set(ip,recent);if(saveAttempts.size>5000)for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);return true}
+function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}if(!saveAttempts.has(ip)&&saveAttempts.size>=5000){for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);if(saveAttempts.size>=5000)return false}recent.push(now);saveAttempts.set(ip,recent);return true}
 function sanitizeSaveData(input) {
   const out={}, itemKeys=new Set(['wood','stone','fiber','ore','metal','axe','pickaxe','campfire','torch','storage','cloth','food','cleanWater']);
-  if(input.inventory&&typeof input.inventory==='object'&&!Array.isArray(input.inventory)){const items=input.inventory.items&&typeof input.inventory.items==='object'?input.inventory.items:{},clean={};for(const key of itemKeys)if(Number.isFinite(items[key]))clean[key]=Math.max(0,Math.min(9999,Math.floor(items[key])));out.inventory={items:clean,hotbar:Array.isArray(input.inventory.hotbar)?Array.from({length:6},(_,i)=>itemKeys.has(input.inventory.hotbar[i])?input.inventory.hotbar[i]:null):[],toolDurability:{axe:Number.isFinite(input.inventory.toolDurability?.axe)?Math.max(0,Math.min(100,input.inventory.toolDurability.axe)):100,pickaxe:Number.isFinite(input.inventory.toolDurability?.pickaxe)?Math.max(0,Math.min(100,input.inventory.toolDurability.pickaxe)):100}};}
+  if(input.inventory&&typeof input.inventory==='object'&&!Array.isArray(input.inventory)){
+    const items=input.inventory.items&&typeof input.inventory.items==='object'?input.inventory.items:{},clean={};
+    for(const key of itemKeys)if(Number.isFinite(items[key]))clean[key]=Math.max(0,Math.min(9999,Math.floor(items[key])));
+    const caps={wood:100,stone:100,fiber:100,ore:100,metal:50,axe:1,pickaxe:1,campfire:10,torch:20,storage:10,cloth:100,food:10,cleanWater:10},stacks={};
+    for(const key of itemKeys){const raw=input.inventory.stacks?.[key],cap=caps[key]||100,valid=Array.isArray(raw)&&raw.length<=100&&raw.every(n=>Number.isInteger(n)&&n>0&&n<=cap)&&raw.reduce((sum,n)=>sum+n,0)===(clean[key]||0);if(valid)stacks[key]=raw.slice();else{let left=clean[key]||0;stacks[key]=[];while(left>0){const amount=Math.min(cap,left);stacks[key].push(amount);left-=amount}}}
+    const selected=itemKeys.has(input.inventory.selected)&&clean[input.inventory.selected]>0?input.inventory.selected:null;
+    out.inventory={items:clean,hotbar:Array.isArray(input.inventory.hotbar)?Array.from({length:6},(_,i)=>itemKeys.has(input.inventory.hotbar[i])&&clean[input.inventory.hotbar[i]]>0?input.inventory.hotbar[i]:null):[],stacks,selected,toolDurability:{axe:Number.isFinite(input.inventory.toolDurability?.axe)?Math.max(0,Math.min(100,input.inventory.toolDurability.axe)):100,pickaxe:Number.isFinite(input.inventory.toolDurability?.pickaxe)?Math.max(0,Math.min(100,input.inventory.toolDurability.pickaxe)):100}};
+  }
+  if(input.settings&&typeof input.settings==='object'&&!Array.isArray(input.settings)){const v=input.settings;out.settings={quality:['auto','low','medium','high'].includes(v.quality)?v.quality:'auto',shadows:typeof v.shadows==='boolean'?v.shadows:true,sensitivity:Number.isFinite(v.sensitivity)?Math.max(.5,Math.min(2,v.sensitivity)):1};}
+  if(input.controls&&typeof input.controls==='object'&&!Array.isArray(input.controls)){const allowed=['joystick','jump','crouch','use','sprint',...Array.from({length:6},(_,i)=>'hotbar-'+(i+1))];out.controls={};for(const id of allowed){const p=input.controls[id];if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.scale))out.controls[id]={x:Math.max(3,Math.min(97,p.x)),y:Math.max(4,Math.min(96,p.y)),scale:Math.max(.65,Math.min(1.5,p.scale))};}}
+
   if(input.survival&&typeof input.survival==='object'){const s={};for(const key of ['health','hunger','thirst','temperature'])if(Number.isFinite(input.survival[key]))s[key]=Math.max(0,Math.min(100,input.survival[key]));out.survival=s;}
   if(Array.isArray(input.buildings))out.buildings=input.buildings.filter(v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.id==='string'&&v.id.length<=64&&['foundation','wall','door','floor','roof','storage'].includes(v.type)&&[v.x,v.y,v.z,v.rotation].every(Number.isFinite)&&Math.abs(v.x)<=75&&Math.abs(v.y)<=50&&Math.abs(v.z)<=75&&Number.isInteger(v.level)&&v.level>=1&&v.level<=3).slice(0,250);
   if(input.environment&&typeof input.environment==='object'){const e={};if(Number.isFinite(input.environment.clock))e.clock=((input.environment.clock%720)+720)%720;if(Number.isInteger(input.environment.weatherIndex))e.weatherIndex=Math.max(0,Math.min(3,input.environment.weatherIndex));if(Array.isArray(input.environment.fires))e.fires=input.environment.fires.filter(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.abs(v.x)<=90&&Math.abs(v.z)<=90).slice(0,30);out.environment=e;}
@@ -138,7 +144,7 @@ async function handleApi(req,res) {
       const serverId=new URL(req.url,"http://localhost").searchParams.get("serverId")||"official-1x";
       if(!SERVER_DEFS.some(item=>item.id===serverId)){sendJson(res,400,{error:"SERVER_INVALID"});return true;}
       const saved=await database.loadGameState(account.player_id,serverId);
-      sendJson(res,200,{serverId,save:saved?saved.data:null,updatedAt:saved?saved.updatedAt:null});return true;
+      sendJson(res,200,{serverId,save:saved?saved.data:null,updatedAt:saved?saved.updatedAt:null,recovered:!!saved?.recovered});return true;
     } catch(error){sendJson(res,error.message==="DATABASE_UNAVAILABLE"?503:400,{error:error.message||"LOAD_FAILED"});return true;}
   }
   if(path==="/servers") {sendJson(res,200,{servers:getServerList()});return true;}
@@ -266,7 +272,7 @@ wss.on("connection", ws => {
   clients.set(playerId, ws);
   send(ws, "connected", { playerId });
 
-  ws.on("message", raw => {
+  ws.on("message", async raw => {
     const now = Date.now();
     // Parse each WebSocket payload once, then rate-limit by its validated type.
     let msg;
@@ -288,9 +294,13 @@ wss.on("connection", ws => {
       if (msg.type === "identify") {
         const key = typeof msg.playerKey === 'string' ? msg.playerKey : '';
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw new Error('INVALID_PLAYER_KEY');
-        persistentIds.set(playerId, key);
-        // Server-specific state is restored only after the player chooses that server.
-        send(ws, 'identified', { playerKey: key }); return;
+        let account=null;
+        if(typeof msg.token==='string'&&/^[a-f0-9]{64}$/i.test(msg.token)){
+          account=await database.getAccountSession(crypto.createHash('sha256').update(msg.token).digest('hex'));
+          if(!account||account.player_id!==key)throw new Error('SESSION_INVALID');
+        }
+        if(account)persistentIds.set(playerId,key);else persistentIds.delete(playerId);
+        send(ws,'identified',{playerKey:key,authenticated:!!account});return;
       }
       if (msg.type === "list_servers") { send(ws, "server_list", { servers: getServerList() }); return; }
       if (msg.type === "join_server") {
@@ -504,7 +514,6 @@ auditCleanup.unref?.();
 
 function shutdown() {
   clearInterval(heartbeat);
-  clearInterval(auditCleanup);
   clearInterval(auditCleanup);
   wss.close();
   database.close().finally(() => server.close(() => process.exit(0)));
