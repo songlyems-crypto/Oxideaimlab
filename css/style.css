@@ -25,3 +25,6 @@
 .survival-alert{margin-top:6px;padding:4px 6px;border-radius:5px;background:#293a2b;color:#cbdcbd;font-size:9px;letter-spacing:.35px}.survival-alert.warning{background:#563426;color:#ffe0ad;border:1px solid #b8794d}
 
 .navigation-status{margin-top:4px;color:#9fd6c3;font-size:9px;letter-spacing:.35px;max-width:210px;overflow-wrap:anywhere}
+
+.navigation-status.arrived{color:#d5ef9a;font-weight:700;background:#304a2c;border:1px solid #8eae67;border-radius:5px;padding:5px 7px;animation:waypoint-arrived 1.4s ease-in-out infinite alternate}
+@keyframes waypoint-arrived{from{opacity:.72}to{opacity:1}}
