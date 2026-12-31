@@ -32,7 +32,7 @@ namespace WildlandSurvival.Editor
                 PlayerSettings.bundleVersion = "0.1.0";
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.wildlandsurvival.game");
                 PlayerSettings.Android.bundleVersionCode = 1;
-                PlayerSettings.Android.minSdkVersion = Android最低ApiLevel();
+                PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
                 EditorUserBuildSettings.buildAppBundle = false;
@@ -66,10 +66,6 @@ namespace WildlandSurvival.Editor
             }
         }
 
-        private static Android最低ApiLevel Android最低ApiLevel()
-        {
-            return Android最低ApiLevel.AndroidApiLevel23;
-        }
     }
 }
 #endif
