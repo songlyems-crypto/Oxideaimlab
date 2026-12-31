@@ -21,4 +21,4 @@
 - [ ] Build and verify a separately signed release APK before public distribution.
 
 ## Current release status
-**Candidate — not approved for public release.** Automated gates passed on commit `2f8e692`; physical-device testing remains open. The current workflow produces a debug APK; signing, installation and two-client acceptance must be completed separately.
+**Candidate — not approved for public release.** Automated gates passed in GitHub Actions run `52898751272`; the latest graphics-resize correction is being rechecked. Physical-device testing remains open. The current workflow produces a debug APK; signing, installation and two-client acceptance must be completed separately.
