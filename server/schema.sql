@@ -89,3 +89,13 @@ CREATE TABLE IF NOT EXISTS player_game_saves (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY(player_id, server_id)
 );
+
+CREATE TABLE IF NOT EXISTS world_objects (
+  id VARCHAR(64) PRIMARY KEY,
+  server_id VARCHAR(64) NOT NULL,
+  owner_id UUID REFERENCES players(id) ON DELETE SET NULL,
+  object_data JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS world_objects_server_idx ON world_objects(server_id,created_at);
