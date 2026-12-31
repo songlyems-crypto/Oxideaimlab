@@ -46,7 +46,7 @@ async function handleApi(req,res) {
     const ip=(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"unknown").toString().split(",")[0].trim();
     const recent=(authAttempts.get(ip)||[]).filter(t=>Date.now()-t<60000);
     if(recent.length>=12){sendJson(res,429,{error:"RATE_LIMITED",message:"Çok fazla deneme yapıldı. Bir dakika sonra tekrar dene."});return true;}
-    recent.push(Date.now());authAttempts.set(ip,recent);
+    recent.push(Date.now());authAttempts.set(ip,recent);if(authAttempts.size>5000)for(const[key,times]of authAttempts)if(!times.some(t=>Date.now()-t<60000))authAttempts.delete(key);
     try {
       if(path==="/auth/register"&&req.method==="POST") {
         const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",password=typeof body.password==="string"?body.password:"";
