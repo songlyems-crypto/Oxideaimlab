@@ -90,6 +90,15 @@ CREATE TABLE IF NOT EXISTS player_game_saves (
   PRIMARY KEY(player_id, server_id)
 );
 
+CREATE TABLE IF NOT EXISTS player_game_save_backups (
+  id BIGSERIAL PRIMARY KEY,
+  player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  server_id VARCHAR(64) NOT NULL,
+  data JSONB NOT NULL,
+  saved_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS player_game_save_backups_lookup_idx ON player_game_save_backups(player_id,server_id,saved_at DESC);
+
 CREATE TABLE IF NOT EXISTS world_objects (
   id VARCHAR(64) PRIMARY KEY,
   server_id VARCHAR(64) NOT NULL,
