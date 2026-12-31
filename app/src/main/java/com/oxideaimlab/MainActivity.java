@@ -15,9 +15,12 @@ import android.util.Log;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceError;
+import android.webkit.WebResourceResponse;
+import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private WebViewAssetLoader assetLoader;
     @Override public void onCreate(Bundle savedInstanceState) { super.onCreate(savedInstanceState); createGameView(savedInstanceState); }
 
     private void createGameView() { createGameView(null); }
@@ -34,6 +37,9 @@ public class MainActivity extends Activity {
     private void createGameView(Bundle savedState) {
         disposeGameView();
         webView = new WebView(this);
+        assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -49,10 +55,16 @@ public class MainActivity extends Activity {
         });
         webView.setWebViewClient(Build.VERSION.SDK_INT >= 26 ? new CrashAwareWebViewClient() : new LoggingWebViewClient());
         setContentView(webView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (savedState == null || webView.restoreState(savedState) == null) webView.loadUrl("file:///android_asset/index.html");
+        if (savedState == null || webView.restoreState(savedState) == null) webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
 
     private class LoggingWebViewClient extends WebViewClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            return assetLoader.shouldInterceptRequest(request.getUrl());
+        }
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            return assetLoader.shouldInterceptRequest(android.net.Uri.parse(url));
+        }
         @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             super.onReceivedError(view, request, error);
             Log.e("WILDLAND_WEB", "Web resource error: " + error.getDescription() + " URL=" + request.getUrl());
