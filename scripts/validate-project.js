@@ -25,6 +25,11 @@ const engine=read('js/engine.js');
 assert.match(engine,/lowMemory=false,shadowClock=0/,'Shadow clock must be initialized before the render loop');
 assert.ok(engine.includes("$('jump').onclick=()=>{WS.runtime?.player.jump();WS.audio?.effect('jump')};"),'Jump audio must only play after the jump control is pressed');
 const inventory=read('js/inventory.js'),account=read('js/account.js'),build=read('js/build.js'),networkClient=read('js/network.js'),ui=read('js/ui.js');
+assert.ok(schema.includes('email VARCHAR(254)')&&schema.includes('security_audit_logs'),'Email account and private audit schema must exist');
+assert.ok(db.includes('createAccount(username, email, passwordHash, salt)')&&db.includes('LOWER(email)=$1'),'Accounts must store email and support email login');
+assert.ok(server.includes('/admin/audit')&&server.includes('ADMIN_AUDIT_TOKEN')&&server.includes('login_success')&&server.includes('login_failed'),'Audit log must be admin-only and record login events');
+assert.ok(account.includes('accountEmail')&&account.includes('E-posta veya kullanıcı adı'),'Account UI must collect email and allow email login');
+
 assert.ok(engine.includes('if(!start())return;'),'Boot must stop when WebGL startup fails');
 assert.ok(networkClient.includes('function makeId()')&&networkClient.includes("typeof ctx.roundRect==='function'"),'Network must support older Android WebView APIs');
 assert.ok(inventory.includes('Number.isFinite(toolDurability[k])?toolDurability[k]:100')&&inventory.includes('savedDurability'),'Tool durability must preserve zero and restore from storage');
