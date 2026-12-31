@@ -15,7 +15,7 @@ for(const file of fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js
 for(const file of fs.readdirSync(path.join(root,'server')).filter(f=>f.endsWith('.js')))execFileSync(process.execPath,['--check',path.join(root,'server',file)],{stdio:'inherit'});
 const manifest=JSON.parse(read('release/manifest.json'));
 assert.equal(manifest.product,'WILDLAND SURVIVAL');
-assert.ok(manifest.releaseVersion&&manifest.androidVersionCode>0);
+assert.ok(manifest.releaseVersion&&manifest.androidVersionCode>0);\nconst gradle=read('app/build.gradle');\nassert.ok(gradle.includes('versionCode '+manifest.androidVersionCode),'Android versionCode differs from release manifest');\nassert.ok(gradle.includes("versionName '"+manifest.releaseVersion+"'"),'Android versionName differs from release manifest');\nassert.ok(exists('release/RC_CHECKLIST.md'),'Release acceptance checklist missing');
 const world=read('js/world.js'),network=read('js/network.js'),server=read('server/server.js'),db=read('server/db.js');
 assert.ok(world.includes('snapshotResources')&&world.includes('applyResourceUpdate'),'World resource persistence/sync API missing');
 assert.ok(network.includes('world_resource_snapshot')&&network.includes('world_resource_update'),'Client resource sync handlers missing');
