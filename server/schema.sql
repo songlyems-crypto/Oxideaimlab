@@ -90,6 +90,15 @@ CREATE TABLE IF NOT EXISTS player_game_saves (
   PRIMARY KEY(player_id, server_id)
 );
 
+CREATE TABLE IF NOT EXISTS world_resource_states (
+  server_id VARCHAR(64) NOT NULL,
+  resource_id VARCHAR(40) NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount >= 0 AND amount <= 100),
+  respawns_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY(server_id,resource_id)
+);
+
 CREATE TABLE IF NOT EXISTS player_game_save_backups (
   id BIGSERIAL PRIMARY KEY,
   player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
