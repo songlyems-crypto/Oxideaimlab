@@ -16,6 +16,10 @@ function sendAdminJson(res,status,data) {
   res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});
   res.end(JSON.stringify(data));
 }
+function sendAdminJson(res,status,data) {
+  res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});
+  res.end(JSON.stringify(data));
+}
 function readJson(req) {
   return new Promise((resolve,reject)=>{
     let body="",size=0;
@@ -38,7 +42,8 @@ function maskIp(ip){if(/^\d{1,3}(\.\d{1,3}){3}$/.test(ip))return ip.split(".").s
 function digestAudit(v){return auditHashSecret?crypto.createHmac("sha256",auditHashSecret).update(v).digest("hex"):null}
 async function recordAudit(req,event,playerId=null,email=null){const ip=auditIp(req);try{await database.writeSecurityAudit(event,playerId,email?digestAudit(email.toLowerCase()):null,maskIp(ip),digestAudit(ip))}catch(error){console.error("Security audit write failed:",error.message)}}
 function safeTokenEqual(a,b){if(typeof a!=="string"||typeof b!=="string"||!a||!b)return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)}
-\nconst authAttempts = new Map(),saveAttempts=new Map();
+
+const authAttempts = new Map(),saveAttempts=new Map();
 function allowAuthRequest(ip){const now=Date.now(),recent=(authAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=12){authAttempts.set(ip,recent);return false;}if(!authAttempts.has(ip)&&authAttempts.size>=5000){for(const[key,times]of authAttempts)if(!times.some(t=>now-t<60000))authAttempts.delete(key);if(authAttempts.size>=5000)return false;}recent.push(now);authAttempts.set(ip,recent);return true;}
 function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}recent.push(now);saveAttempts.set(ip,recent);if(saveAttempts.size>5000)for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);return true}
 function sanitizeSaveData(input) {
@@ -499,6 +504,7 @@ auditCleanup.unref?.();
 
 function shutdown() {
   clearInterval(heartbeat);
+  clearInterval(auditCleanup);
   clearInterval(auditCleanup);
   wss.close();
   database.close().finally(() => server.close(() => process.exit(0)));
