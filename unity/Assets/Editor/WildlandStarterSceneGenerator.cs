@@ -61,17 +61,35 @@ namespace WildlandSurvival.Editor
    CreateResource("Stone Node",ResourceNode.ResourceType.Stone,new Vector3(173,0,164),PrimitiveType.Sphere,new Color(.42f,.44f,.43f),terrain);
    CreateResource("Fiber Node",ResourceNode.ResourceType.Fiber,new Vector3(146,0,143),PrimitiveType.Sphere,new Color(.22f,.39f,.17f),terrain);
    Random.InitState(81723);
-   for(int i=0;i<130;i++){
-    float x=Random.Range(12,308),z=Random.Range(12,308);
-    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<15)continue;
-    float y=terrain.SampleHeight(new Vector3(x,0,z));float h=Random.Range(3.2f,5.8f);
-    var trunk=GameObject.CreatePrimitive(PrimitiveType.Cylinder);trunk.name="Pine Trunk - placeholder";
-    trunk.transform.position=new Vector3(x,y+h*.32f,z);trunk.transform.localScale=new Vector3(.28f,h*.32f,.28f);
-    trunk.GetComponent<Renderer>().sharedMaterial=Mat("Bark",new Color(.25f,.16f,.09f));
-    var crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);crown.name="Pine Crown - placeholder";
-    crown.transform.position=new Vector3(x,y+h*.83f,z);crown.transform.localScale=new Vector3(2.5f,h*.65f,2.5f);
-    crown.GetComponent<Renderer>().sharedMaterial=Mat("Pine",new Color(.12f,.27f,.14f));
-    Object.DestroyImmediate(trunk.GetComponent<Collider>());Object.DestroyImmediate(crown.GetComponent<Collider>());
+   var pineMesh=CreatePineMesh();
+   var pineObject=new GameObject("Pine Tree Mesh Asset");
+   var pineFilter=pineObject.AddComponent<MeshFilter>();pineFilter.sharedMesh=pineMesh;
+   var pineRenderer=pineObject.AddComponent<MeshRenderer>();
+   pineRenderer.sharedMaterials=new[]{Mat("Bark",new Color(.25f,.16f,.09f)),Mat("Pine",new Color(.12f,.27f,.14f))};
+   string pinePrefabPath="Assets/Models/WildlandPine.prefab";
+   if(!Directory.Exists("Assets/Models"))Directory.CreateDirectory("Assets/Models");
+   var pinePrefab=PrefabUtility.SaveAsPrefabAsset(pineObject,pinePrefabPath);
+   Object.DestroyImmediate(pineObject);
+   for(int i=0;i<150;i++){
+    float x=Random.Range(10,310),z=Random.Range(10,310);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<17)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));
+    var tree=(GameObject)PrefabUtility.InstantiatePrefab(pinePrefab);
+    tree.name="Pine Tree";tree.transform.position=new Vector3(x,y,z);
+    float scale=Random.Range(.78f,1.42f);
+    tree.transform.localScale=new Vector3(scale,Random.Range(.88f,1.28f)*scale,scale);
+    tree.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(-2f,2f));
+   }
+   var rockMaterial=Mat("Forest Rock",new Color(.34f,.36f,.35f));
+   for(int i=0;i<65;i++){
+    float x=Random.Range(8,312),z=Random.Range(8,312);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<13)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));
+    var rock=GameObject.CreatePrimitive(PrimitiveType.Sphere);rock.name="Low Poly Forest Rock";
+    rock.transform.position=new Vector3(x,y+.22f,z);
+    rock.transform.localScale=new Vector3(Random.Range(.35f,1.15f),Random.Range(.25f,.72f),Random.Range(.35f,1.05f));
+    rock.transform.rotation=Random.rotation;rock.GetComponent<Renderer>().sharedMaterial=rockMaterial;
+    Object.DestroyImmediate(rock.GetComponent<Collider>());
    }
    var hud=new GameObject("Survival HUD");var hudComp=hud.AddComponent<SurvivalHud>();
    var so=new SerializedObject(hudComp);so.FindProperty("stats").objectReferenceValue=player.GetComponent<SurvivalStats>();
@@ -129,6 +147,35 @@ namespace WildlandSurvival.Editor
     maps[z,x,0]=grass/total;maps[z,x,1]=dirt/total;maps[z,x,2]=rock/total;
    }
    data.SetAlphamaps(0,0,maps);
+  }
+  static Mesh CreatePineMesh(){
+   const string meshPath="Assets/Models/WildlandPine.mesh";
+   if(!Directory.Exists("Assets/Models"))Directory.CreateDirectory("Assets/Models");
+   var existing=AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+   if(existing!=null)AssetDatabase.DeleteAsset(meshPath);
+   var vertices=new System.Collections.Generic.List<Vector3>();
+   var bark=new System.Collections.Generic.List<int>();
+   var leaves=new System.Collections.Generic.List<int>();
+   AddCylinder(vertices,bark,8,.095f,0f,1.05f);
+   AddCone(vertices,leaves,9,.72f,.48f,.62f);
+   AddCone(vertices,leaves,9,.56f,.90f,.62f);
+   AddCone(vertices,leaves,9,.39f,1.34f,.60f);
+   var mesh=new Mesh{name="Wildland Low Poly Pine"};
+   mesh.SetVertices(vertices);mesh.subMeshCount=2;
+   mesh.SetTriangles(bark,0);mesh.SetTriangles(leaves,1);
+   mesh.RecalculateNormals();mesh.RecalculateBounds();
+   AssetDatabase.CreateAsset(mesh,meshPath);
+   return mesh;
+  }
+  static void AddCylinder(System.Collections.Generic.List<Vector3> v,System.Collections.Generic.List<int> t,int sides,float radius,float bottom,float height){
+   int start=v.Count;
+   for(int i=0;i<sides;i++){float a=i*Mathf.PI*2/sides;float x=Mathf.Cos(a)*radius,z=Mathf.Sin(a)*radius;v.Add(new Vector3(x,bottom,z));v.Add(new Vector3(x,bottom+height,z));}
+   for(int i=0;i<sides;i++){int n=(i+1)%sides;int a=start+i*2,b=start+n*2;t.Add(a);t.Add(b);t.Add(a+1);t.Add(a+1);t.Add(b);t.Add(b+1);}
+  }
+  static void AddCone(System.Collections.Generic.List<Vector3> v,System.Collections.Generic.List<int> t,int sides,float radius,float bottom,float height){
+   int start=v.Count;v.Add(new Vector3(0,bottom+height,0));
+   for(int i=0;i<sides;i++){float a=i*Mathf.PI*2/sides;v.Add(new Vector3(Mathf.Cos(a)*radius,bottom,Mathf.Sin(a)*radius));}
+   for(int i=0;i<sides;i++){int a=start+1+i,b=start+1+(i+1)%sides;t.Add(start);t.Add(a);t.Add(b);}
   }
   static void CreateResource(string n,ResourceNode.ResourceType type,Vector3 pos,PrimitiveType primitive,Color color,Terrain terrain){
    pos.y=terrain.SampleHeight(pos);var root=new GameObject(n);root.transform.position=pos;
