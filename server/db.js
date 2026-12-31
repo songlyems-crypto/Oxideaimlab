@@ -185,7 +185,7 @@ async function createAccountSession(playerId, tokenHash, expiresAt) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
   await pool.query("INSERT INTO account_sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)",[tokenHash,playerId,expiresAt]);
 }
-async function rotateAccountSession(oldHash,newHash,expiresAt) { const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error('DATABASE_UNAVAILABLE'); const changed=await pool.query('UPDATE account_sessions SET token_hash=$2,expires_at=$3 WHERE token_hash=$1 AND expires_at>NOW() RETURNING player_id',[oldHash,newHash,expiresAt]); if(!changed.rows[0])return null; const account=await pool.query('SELECT player_id,username,profile FROM accounts WHERE player_id=$1',[changed.rows[0].player_id]); return account.rows[0]||null; }
+async function rotateAccountSession(oldHash,newHash,expiresAt) { const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error('DATABASE_UNAVAILABLE'); const changed=await pool.query('UPDATE account_sessions AS s SET token_hash=$2,expires_at=$3 FROM accounts AS a WHERE s.player_id=a.player_id AND s.token_hash=$1 AND s.expires_at>NOW() RETURNING a.player_id,a.username,a.profile',[oldHash,newHash,expiresAt]); return changed.rows[0]||null; }
 async function getAccountSession(tokenHash) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
   const r=await pool.query("SELECT a.player_id,a.username,a.profile FROM account_sessions s JOIN accounts a ON a.player_id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash]);
