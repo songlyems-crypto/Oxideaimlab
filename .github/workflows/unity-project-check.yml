@@ -68,6 +68,11 @@ jobs:
           assert 'Forest Rock Slate' in scene
           assert 'Forest Rock Warm' in scene
           assert 'Forest Pebble' in scene
+          assert 'Fallen Forest Log' in scene
+          assert 'Fallen Log Bark' in scene
+          assert 'Forest Mushroom' in scene
+          assert 'Mushroom Cap Red' in scene
+          assert 'range(42)' in scene
           assert 'range(90)' in scene
           assert 'lakeDistance<24f' in scene
           for path in Path('unity/Assets').rglob('*.cs'):
