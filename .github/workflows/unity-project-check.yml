@@ -72,6 +72,13 @@ jobs:
           assert 'Fallen Log Bark' in scene
           assert 'Forest Mushroom' in scene
           assert 'Mushroom Cap Red' in scene
+          assert 'MarkEnvironmentStatic(tree)' in scene
+          assert 'MarkEnvironmentStatic(rock)' in scene
+          assert 'MarkEnvironmentStatic(pebble)' in scene
+          assert 'MarkEnvironmentStatic(log)' in scene
+          assert 'MarkEnvironmentStatic(mushroom)' in scene
+          assert 'MarkEnvironmentStatic(bush)' in scene
+          assert 'StaticEditorFlags.BatchingStatic' in scene
           assert 'lakeDistance<24f' in scene
           for path in Path('unity/Assets').rglob('*.cs'):
               source=path.read_text()
