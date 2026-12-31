@@ -15,6 +15,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Automated project and JavaScript validation
+        run: node scripts/validate-project.js
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -39,14 +42,21 @@ jobs:
           test -d assets/textures/terrain
           test -d assets/models/environment
           test -d assets/audio/ambience
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
-      - name: Verify APK and packaged asset folders
+      - name: Clean Android build
+        run: gradle --no-daemon clean assembleDebug
+      - name: Verify APK archive and packaged game assets
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
           test -d app/src/main/assets/assets/textures/terrain
           test -d app/src/main/assets/assets/models/environment
           test -d app/src/main/assets/assets/audio/ambience
+          unzip -tq "$APK"
+          unzip -l "$APK" | grep -q 'assets/index.html'
+          unzip -l "$APK" | grep -q 'assets/three.min.js'
+          unzip -l "$APK" | grep -q 'assets/js/quests.js'
+          unzip -l "$APK" | grep -q 'assets/js/network.js'
+          echo "APK size: $(stat -c%s "$APK") bytes"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
