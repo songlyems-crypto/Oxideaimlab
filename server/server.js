@@ -399,7 +399,7 @@ wss.on("connection", ws => {
         let objects=worldObjectsByServer.get(serverId); if(!objects){objects=new Map();worldObjectsByServer.set(serverId,objects);}
         if(!objects.has(msg.object.id)&&objects.size>=250) throw new Error("WORLD_OBJECT_LIMIT");
         const object={...msg.object,storage:{...msg.object.storage}}; objects.set(object.id,object);
-        database.upsertWorldObject(serverId,persistentIds.get(playerId)||null,object).catch(error=>console.error("World object save failed:",error.message));
+        database.upsertWorldObject(serverId,null,object).catch(error=>console.error("World object save failed:",error.message));
         for(const otherId of serverPlayers.get(serverId)||[]){if(otherId!==playerId){const other=clients.get(otherId);if(other)send(other,"world_object_update",{serverId,playerId,object});}}
         return;
       }
