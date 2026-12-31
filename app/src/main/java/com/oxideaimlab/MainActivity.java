@@ -43,8 +43,8 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
         settings.setSupportZoom(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         webView.setWebChromeClient(new WebChromeClient() {
