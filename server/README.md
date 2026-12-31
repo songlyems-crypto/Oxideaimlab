@@ -1,19 +1,31 @@
 # Wildland Survival Online Server
 
-This Node.js WebSocket service provides temporary private rooms and random matchmaking for 1v1 through 5v5.
+This Node.js WebSocket service provides server listing, player presence, world-state synchronization, account sessions and persistence for the Wildland Survival client. The older temporary room/matchmaking helpers are separate from the main survival-server flow.
 
 ## Deploy with Render
 
-1. Open the Render dashboard and choose **New → Blueprint**.
-2. Connect the `songlyems-crypto/Oxideaimlab` GitHub repository.
-3. Select the `main` branch and review the `render.yaml` service definition.
-4. Deploy the Blueprint.
-5. When the service is live, copy its public URL (for example, `https://your-service.onrender.com`).
-6. In Wildland Survival, open **ONLINE**, paste that URL, and tap **Bağlan**. The game converts HTTPS to secure WebSocket automatically.
+1. Open Render and choose **New → Blueprint**.
+2. Connect the `songlyems-crypto/Oxideaimlab` repository.
+3. Select the **`v2-rust-core`** branch. The `main` branch is an older project baseline and does not contain the current browser game.
+4. Review `render.yaml`; it defines the web service and a PostgreSQL database.
+5. Deploy the Blueprint and check the service health endpoint: `/health`.
 
-The free service may sleep after inactivity; its first connection after sleeping can take a little while. The room list is in memory, so rooms and queues reset whenever the service restarts.
+The current client uses the fixed endpoint `wss://wildland-survival-server.onrender.com` in `js/network.js`. If the deployed Render service has a different hostname, update that client URL and rebuild the Android APK. The current game UI does not provide a field for pasting a server URL.
 
-## WebSocket messages
+## Database layout
+
+The current `render.yaml` provides one `DATABASE_URL`. Because `DATABASE_URL` takes precedence in `server/db.js`, all six logical server modes share this one physical PostgreSQL database. Their world/resource rows are separated using `server_id`; accounts and cross-server save records use shared tables. This does **not** mean six separate PostgreSQL databases are connected.
+
+To operate six physically separate databases, leave `DATABASE_URL` unset and configure all six `DATABASE_URL_*` variables shown in `.env.example`.
+
+## Operational notes
+
+- The free service may sleep after inactivity; its first connection can take a little while.
+- Private rooms and matchmaking queues in `server/rooms.js` are held in memory and reset when the service restarts.
+- CI checks JavaScript syntax and builds the APK; it does not prove live PostgreSQL health or two-device multiplayer behavior.
+- Never commit real database credentials or account secrets.
+
+## WebSocket room helper messages
 
 Client requests: `create_room`, `join_room`, `leave_room`, `join_queue`, `cancel_queue`, `player_state`, `ping`.
 
