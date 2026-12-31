@@ -1,0 +1,33 @@
+name: Unity Project Structure Check
+on:
+  push:
+    branches: [unity-migration]
+    paths: ['unity/**','.github/workflows/unity-project-check.yml']
+  pull_request:
+    paths: ['unity/**','.github/workflows/unity-project-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unity project structure and source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f unity/ProjectSettings/ProjectVersion.txt
+          test -f unity/Packages/manifest.json
+          test -f unity/Assets/Editor/WildlandStarterSceneGenerator.cs
+          test -f unity/Assets/Scripts/Player/SurvivalPlayerController.cs
+          test -f unity/Assets/Scripts/Player/SurvivalStats.cs
+          test -f unity/Assets/Scripts/Player/SurvivalInventory.cs
+          test -f unity/Assets/Scripts/World/ResourceNode.cs
+          test -f unity/Assets/Scripts/UI/SurvivalHud.cs
+          python3 - <<'PY'
+          import json
+          p=json.load(open('unity/Packages/manifest.json'))
+          assert 'com.unity.render-pipelines.universal' in p['dependencies']
+          print('Unity project structure and package manifest OK')
+          PY
