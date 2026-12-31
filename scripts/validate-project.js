@@ -32,6 +32,8 @@ assert.ok(account.includes("error.code=data.error||'REQUEST_FAILED'")&&account.i
 assert.ok(build.includes('function disposePreview()'),'Build preview geometry must be disposed');
 assert.ok(html.includes('WS.reportError=function(message)')&&html.includes('unhandledrejection'),'Early fatal handler must catch startup errors before Three.js loads');
 assert.ok(read('css/style.css').includes('.inventory-item{white-space:pre-line}'),'Inventory item labels must preserve line breaks');
+assert.ok(read('css/style.css').includes('[hidden]{display:none!important}'),'Hidden UI overlays must remain hidden despite display rules');
+assert.ok(!read('css/style.css').includes('.#joystick{}'),'Invalid joystick selector must not remain in CSS');
 assert.ok(inventory.includes('function syncStack(k)')&&inventory.includes('syncStack(k);save()'),'Inventory stack counts must stay synchronized');
 assert.ok(build.includes('function disposeObject(obj)')&&build.includes('disposeObject(placed[i].mesh)'),'Removed build objects must release geometry');
 assert.ok(world.includes('barkTexture.anisotropy=4')&&world.includes('leafTexture.anisotropy=4'),'Tree texture anisotropy must be mobile-safe');
@@ -40,6 +42,7 @@ const activity=read('app/src/main/java/com/oxideaimlab/MainActivity.java');
 assert.ok(activity.includes('setAllowFileAccess(false)')&&activity.includes('setAllowContentAccess(false)')&&activity.includes('onReceivedError')&&activity.includes('onConsoleMessage'),'Android WebView access and diagnostics must be explicit');
 assert.ok(engine.includes('rafId=requestAnimationFrame(frame)')&&engine.includes('cancelAnimationFrame(rafId)')&&engine.includes("removeEventListener('ws-low-memory',onLowMemory)")&&engine.includes("removeEventListener('webglcontextrestored',onContextRestored)"),'Engine stop must cancel animation and remove named listeners');
 assert.ok(network.includes('socket?.readyState===WebSocket.CONNECTING)return true'),'Server refresh must handle a connecting WebSocket without reconnecting');
+assert.ok(network.includes('selectedServerId&&!joined&&!joinPending&&socket?.readyState===WebSocket.OPEN'),'Server auto-join must be guarded against duplicate join requests');
 assert.ok(gradle.includes('targetSdk 35')&&gradle.includes("androidx.webkit:webkit:1.12.1"),'Modern target SDK and WebViewAssetLoader dependency must be configured');
 assert.ok(activity.includes('WebViewAssetLoader')&&activity.includes('appassets.androidplatform.net/assets/index.html')&&activity.includes('assetLoader.shouldInterceptRequest'),'Android game assets must use WebViewAssetLoader');
 assert.ok(gradle.includes("dependsOn('copyGameAssets')"),'Game assets must be copied during Gradle preBuild');
