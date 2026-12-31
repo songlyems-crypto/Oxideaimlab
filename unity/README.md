@@ -13,7 +13,8 @@ An isolated Unity 6 / URP migration workspace. The existing Three.js Android cli
 - Procedural Unity Terrain and a placeholder forest scene generator.
 - First-person CharacterController movement with keyboard/mouse and touch-look input.
 - Basic health, hunger and thirst simulation.
-- Gatherable/respawning resource nodes, inventory and a campfire recipe.
+- Gatherable/respawning resource nodes, inventory, campfire crafting, and a prototype foundation placement action.
+- REST backend client for health, server list, account login/register, and authenticated save/load endpoints.
 - Simple on-screen HUD with gather/craft actions.
 - CI checks for project structure and package manifest.
 
