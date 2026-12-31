@@ -46,6 +46,7 @@ namespace WildlandSurvival.Editor
    data.SetHeights(0,0,heights);
    data.terrainLayers=CreateTerrainLayers();
    data.alphamapResolution=128;
+   ConfigureGrassDetails(data);
    var terrainObj=Terrain.CreateTerrainGameObject(data);terrainObj.name="Wilderness Terrain";
    var terrain=terrainObj.GetComponent<Terrain>();terrain.heightmapPixelError=10;terrain.basemapDistance=650;
    terrain.drawInstanced=true;terrain.treeDistance=220;terrain.detailObjectDistance=70;
@@ -132,6 +133,45 @@ namespace WildlandSurvival.Editor
    if(existing!=null){existing.diffuseTexture=texture;existing.tileSize=new Vector2(18,18);EditorUtility.SetDirty(existing);return existing;}
    var layer=new TerrainLayer{diffuseTexture=texture,tileSize=new Vector2(18,18)};
    AssetDatabase.CreateAsset(layer,path);return layer;
+  }
+  static void ConfigureGrassDetails(TerrainData data){
+   const string texturePath="Assets/Textures/Terrain/Wildland_GrassDetail.png";
+   if(!File.Exists(texturePath)){
+    var tex=new Texture2D(64,64,TextureFormat.RGBA32,false,true);
+    var pixels=new Color[64*64];
+    for(int i=0;i<pixels.Length;i++)pixels[i]=new Color(0,0,0,0);
+    for(int blade=0;blade<7;blade++){
+     float center=8f+blade*8f;
+     for(int y=4;y<58;y++){
+      float t=(y-4)/54f;
+      float x=center+Mathf.Sin(t*2.4f+blade)*((1f-t)*5f);
+      int width=Mathf.Max(1,Mathf.RoundToInt(2.2f*(1f-t)));
+      for(int dx=-width;dx<=width;dx++){
+       int px=Mathf.RoundToInt(x)+dx;
+       if(px>=0&&px<64){int index=y*64+px;pixels[index]=new Color(.20f+.12f*t,.32f+.18f*t,.10f,.92f);}
+      }
+     }
+    }
+    tex.SetPixels(pixels);tex.Apply();File.WriteAllBytes(texturePath,tex.EncodeToPNG());Object.DestroyImmediate(tex);
+    AssetDatabase.ImportAsset(texturePath,ImportAssetOptions.ForceUpdate);
+   }
+   var importer=(TextureImporter)AssetImporter.GetAtPath(texturePath);
+   if(importer!=null){importer.alphaIsTransparency=true;importer.mipmapEnabled=true;importer.SaveAndReimport();}
+   var detailTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+   var detail=new DetailPrototype{
+    prototypeTexture=detailTexture,renderMode=DetailRenderMode.GrassBillboard,
+    minWidth=.55f,maxWidth=1.15f,minHeight=.65f,maxHeight=1.35f,
+    healthyColor=new Color(.36f,.52f,.23f),dryColor=new Color(.55f,.48f,.27f),
+    noiseSpread=.18f,usePrototypeMesh=false,useInstancing=true
+   };
+   data.SetDetailResolution(512,8);
+   data.detailPrototypes=new[]{detail};
+   var density=new int[512,512];
+   for(int z=0;z<512;z++)for(int x=0;x<512;x++){
+    float n=Mathf.PerlinNoise(x*.035f+5,z*.035f+9);
+    density[z,x]=n>.28f?Random.Range(0,4):0;
+   }
+   data.SetDetailLayer(0,0,0,density);
   }
   static void ApplyTerrainSplat(TerrainData data){
    int resolution=data.alphamapResolution;
