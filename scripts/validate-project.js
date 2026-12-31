@@ -30,6 +30,14 @@ assert.ok(networkClient.includes('function makeId()')&&networkClient.includes("t
 assert.ok(inventory.includes('Number.isFinite(toolDurability[k])?toolDurability[k]:100')&&inventory.includes('savedDurability'),'Tool durability must preserve zero and restore from storage');
 assert.ok(account.includes("error.code=data.error||'REQUEST_FAILED'")&&account.includes('WS.network?.selectedServerId'),'Account must retain session error codes and selected server');
 assert.ok(build.includes('function disposePreview()'),'Build preview geometry must be disposed');
+assert.ok(html.includes('WS.reportError=function(message)')&&html.includes('unhandledrejection'),'Early fatal handler must catch startup errors before Three.js loads');
+assert.ok(read('css/style.css').includes('.inventory-item{white-space:pre-line}'),'Inventory item labels must preserve line breaks');
+assert.ok(inventory.includes('function syncStack(k)')&&inventory.includes('syncStack(k);save()'),'Inventory stack counts must stay synchronized');
+assert.ok(build.includes('function disposeObject(obj)')&&build.includes('disposeObject(placed[i].mesh)'),'Removed build objects must release geometry');
+assert.ok(world.includes('barkTexture.anisotropy=4')&&world.includes('leafTexture.anisotropy=4'),'Tree texture anisotropy must be mobile-safe');
+assert.ok(read('js/environment.js').includes('getNearestFireDistance(x,z)')&&read('js/audio.js').includes('getNearestFireDistance?.(p.x,p.z)'),'Audio fire distance must avoid per-frame snapshots');
+const activity=read('app/src/main/java/com/oxideaimlab/MainActivity.java');
+assert.ok(activity.includes('setAllowFileAccess(true)')&&activity.includes('setAllowContentAccess(true)')&&activity.includes('onReceivedError')&&activity.includes('onConsoleMessage'),'Android WebView access and diagnostics must be explicit');
 assert.ok(ui.includes("b.textContent=inv.names[k]+'\\n'+v+' adet"),'Inventory item labels must use real line breaks');
 assert.ok(server.includes('Math.min(3,input.environment.weatherIndex)')&&server.includes('sendWorldSnapshot(ws,serverId)'),'Server must preserve all weather states and send initial world snapshot');
 assert.equal(server.split('JSON.parse(raw.toString())').length-1,1,'WebSocket payload should be parsed once');
