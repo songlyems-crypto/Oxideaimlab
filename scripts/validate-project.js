@@ -32,7 +32,7 @@ assert.ok(account.includes("error.code=data.error||'REQUEST_FAILED'")&&account.i
 assert.ok(build.includes('function disposePreview()'),'Build preview geometry must be disposed');
 assert.ok(ui.includes("b.textContent=inv.names[k]+'\\n'+v+' adet"),'Inventory item labels must use real line breaks');
 assert.ok(server.includes('Math.min(3,input.environment.weatherIndex)')&&server.includes('sendWorldSnapshot(ws,serverId)'),'Server must preserve all weather states and send initial world snapshot');
-assert.equal((server.match(/JSON\\.parse\\(raw\\.toString\\(\\)\\)/g)||[]).length,1,'WebSocket payload should be parsed once');
+assert.equal((server.match(/JSON\.parse\(raw\.toString\(\)\)/g)||[]).length,1,'WebSocket payload should be parsed once');
 assert.ok(world.includes('snapshotResources')&&world.includes('applyResourceUpdate'),'World resource persistence/sync API missing');
 assert.ok(network.includes('world_resource_snapshot')&&network.includes('world_resource_update'),'Client resource sync handlers missing');
 assert.ok(server.includes("msg.type==='resource_gather'")&&server.includes('MOVEMENT_UPDATE_REJECTED'),'Server world-state validation missing');
