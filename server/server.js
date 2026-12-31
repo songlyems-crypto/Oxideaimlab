@@ -15,7 +15,7 @@ function sendJson(res,status,data) {
 function readJson(req) {
   return new Promise((resolve,reject)=>{
     let body="",size=0;
-    req.on("data",chunk=>{size+=chunk.length;if(size>4096){reject(new Error("BODY_TOO_LARGE"));req.destroy();return;}body+=chunk;});
+    req.on("data",chunk=>{size+=chunk.length;if(size>65536){reject(new Error("BODY_TOO_LARGE"));req.destroy();return;}body+=chunk;});
     req.on("end",()=>{try{resolve(body?JSON.parse(body):{});}catch{reject(new Error("INVALID_JSON"));}});
     req.on("error",reject);
   });
@@ -28,7 +28,7 @@ async function accountFromRequest(req) {
   const token=bearer(req); if(!token)return null;
   return database.getAccountSession(crypto.createHash("sha256").update(token).digest("hex"));
 }
-const authAttempts = new Map();
+const authAttempts = new Map(),saveAttempts=new Map();function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}recent.push(now);saveAttempts.set(ip,recent);if(saveAttempts.size>5000)for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);return true}
 function sanitizeSaveData(input) {
   const out={}, itemKeys=new Set(['wood','stone','fiber','ore','metal','axe','pickaxe','campfire','torch','storage','cloth','food','cleanWater']);
   if(input.inventory&&typeof input.inventory==='object'&&!Array.isArray(input.inventory)){const items=input.inventory.items&&typeof input.inventory.items==='object'?input.inventory.items:{},clean={};for(const key of itemKeys)if(Number.isFinite(items[key]))clean[key]=Math.max(0,Math.min(9999,Math.floor(items[key])));out.inventory={items:clean,hotbar:Array.isArray(input.inventory.hotbar)?Array.from({length:6},(_,i)=>itemKeys.has(input.inventory.hotbar[i])?input.inventory.hotbar[i]:null):[],toolDurability:{axe:Number.isFinite(input.inventory.toolDurability?.axe)?Math.max(0,Math.min(100,input.inventory.toolDurability.axe)):100,pickaxe:Number.isFinite(input.inventory.toolDurability?.pickaxe)?Math.max(0,Math.min(100,input.inventory.toolDurability.pickaxe)):100}};}
@@ -94,6 +94,7 @@ async function handleApi(req,res) {
   }
 
   if(path==="/game/save"&&req.method==="POST") {
+    const ip=(req.headers['x-forwarded-for']||req.socket.remoteAddress||'unknown').toString().split(',')[0].trim();if(!allowSaveRequest(ip)){sendJson(res,429,{error:'RATE_LIMITED'});return true}
     try {
       const account=await accountFromRequest(req);
       if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
@@ -148,7 +149,7 @@ function getServerList() {
   return SERVER_DEFS.map(s => ({ ...s, players: serverPlayers.get(s.id).size, online: true }));
 }
 function broadcastServerList() { const payload={servers:getServerList()}; for(const client of clients.values()) send(client,'server_list',payload); }
-const lastMessageAt = new Map();
+const lastMessageAt = new Map();const lastStateAt=new Map();
 const persistentIds = new Map();
 const playerStates = new Map();
 const lastPersistAt = new Map();
@@ -158,7 +159,7 @@ const buildsByServer = new Map();
 const buildLoads = new Map();
 const worldObjectsByServer = new Map();
 const worldObjectLoads = new Map();
-function validWorldObject(o) { return o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' && /^[0-9a-f-]{36}$/i.test(o.id) && ['foundation','wall','door','floor','roof','storage'].includes(o.type) && [o.x,o.y,o.z,o.rotation].every(Number.isFinite) && Math.abs(o.x)<=75 && Math.abs(o.y)<=50 && Math.abs(o.z)<=75 && Number.isInteger(o.level) && o.level>=1 && o.level<=3 && typeof o.doorOpen==='boolean' && o.storage && ['wood','stone','fiber'].every(k=>Number.isInteger(o.storage[k])&&o.storage[k]>=0&&o.storage[k]<=200) && o.storage.wood+o.storage.stone+o.storage.fiber<=200; }
+function validWorldObject(o) { return o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' && /^[0-9a-f-]{36}$/i.test(o.id) && ['foundation','wall','door','floor','roof','storage'].includes(o.type) && [o.x,o.y,o.z,o.rotation].every(Number.isFinite) && Math.abs(o.x)<=75 && Math.abs(o.y)<=50 && Math.abs(o.z)<=75 && Number.isInteger(o.level) && o.level>=1 && o.level<=3 && typeof o.doorOpen==='boolean' && o.storage && ['wood','stone','fiber','ore','metal'].every(k=>Number.isInteger(o.storage[k])&&o.storage[k]>=0&&o.storage[k]<=200) && o.storage.wood+o.storage.stone+o.storage.fiber+o.storage.ore+o.storage.metal<=200; }
 function sendWorldSnapshot(ws, serverId) { let pending=worldObjectLoads.get(serverId); if(!pending){ pending=database.loadWorldObjects(serverId).then(items=>{ const map=new Map(items.filter(validWorldObject).map(o=>[o.id,o])); for(const [id,o] of worldObjectsByServer.get(serverId)||[]) map.set(id,o); worldObjectsByServer.set(serverId,map); return [...map.values()]; }).catch(error=>{ console.error('World object restore failed:',error.message); return [...(worldObjectsByServer.get(serverId)||new Map()).values()]; }).finally(()=>worldObjectLoads.delete(serverId)); worldObjectLoads.set(serverId,pending); } pending.then(objects=>send(ws,'world_object_snapshot',{serverId,objects})); }
 
 function sendBuildSnapshot(ws, serverId) {
@@ -231,7 +232,7 @@ function removePlayer(id) {
     playerRooms.delete(id);
     if (room) broadcast(room, "room_updated", { code, players: room.players.length });
   }
-  clients.delete(id); lastMessageAt.delete(id); persistentIds.delete(id); playerStates.delete(id); lastPersistAt.delete(id);
+  clients.delete(id); lastMessageAt.delete(id); lastStateAt.delete(id); persistentIds.delete(id); playerStates.delete(id); lastPersistAt.delete(id);
 }
 
 wss.on("connection", ws => {
@@ -434,7 +435,7 @@ wss.on("connection", ws => {
           preset,
           appearance
         };
-        const serverId = playerServers.get(playerId); playerStates.set(playerId, state);
+        const serverId = playerServers.get(playerId),previous=playerStates.get(playerId),previousAt=lastStateAt.get(playerId)||now,elapsed=Math.max(.1,Math.min(2,(now-previousAt)/1000));if(previous&&serverId&&Math.hypot(state.x-previous.x,state.z-previous.z)>Math.max(18,elapsed*14)){send(ws,'error',{code:'MOVEMENT_UPDATE_REJECTED'});return}lastStateAt.set(playerId,now);playerStates.set(playerId, state);
         const persistentId = persistentIds.get(playerId);
         if (serverId && persistentId && now - (lastPersistAt.get(playerId) || 0) >= 10000) { lastPersistAt.set(playerId, now); database.savePlayerSnapshot(persistentId, serverId, state, false).catch(error => console.error('Player snapshot save failed:', error.message)); }
         if (serverId) {
