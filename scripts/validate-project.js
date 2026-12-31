@@ -37,7 +37,7 @@ assert.ok(build.includes('function disposeObject(obj)')&&build.includes('dispose
 assert.ok(world.includes('barkTexture.anisotropy=4')&&world.includes('leafTexture.anisotropy=4'),'Tree texture anisotropy must be mobile-safe');
 assert.ok(read('js/environment.js').includes('getNearestFireDistance(x,z)')&&read('js/audio.js').includes('getNearestFireDistance?.(p.x,p.z)'),'Audio fire distance must avoid per-frame snapshots');
 const activity=read('app/src/main/java/com/oxideaimlab/MainActivity.java');
-assert.ok(activity.includes('setAllowFileAccess(true)')&&activity.includes('setAllowContentAccess(true)')&&activity.includes('onReceivedError')&&activity.includes('onConsoleMessage'),'Android WebView access and diagnostics must be explicit');
+assert.ok(activity.includes('setAllowFileAccess(false)')&&activity.includes('setAllowContentAccess(false)')&&activity.includes('onReceivedError')&&activity.includes('onConsoleMessage'),'Android WebView access and diagnostics must be explicit');
 assert.ok(engine.includes('rafId=requestAnimationFrame(frame)')&&engine.includes('cancelAnimationFrame(rafId)')&&engine.includes("removeEventListener('ws-low-memory',onLowMemory)")&&engine.includes("removeEventListener('webglcontextrestored',onContextRestored)"),'Engine stop must cancel animation and remove named listeners');
 assert.ok(network.includes('socket?.readyState===WebSocket.CONNECTING)return true'),'Server refresh must handle a connecting WebSocket without reconnecting');
 assert.ok(gradle.includes('targetSdk 35')&&gradle.includes("androidx.webkit:webkit:1.12.1"),'Modern target SDK and WebViewAssetLoader dependency must be configured');
