@@ -26,6 +26,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Validate JavaScript and release metadata
+        run: |
+          for file in js/*.js server/*.js; do node --check "$file"; done
+          node -e "JSON.parse(require('fs').readFileSync('release/manifest.json','utf8'))"
       - name: Verify game assets
         run: |
           test -s index.html
