@@ -1,0 +1,88 @@
+name: Unity Project Structure Check
+on:
+  push:
+    branches: [unity-migration]
+    paths: ['unity/**','.github/workflows/unity-project-check.yml']
+  pull_request:
+    paths: ['unity/**','.github/workflows/unity-project-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unity project structure and source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f unity/ProjectSettings/ProjectVersion.txt
+          test -f unity/Packages/manifest.json
+          test -f unity/Assets/Editor/WildlandStarterSceneGenerator.cs
+          test -f unity/Assets/Editor/WildlandAndroidBuild.cs
+          test -f unity/Assets/Scripts/Player/SurvivalPlayerController.cs
+          test -f unity/Assets/Scripts/Player/SurvivalStats.cs
+          test -f unity/Assets/Scripts/Player/SurvivalInventory.cs
+          test -f unity/Assets/Scripts/Player/SurvivalSaveSystem.cs
+          test -f unity/Assets/Scripts/World/ResourceNode.cs
+          test -f unity/Assets/Scripts/World/BuildingPlacement.cs
+          test -f unity/Assets/Scripts/UI/SurvivalHud.cs
+          test -f unity/Assets/Scripts/Networking/WildlandBackendClient.cs
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.load(open('unity/Packages/manifest.json'))
+          assert 'com.unity.render-pipelines.universal' in p['dependencies']
+          build_script=Path('unity/Assets/Editor/WildlandAndroidBuild.cs').read_text()
+          assert 'BuildPipeline.BuildPlayer' in build_script
+          assert 'BuildTarget.Android' in build_script
+          controller=Path('unity/Assets/Scripts/Player/SurvivalPlayerController.cs').read_text()
+          assert 'Input.touchCount' in controller
+          assert 'lookUiExclusionStartX' in controller
+          assert 'lookUiExclusionHeight' in controller
+          assert 'TouchPhase.Moved' in controller
+          inventory=Path('unity/Assets/Scripts/Player/SurvivalInventory.cs').read_text()
+          assert 'ExportItems' in inventory and 'ImportItems' in inventory
+          save=Path('unity/Assets/Scripts/Player/SurvivalSaveSystem.cs').read_text()
+          assert 'Application.persistentDataPath' in save
+          assert 'OnApplicationPause' in save and 'OnApplicationQuit' in save
+          assert 'JsonUtility.ToJson' in save and 'JsonUtility.FromJson' in save
+          scene=Path('unity/Assets/Editor/WildlandStarterSceneGenerator.cs').read_text()
+          assert 'AddComponent<SurvivalSaveSystem>' in scene
+          assert 'ConfigureGrassDetails(data)' in scene
+          assert 'CreateTerrainLayers()' in scene
+          assert 'CreatePineMesh()' in scene
+          assert 'CreateBushMesh()' in scene
+          assert 'WildlandBush.prefab' in scene
+          assert 'Forest Bush' in scene
+          assert 'CreateLake(new Vector3(70f,4.35f,240f))' in scene
+          assert 'CreateLake(Vector3 center)' in scene
+          assert 'Freshwater Lake' in scene
+          assert 'ConfigureSkyAndLighting()' in scene
+          assert 'Skybox/Procedural' in scene
+          assert 'CreateBroadleafPrefab()' in scene
+          assert 'WildlandBroadleaf.prefab' in scene
+          assert 'Broadleaf Tree' in scene
+          assert 'Forest Rock Moss' in scene
+          assert 'Forest Rock Slate' in scene
+          assert 'Forest Rock Warm' in scene
+          assert 'Forest Pebble' in scene
+          assert 'Fallen Forest Log' in scene
+          assert 'Fallen Log Bark' in scene
+          assert 'Forest Mushroom' in scene
+          assert 'Mushroom Cap Red' in scene
+          assert 'MarkEnvironmentStatic(tree)' in scene
+          assert 'MarkEnvironmentStatic(rock)' in scene
+          assert 'MarkEnvironmentStatic(pebble)' in scene
+          assert 'MarkEnvironmentStatic(log)' in scene
+          assert 'MarkEnvironmentStatic(mushroom)' in scene
+          assert 'MarkEnvironmentStatic(bush)' in scene
+          assert 'StaticEditorFlags.BatchingStatic' in scene
+          assert 'lakeDistance<24f' in scene
+          for path in Path('unity/Assets').rglob('*.cs'):
+              source=path.read_text()
+              assert source.count('{') == source.count('}'), f'Unbalanced braces: {path}'
+              assert chr(0) not in source
+          print('Unity structure, Android build entry point, touch controls, local save/load wiring and C# structural checks OK')
+          PY
