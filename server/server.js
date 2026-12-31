@@ -34,7 +34,7 @@ function sanitizeSaveData(input) {
   if(input.inventory&&typeof input.inventory==='object'&&!Array.isArray(input.inventory)){const items=input.inventory.items&&typeof input.inventory.items==='object'?input.inventory.items:{},clean={};for(const key of itemKeys)if(Number.isFinite(items[key]))clean[key]=Math.max(0,Math.min(9999,Math.floor(items[key])));out.inventory={items:clean,hotbar:Array.isArray(input.inventory.hotbar)?Array.from({length:6},(_,i)=>itemKeys.has(input.inventory.hotbar[i])?input.inventory.hotbar[i]:null):[],toolDurability:{axe:Number.isFinite(input.inventory.toolDurability?.axe)?Math.max(0,Math.min(100,input.inventory.toolDurability.axe)):100,pickaxe:Number.isFinite(input.inventory.toolDurability?.pickaxe)?Math.max(0,Math.min(100,input.inventory.toolDurability.pickaxe)):100}};}
   if(input.survival&&typeof input.survival==='object'){const s={};for(const key of ['health','hunger','thirst','temperature'])if(Number.isFinite(input.survival[key]))s[key]=Math.max(0,Math.min(100,input.survival[key]));out.survival=s;}
   if(Array.isArray(input.buildings))out.buildings=input.buildings.filter(v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.id==='string'&&v.id.length<=64&&['foundation','wall','door','floor','roof','storage'].includes(v.type)&&[v.x,v.y,v.z,v.rotation].every(Number.isFinite)&&Math.abs(v.x)<=75&&Math.abs(v.y)<=50&&Math.abs(v.z)<=75&&Number.isInteger(v.level)&&v.level>=1&&v.level<=3).slice(0,250);
-  if(input.environment&&typeof input.environment==='object'){const e={};if(Number.isFinite(input.environment.clock))e.clock=((input.environment.clock%720)+720)%720;if(Number.isInteger(input.environment.weatherIndex))e.weatherIndex=Math.max(0,Math.min(2,input.environment.weatherIndex));if(Array.isArray(input.environment.fires))e.fires=input.environment.fires.filter(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.abs(v.x)<=90&&Math.abs(v.z)<=90).slice(0,30);out.environment=e;}
+  if(input.environment&&typeof input.environment==='object'){const e={};if(Number.isFinite(input.environment.clock))e.clock=((input.environment.clock%720)+720)%720;if(Number.isInteger(input.environment.weatherIndex))e.weatherIndex=Math.max(0,Math.min(3,input.environment.weatherIndex));if(Array.isArray(input.environment.fires))e.fires=input.environment.fires.filter(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.abs(v.x)<=90&&Math.abs(v.z)<=90).slice(0,30);out.environment=e;}
   if(input.map&&typeof input.map==='object'){const m={};if(Array.isArray(input.map.explored))m.explored=input.map.explored.filter(v=>typeof v==='string'&&/^-?\d+,-?\d+$/.test(v)).slice(0,400);if(Array.isArray(input.map.markers))m.markers=input.map.markers.filter(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.abs(v.x)<=90&&Math.abs(v.z)<=90&&typeof v.name==='string').slice(0,20).map(v=>({x:v.x,z:v.z,name:v.name.slice(0,32),type:['general','camp','resource','explore'].includes(v.type)?v.type:'general'}));out.map=m;}
   if(Array.isArray(input.resources))out.resources=input.resources.filter(v=>v&&typeof v.id==='string'&&v.id.length<=40&&Number.isFinite(v.amount)&&Number.isFinite(v.respawn)).slice(0,300).map(v=>({id:v.id,amount:Math.max(0,Math.min(100,Math.floor(v.amount))),respawn:Math.max(0,Math.min(Date.now()+120000,v.respawn))}));if(input.quests&&typeof input.quests==='object'&&!Array.isArray(input.quests)){out.quests={};for(const [key,value] of Object.entries(input.quests).slice(0,30))if(/^[a-z0-9_-]{1,32}$/i.test(key)&&value&&typeof value==='object')out.quests[key]={count:Math.max(0,Math.min(1000,Math.floor(Number(value.count)||0))),claimed:!!value.claimed}}if(input.character&&typeof input.character==='object')out.character={name:typeof input.character.name==='string'?input.character.name.replace(/[^a-zA-Z0-9_ -]/g,'').slice(0,18):'Gezgin',preset:['traveler','forest','explorer'].includes(input.character.preset)?input.character.preset:'traveler'};
   return out;
@@ -245,23 +245,20 @@ wss.on("connection", ws => {
 
   ws.on("message", raw => {
     const now = Date.now();
-    // Do not rate-limit handshake/control messages: identify is followed immediately by list_servers.
-    let incomingType = '';
-    try { incomingType = JSON.parse(raw.toString()).type || ''; } catch {}
-    if (incomingType !== "identify" && incomingType !== "list_servers") {
-      if (now - (lastMessageAt.get(playerId) || 0) < 80) {
-        send(ws, "error", { code: "RATE_LIMITED" });
-        return;
-      }
-      lastMessageAt.set(playerId, now);
-    }
-
+    // Parse each WebSocket payload once, then rate-limit by its validated type.
     let msg;
     try { msg = JSON.parse(raw.toString()); }
     catch { send(ws, "error", { code: "INVALID_JSON" }); return; }
     if (!msg || typeof msg.type !== "string") {
       send(ws, "error", { code: "INVALID_MESSAGE" });
       return;
+    }
+    if (msg.type !== "identify" && msg.type !== "list_servers") {
+      if (now - (lastMessageAt.get(playerId) || 0) < 80) {
+        send(ws, "error", { code: "RATE_LIMITED" });
+        return;
+      }
+      lastMessageAt.set(playerId, now);
     }
 
     try {
@@ -305,7 +302,7 @@ wss.on("connection", ws => {
         }
         members.add(playerId); playerServers.set(playerId, serverId); broadcastServerList();
         send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
-        sendBuildSnapshot(ws, serverId);sendWorldResourceSnapshot(ws,serverId);
+        sendBuildSnapshot(ws, serverId);sendWorldSnapshot(ws,serverId);sendWorldResourceSnapshot(ws,serverId);
         const sleepers = sleepersByServer.get(serverId) || new Map(); send(ws, 'sleeping_players', { players: Array.from(sleepers.values()) });
         database.getSleepingPlayers(serverId).then(rows => { const known = new Set(Array.from(sleepers.keys())); const extra = rows.filter(row => row.playerId !== persistentId && !known.has(row.playerId)); if (extra.length) send(ws, 'sleeping_players', { players: extra }); }).catch(error => console.error('Sleeping player lookup failed:', error.message));
         for (const otherId of members) { if (otherId !== playerId) { const other = clients.get(otherId); if (other) { send(other, "server_player_joined", { playerId, serverId }); const ownState = playerStates.get(playerId); if (ownState) send(other, "player_state", { playerId, state: ownState, serverId }); const otherState = playerStates.get(otherId); if (otherState) send(ws, "player_state", { playerId: otherId, state: otherState, serverId }); } } }
