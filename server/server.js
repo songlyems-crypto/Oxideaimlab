@@ -62,7 +62,8 @@ async function handleApi(req,res) {
     try {
       if(path==="/auth/register"&&req.method==="POST") {
         const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",email=typeof body.email==="string"?body.email.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
-        if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254){await recordAudit(req,"register_rejected",null,email||null);sendJson(res,400,{error:"EMAIL_INVALID",message:"Geçerli bir e-posta adresi gir."});return true;}\n        if(!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {sendJson(res,400,{error:"USERNAME_INVALID",message:"Kullanıcı adı 3-18 karakter olmalı; harf, rakam ve alt çizgi kullan."});return true;}
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254){await recordAudit(req,"register_rejected",null,email||null);sendJson(res,400,{error:"EMAIL_INVALID",message:"Geçerli bir e-posta adresi gir."});return true;}
+        if(!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {sendJson(res,400,{error:"USERNAME_INVALID",message:"Kullanıcı adı 3-18 karakter olmalı; harf, rakam ve alt çizgi kullan."});return true;}
         if(Buffer.byteLength(password,"utf8")<10||Buffer.byteLength(password,"utf8")>72) {sendJson(res,400,{error:"PASSWORD_INVALID",message:"Parola 10-72 bayt uzunluğunda olmalı."});return true;}
         const salt=crypto.randomBytes(16).toString("hex"),hash=(await scrypt(password,salt)).toString("hex");
         const account=await database.createAccount(username,email,hash,salt);await recordAudit(req,"register_success",account.playerId,email);
@@ -76,12 +77,13 @@ async function handleApi(req,res) {
         const account=await database.findAccount(username);
         if(!account){await recordAudit(req,"login_failed");sendJson(res,401,{error:"LOGIN_FAILED",message:"E-posta/kullanıcı adı veya parola hatalı."});return true;}
         const candidate=await scrypt(password,account.password_salt),expected=Buffer.from(account.password_hash,"hex");
-        if(candidate.length!==expected.length||!crypto.timingSafeEqual(candidate,expected)){await recordAudit(req,"login_failed",account.player_id,account.email);sendJson(res,401,{error:"LOGIN_FAILED",message:"E-posta/kullanıcı adı veya parola hatalı."});return true;}\n        await recordAudit(req,"login_success",account.player_id,account.email);
+        if(candidate.length!==expected.length||!crypto.timingSafeEqual(candidate,expected)){await recordAudit(req,"login_failed",account.player_id,account.email);sendJson(res,401,{error:"LOGIN_FAILED",message:"E-posta/kullanıcı adı veya parola hatalı."});return true;}
+        await recordAudit(req,"login_success",account.player_id,account.email);
         const token=crypto.randomBytes(32).toString("hex"),expiresAt=new Date(Date.now()+7*24*60*60*1000);
         await database.createAccountSession(account.player_id,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
         sendJson(res,200,{token,playerKey:account.player_id,username:account.username,email:account.email,profile:account.profile,expiresAt});return true;
       }
-      if(path==="/auth/refresh"&&req.method==="POST") { const current=bearer(req);if(!current){sendJson(res,401,{error:'SESSION_INVALID'});return true;}const next=crypto.randomBytes(32).toString('hex'),expiresAt=new Date(Date.now()+7*24*60*60*1000),account=await database.rotateAccountSession(crypto.createHash('sha256').update(current).digest('hex'),crypto.createHash('sha256').update(next).digest('hex'),expiresAt);if(!account){sendJson(res,401,{error:'SESSION_INVALID'});return true;}sendJson(res,200,{token:next,playerKey:account.player_id,username:account.username,profile:account.profile,expiresAt});return true;}
+      if(path==="/auth/refresh"&&req.method==="POST") { const current=bearer(req);if(!current){sendJson(res,401,{error:'SESSION_INVALID'});return true;}const next=crypto.randomBytes(32).toString('hex'),expiresAt=new Date(Date.now()+7*24*60*60*1000),account=await database.rotateAccountSession(crypto.createHash('sha256').update(current).digest('hex'),crypto.createHash('sha256').update(next).digest('hex'),expiresAt);if(!account){sendJson(res,401,{error:'SESSION_INVALID'});return true;}sendJson(res,200,{token:next,playerKey:account.player_id,username:account.username,email:account.email,profile:account.profile,expiresAt});return true;}
       if(path==="/auth/me"&&req.method==="GET") {
         const account=await accountFromRequest(req);if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
         sendJson(res,200,{playerKey:account.player_id,username:account.username,email:account.email,profile:account.profile});return true;
