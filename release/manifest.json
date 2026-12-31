@@ -1,7 +1,7 @@
 {
   "product": "WILDLAND SURVIVAL",
-  "releaseVersion": "2.2.0",
-  "androidVersionCode": 6,
+  "releaseVersion": "2.3.0",
+  "androidVersionCode": 7,
   "sourceBranch": "v2-rust-core",
   "buildWorkflow": ".github/workflows/build-apk.yml",
   "artifactName": "WildlandSurvival-APK",
