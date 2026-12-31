@@ -1,6 +1,9 @@
-# WILDLAND SURVIVAL 2.2.0 — Release Candidate Checklist
+# WILDLAND SURVIVAL 2.3.0 — Release Candidate Checklist
 
 ## Automated gates
+- [x] Main-menu and in-game settings entry points are present.
+- [x] Graphics quality, shadow toggle and camera sensitivity persist locally.
+- [x] Android Back button is bridged to the in-game menu.
 - [x] Project integrity and JavaScript syntax checks pass.
 - [x] Clean Android Gradle build passes.
 - [x] APK archive integrity check passes.
