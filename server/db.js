@@ -164,8 +164,14 @@ async function writeSecurityAudit(eventType,playerId=null,emailHash=null,ipMaske
  await pool.query("INSERT INTO security_audit_logs(event_type,player_id,email_hash,ip_masked,ip_hash) VALUES($1,$2,$3,$4,$5)",[eventType,playerId,emailHash,ipMasked,ipHash]);
  await pool.query("DELETE FROM security_audit_logs WHERE created_at < NOW() - INTERVAL '90 days'");return true;
 }
+async function pruneSecurityAudit() {
+ const pool=accountPool();if(!pool||!ready.has(SERVER_IDS[0]))return 0;
+ const result=await pool.query("DELETE FROM security_audit_logs WHERE created_at < NOW() - INTERVAL '90 days'");
+ return result.rowCount||0;
+}
 async function readSecurityAudit(limit=100) {
  const pool=accountPool();if(!pool||!ready.has(SERVER_IDS[0]))throw new Error("DATABASE_UNAVAILABLE");
+ await pruneSecurityAudit();
  const n=Math.max(1,Math.min(200,Number(limit)||100));
  const r=await pool.query("SELECT id,event_type,player_id,email_hash,ip_masked,ip_hash,created_at FROM security_audit_logs ORDER BY created_at DESC LIMIT $1",[n]);return r.rows;
 }
