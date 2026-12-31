@@ -42,6 +42,7 @@ const activity=read('app/src/main/java/com/oxideaimlab/MainActivity.java');
 assert.ok(activity.includes('setAllowFileAccess(false)')&&activity.includes('setAllowContentAccess(false)')&&activity.includes('onReceivedError')&&activity.includes('onConsoleMessage'),'Android WebView access and diagnostics must be explicit');
 assert.ok(engine.includes('rafId=requestAnimationFrame(frame)')&&engine.includes('cancelAnimationFrame(rafId)')&&engine.includes("removeEventListener('ws-low-memory',onLowMemory)")&&engine.includes("removeEventListener('webglcontextrestored',onContextRestored)"),'Engine stop must cancel animation and remove named listeners');
 assert.ok(network.includes('socket?.readyState===WebSocket.CONNECTING)return true'),'Server refresh must handle a connecting WebSocket without reconnecting');
+assert.ok(network.includes('databaseOk=!!database?.connected')&&network.includes('serviceOk&&databaseOk'),'Health monitor must not report database failures as fully healthy');
 assert.ok(network.includes('selectedServerId&&!joined&&!joinPending&&socket?.readyState===WebSocket.OPEN'),'Server auto-join must be guarded against duplicate join requests');
 assert.ok(gradle.includes('targetSdk 35')&&gradle.includes("androidx.webkit:webkit:1.12.1"),'Modern target SDK and WebViewAssetLoader dependency must be configured');
 assert.ok(activity.includes('WebViewAssetLoader')&&activity.includes('appassets.androidplatform.net/assets/index.html')&&activity.includes('assetLoader.shouldInterceptRequest'),'Android game assets must use WebViewAssetLoader');
