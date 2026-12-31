@@ -105,7 +105,11 @@ namespace WildlandSurvival.Editor
     tree.transform.localScale=new Vector3(scale,Random.Range(.9f,1.2f)*scale,scale);
     tree.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),0);
    }
-   var rockMaterial=Mat("Forest Rock",new Color(.34f,.36f,.35f));
+   var rockMaterials=new[]{
+    Mat("Forest Rock Moss",new Color(.29f,.34f,.27f)),
+    Mat("Forest Rock Slate",new Color(.34f,.36f,.35f)),
+    Mat("Forest Rock Warm",new Color(.40f,.35f,.29f))
+   };
    for(int i=0;i<65;i++){
     float x=Random.Range(8,312),z=Random.Range(8,312);
     if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<13||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<25)continue;
@@ -113,8 +117,21 @@ namespace WildlandSurvival.Editor
     var rock=GameObject.CreatePrimitive(PrimitiveType.Sphere);rock.name="Low Poly Forest Rock";
     rock.transform.position=new Vector3(x,y+.22f,z);
     rock.transform.localScale=new Vector3(Random.Range(.35f,1.15f),Random.Range(.25f,.72f),Random.Range(.35f,1.05f));
-    rock.transform.rotation=Random.rotation;rock.GetComponent<Renderer>().sharedMaterial=rockMaterial;
+    rock.transform.rotation=Random.rotation;rock.GetComponent<Renderer>().sharedMaterial=rockMaterials[Random.Range(0,rockMaterials.Length)];
     Object.DestroyImmediate(rock.GetComponent<Collider>());
+   }
+   // Smaller pebble clusters add ground detail while keeping colliders disabled.
+   var pebbleMaterials=new[]{rockMaterials[0],rockMaterials[1]};
+   for(int i=0;i<90;i++){
+    float x=Random.Range(6,314),z=Random.Range(6,314);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<11||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<25)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));
+    var pebble=GameObject.CreatePrimitive(PrimitiveType.Sphere);pebble.name="Forest Pebble";
+    pebble.transform.position=new Vector3(x,y+.035f,z);
+    pebble.transform.localScale=new Vector3(Random.Range(.10f,.24f),Random.Range(.045f,.11f),Random.Range(.10f,.22f));
+    pebble.transform.rotation=Quaternion.Euler(Random.Range(-12f,12f),Random.Range(0,360),Random.Range(-12f,12f));
+    pebble.GetComponent<Renderer>().sharedMaterial=pebbleMaterials[Random.Range(0,pebbleMaterials.Length)];
+    Object.DestroyImmediate(pebble.GetComponent<Collider>());
    }
    // Scatter compact, combined-mesh bushes to add mid-ground vegetation without many draw calls.
    var bushMesh=CreateBushMesh();
