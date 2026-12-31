@@ -36,3 +36,5 @@
 .map-marker-filter-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 6px}.map-marker-filter-wrap label{font-size:10px;font-weight:700;letter-spacing:.5px;color:#d7d9c8}.map-marker-filter{min-width:120px;padding:9px;border:1px solid #72816a;border-radius:6px;background:#26372b;color:#f4f2e8;font-size:11px}.map-marker-filter-wrap+ p{font-size:10px;color:#c8d2bd;line-height:1.5}
 
 .map-exploration-stats{margin:8px 0!important;padding:9px 10px;background:#243629;border:1px solid #647b58;border-radius:7px;color:#d8e8c6!important;font-size:11px!important;font-weight:700;letter-spacing:.35px;text-align:center}
+
+.inventory-stack-list{display:grid;gap:6px;margin:8px 0}.inventory-stack-row{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:6px;padding:7px;background:#26352b;border:1px solid #647b58;border-radius:7px;font-size:11px}.inventory-stack-amount{width:64px;min-width:0;padding:8px 5px;border:1px solid #72816a;border-radius:6px;background:#101914;color:#f4f2e8}.inventory-stack-row button{padding:8px 10px;font-size:9px}.inventory-detail h4{margin:12px 0 5px;font-size:11px;color:#d8c78c}
