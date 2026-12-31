@@ -25,5 +25,5 @@ document.addEventListener('pointerup',finishPointer,true);document.addEventListe
 document.addEventListener('click',e=>{if(!editing)return;if(e.target.closest&&e.target.closest('[data-control-id]')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);
 window.addEventListener('resize',()=>{if(layout)apply()});
 try{layout=valid(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(_){layout=null}if(layout)apply();
-WS.controlLayout={beginEdit,endEdit,reset,snapshot,restore,get editing(){return editing}};
+WS.controlLayout={beginEdit,endEdit,reset,snapshot,restore,refresh:apply,get editing(){return editing}};
 })();
