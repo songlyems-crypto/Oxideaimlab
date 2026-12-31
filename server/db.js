@@ -145,6 +145,9 @@ async function removeWorldStructure(serverId, piece) {
 }
 
 
+async function loadWorldObjects(serverId) { const pool=poolFor(serverId); if(!pool||!ready.has(serverId)) return []; const r=await pool.query('SELECT object_data FROM world_objects WHERE server_id=$1 ORDER BY created_at ASC LIMIT 250',[serverId]); return r.rows.map(x=>x.object_data).filter(Boolean); }
+async function upsertWorldObject(serverId, ownerId, object) { const pool=poolFor(serverId); if(!pool||!ready.has(serverId)) return false; await pool.query('INSERT INTO world_objects(id,server_id,owner_id,object_data,updated_at) VALUES($1,$2,$3,$4::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET object_data=EXCLUDED.object_data,updated_at=NOW() WHERE world_objects.server_id=EXCLUDED.server_id',[object.id,serverId,ownerId,JSON.stringify(object)]); return true; }
+
 async function saveGameState(playerId, serverId, data) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
   await pool.query("INSERT INTO player_game_saves(player_id,server_id,data,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(player_id,server_id) DO UPDATE SET data=EXCLUDED.data,updated_at=NOW()",[playerId,serverId,JSON.stringify(data)]);
@@ -198,4 +201,4 @@ async function updateAccountProfile(playerId, profile) {
   return true;
 }
 
-module.exports = { createAccount, findAccount, createAccountSession, getAccountSession, deleteAccountSession, updateAccountProfile, saveGameState, loadGameState, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, close, SERVER_IDS };
+module.exports = { createAccount, findAccount, createAccountSession, getAccountSession, deleteAccountSession, updateAccountProfile, saveGameState, loadGameState, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, loadWorldObjects, upsertWorldObject, close, SERVER_IDS };
