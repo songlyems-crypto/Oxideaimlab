@@ -54,4 +54,9 @@ assert.ok(network.includes('world_resource_snapshot')&&network.includes('world_r
 assert.ok(server.includes("msg.type==='resource_gather'")&&server.includes('MOVEMENT_UPDATE_REJECTED'),'Server world-state validation missing');
 assert.ok(db.includes('saveWorldResourceState')&&db.includes('player_game_save_backups'),'Database recovery/sync functions missing');
 assert.ok(html.includes('./js/quests.js'),'Quest module is not loaded by index.html');
+assert.ok(html.includes('data-panel="settings"')&&html.includes('./js/settings.js'),'Settings button/module missing');
+assert.ok(read('js/settings.js').includes('localStorage')&&read('js/settings.js').includes('applyGraphics'),'Persistent graphics/settings controls missing');
+assert.ok(engine.includes('applyGraphics(preset=')&&engine.includes('manualQuality'),'Runtime graphics settings API missing');
+assert.ok(read('js/player.js').includes('setSensitivity(v)'),'Camera sensitivity setting missing');
+assert.ok(read('app/src/main/java/com/oxideaimlab/MainActivity.java').includes("ws-back-button"),'Android back button bridge missing');
 console.log('WILDLAND SURVIVAL validation passed: '+scripts.length+' HTML scripts, JavaScript syntax, required assets, multiplayer resource sync and release metadata.');
