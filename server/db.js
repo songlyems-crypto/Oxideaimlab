@@ -218,4 +218,4 @@ async function updateAccountProfile(playerId, profile) {
   return true;
 }
 
-module.exports = { writeSecurityAudit, readSecurityAudit, createAccount, findAccount, createAccountSession, getAccountSession, rotateAccountSession, deleteAccountSession, updateAccountProfile, saveGameState, loadGameState, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, loadWorldObjects, upsertWorldObject, saveWorldResourceState, loadWorldResourceStates, close, SERVER_IDS };
+module.exports = { writeSecurityAudit, readSecurityAudit, pruneSecurityAudit, createAccount, findAccount, createAccountSession, getAccountSession, rotateAccountSession, deleteAccountSession, updateAccountProfile, saveGameState, loadGameState, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, loadWorldObjects, upsertWorldObject, saveWorldResourceState, loadWorldResourceStates, close, SERVER_IDS };
