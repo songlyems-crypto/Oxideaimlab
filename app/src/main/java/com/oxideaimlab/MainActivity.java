@@ -89,5 +89,13 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle outState) { if (webView != null) webView.saveState(outState); super.onSaveInstanceState(outState); }
     @Override public void onLowMemory() { super.onLowMemory(); if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('ws-low-memory'))", null); }
     @Override public void onTrimMemory(int level) { super.onTrimMemory(level); if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('ws-low-memory'))", null); }
+    @Override public void onBackPressed() {
+        if (webView != null) {
+            webView.evaluateJavascript("window.dispatchEvent(new Event('ws-back-button'))", null);
+            return;
+        }
+        super.onBackPressed();
+    }
+
     @Override protected void onDestroy() { disposeGameView(); super.onDestroy(); }
 }
