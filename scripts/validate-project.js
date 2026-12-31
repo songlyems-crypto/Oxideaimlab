@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const exists=p=>fs.existsSync(path.join(root,p));
 const html=read('index.html');
-const scripts=[...html.matchAll(/<script\\s+src=["']([^"']+)["']/g)].map(m=>m[1].replace(/^\\.\\//,''));
+const scripts=[...html.matchAll(/<script\s+src=["']([^"']+)["']/g)].map(m=>m[1].replace(/^\.\//,''));
 assert.ok(scripts.length>=10,'Game script list looks incomplete');
 for(const file of scripts){assert.ok(exists(file),'Missing HTML script: '+file);if(file.endsWith('.js'))execFileSync(process.execPath,['--check',path.join(root,file)],{stdio:'inherit'});}
 for(const dir of ['js','css','assets/textures/terrain','assets/models/environment','assets/audio/ambience'])assert.ok(exists(dir),'Missing packaged game directory: '+dir);
