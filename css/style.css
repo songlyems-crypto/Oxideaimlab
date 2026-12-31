@@ -113,3 +113,4 @@ button:focus-visible{outline:2px solid #e6d59b;outline-offset:2px}
 
 /* Ensure hidden UI overlays stay hidden despite component display rules. */
 [hidden]{display:none!important}
+.settings-group{margin:12px 0;padding:11px;background:#1b2a20;border:1px solid #72816a;border-radius:9px}.settings-group label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0;font-size:12px}.settings-group select,.settings-group input[type=range]{max-width:58%;accent-color:#a5bd82}.settings-group input[type=checkbox]{width:20px;height:20px;accent-color:#a5bd82}.settings-value{min-width:38px;text-align:right;color:#d8c78c}.settings-note{font-size:11px;color:#c0c9b8;line-height:1.45}.top-actions button[data-panel=settings]{background:#6b5735;border-color:#d7bd84}
