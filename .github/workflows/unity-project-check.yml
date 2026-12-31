@@ -24,10 +24,16 @@ jobs:
           test -f unity/Assets/Scripts/Player/SurvivalStats.cs
           test -f unity/Assets/Scripts/Player/SurvivalInventory.cs
           test -f unity/Assets/Scripts/World/ResourceNode.cs
+          test -f unity/Assets/Scripts/World/BuildingPlacement.cs
           test -f unity/Assets/Scripts/UI/SurvivalHud.cs
           python3 - <<'PY'
           import json
           p=json.load(open('unity/Packages/manifest.json'))
           assert 'com.unity.render-pipelines.universal' in p['dependencies']
-          print('Unity project structure and package manifest OK')
+          from pathlib import Path
+          for p in Path('unity/Assets').rglob('*.cs'):
+              s=p.read_text()
+              assert s.count('{') == s.count('}'), f'Unbalanced braces: {p}'
+              assert chr(0) not in s
+          print('Unity project structure, package manifest and C# structural checks OK')
           PY
