@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - v2-rust-core
 
 jobs:
   build:
@@ -25,8 +26,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Verify game assets
+        run: |
+          test -s index.html
+          test -s three.min.js
+          test -d js
+          test -d css
       - name: Build APK
-        run: gradle assembleDebug
+        run: gradle --no-daemon assembleDebug
+      - name: Verify APK output
+        run: test -s app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
