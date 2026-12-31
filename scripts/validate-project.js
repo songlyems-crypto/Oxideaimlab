@@ -36,6 +36,7 @@ assert.ok(read('css/style.css').includes('[hidden]{display:none!important}'),'Hi
 assert.ok(!read('css/style.css').includes('.#joystick{}'),'Invalid joystick selector must not remain in CSS');
 assert.ok(inventory.includes('function syncStack(k)')&&inventory.includes('syncStack(k);save()'),'Inventory stack counts must stay synchronized');
 assert.ok(build.includes('function disposeObject(obj)')&&build.includes('disposeObject(placed[i].mesh)'),'Removed build objects must release geometry');
+assert.ok(build.includes('localStorage.setItem(BACKUP,previous||payload)')&&!build.includes('localStorage.setItem(BACKUP,payload)}catch'),'Build backup must preserve the previous valid save instead of overwriting it with the latest payload');
 assert.ok(world.includes('barkTexture.anisotropy=4')&&world.includes('leafTexture.anisotropy=4'),'Tree texture anisotropy must be mobile-safe');
 assert.ok(read('js/environment.js').includes('getNearestFireDistance(x,z)')&&read('js/audio.js').includes('getNearestFireDistance?.(p.x,p.z)'),'Audio fire distance must avoid per-frame snapshots');
 const activity=read('app/src/main/java/com/oxideaimlab/MainActivity.java');
