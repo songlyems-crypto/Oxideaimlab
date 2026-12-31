@@ -29,6 +29,16 @@ async function accountFromRequest(req) {
   return database.getAccountSession(crypto.createHash("sha256").update(token).digest("hex"));
 }
 const authAttempts = new Map();
+function sanitizeSaveData(input) {
+  const out={}, itemKeys=new Set(['wood','stone','fiber','campfire','torch','storage','cloth','food','cleanWater']);
+  if(input.inventory&&typeof input.inventory==='object'&&!Array.isArray(input.inventory)){const items=input.inventory.items&&typeof input.inventory.items==='object'?input.inventory.items:{},clean={};for(const key of itemKeys)if(Number.isFinite(items[key]))clean[key]=Math.max(0,Math.min(9999,Math.floor(items[key])));out.inventory={items:clean,hotbar:Array.isArray(input.inventory.hotbar)?Array.from({length:6},(_,i)=>itemKeys.has(input.inventory.hotbar[i])?input.inventory.hotbar[i]:null):[]};}
+  if(input.survival&&typeof input.survival==='object'){const s={};for(const key of ['health','hunger','thirst','temperature'])if(Number.isFinite(input.survival[key]))s[key]=Math.max(0,Math.min(100,input.survival[key]));out.survival=s;}
+  if(Array.isArray(input.buildings))out.buildings=input.buildings.filter(v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.id==='string'&&v.id.length<=64&&['foundation','wall','door','floor','roof','storage'].includes(v.type)&&[v.x,v.y,v.z,v.rotation].every(Number.isFinite)&&Math.abs(v.x)<=75&&Math.abs(v.y)<=50&&Math.abs(v.z)<=75&&Number.isInteger(v.level)&&v.level>=1&&v.level<=3).slice(0,250);
+  if(input.environment&&typeof input.environment==='object'){const e={};if(Number.isFinite(input.environment.clock))e.clock=((input.environment.clock%720)+720)%720;if(Number.isInteger(input.environment.weatherIndex))e.weatherIndex=Math.max(0,Math.min(2,input.environment.weatherIndex));if(Array.isArray(input.environment.fires))e.fires=input.environment.fires.filter(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.abs(v.x)<=90&&Math.abs(v.z)<=90).slice(0,30);out.environment=e;}
+  if(input.map&&typeof input.map==='object'){const m={};if(Array.isArray(input.map.explored))m.explored=input.map.explored.filter(v=>typeof v==='string'&&/^-?\d+,-?\d+$/.test(v)).slice(0,400);if(Array.isArray(input.map.markers))m.markers=input.map.markers.filter(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.abs(v.x)<=90&&Math.abs(v.z)<=90&&typeof v.name==='string').slice(0,20).map(v=>({x:v.x,z:v.z,name:v.name.slice(0,32),type:['general','camp','resource','explore'].includes(v.type)?v.type:'general'}));out.map=m;}
+  if(input.character&&typeof input.character==='object')out.character={name:typeof input.character.name==='string'?input.character.name.replace(/[^a-zA-Z0-9_ -]/g,'').slice(0,18):'Gezgin',preset:['traveler','forest','explorer'].includes(input.character.preset)?input.character.preset:'traveler'};
+  return out;
+}
 async function handleApi(req,res) {
   const path=new URL(req.url,"http://localhost").pathname;
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS"});res.end();return true;}
@@ -89,11 +99,9 @@ async function handleApi(req,res) {
       const body=await readJson(req),serverId=typeof body.serverId==="string"?body.serverId:"official-1x";
       if(!SERVER_DEFS.some(item=>item.id===serverId)){sendJson(res,400,{error:"SERVER_INVALID"});return true;}
       if(!body.data||typeof body.data!=="object"||Array.isArray(body.data)){sendJson(res,400,{error:"SAVE_INVALID"});return true;}
-      const allowed=["inventory","hotbar","survival","buildings","fires","map","character","environment"];
-      const data={};for(const key of allowed)if(body.data[key]!==undefined)data[key]=body.data[key];
+      const data=sanitizeSaveData(body.data);
       const encoded=JSON.stringify(data);
       if(Buffer.byteLength(encoded,"utf8")>48000){sendJson(res,413,{error:"SAVE_TOO_LARGE"});return true;}
-      if(data.buildings!==undefined&&(!Array.isArray(data.buildings)||data.buildings.length>250)){sendJson(res,400,{error:"BUILDINGS_INVALID"});return true;}
       await database.saveGameState(account.player_id,serverId,data);
       sendJson(res,200,{ok:true,serverId,savedAt:new Date().toISOString()});return true;
     } catch(error){sendJson(res,error.message==="DATABASE_UNAVAILABLE"?503:400,{error:error.message||"SAVE_FAILED"});return true;}
