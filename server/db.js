@@ -150,13 +150,11 @@ async function upsertWorldObject(serverId, ownerId, object) { const pool=poolFor
 
 async function saveGameState(playerId, serverId, data) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
-  await pool.query("INSERT INTO player_game_saves(player_id,server_id,data,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(player_id,server_id) DO UPDATE SET data=EXCLUDED.data,updated_at=NOW()",[playerId,serverId,JSON.stringify(data)]);
-  return true;
+  const client=await pool.connect();try{await client.query('BEGIN');const current=await client.query('SELECT data FROM player_game_saves WHERE player_id=$1 AND server_id=$2 FOR UPDATE',[playerId,serverId]);if(current.rows[0]){await client.query('INSERT INTO player_game_save_backups(player_id,server_id,data) VALUES($1,$2,$3::jsonb)',[playerId,serverId,JSON.stringify(current.rows[0].data)]);await client.query('DELETE FROM player_game_save_backups WHERE id IN (SELECT id FROM player_game_save_backups WHERE player_id=$1 AND server_id=$2 ORDER BY saved_at DESC,id DESC OFFSET 5)',[playerId,serverId]);}await client.query('INSERT INTO player_game_saves(player_id,server_id,data,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(player_id,server_id) DO UPDATE SET data=EXCLUDED.data,updated_at=NOW()',[playerId,serverId,JSON.stringify(data)]);await client.query('COMMIT');return true}catch(error){await client.query('ROLLBACK');throw error}finally{client.release()}
 }
 async function loadGameState(playerId, serverId) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
-  const r=await pool.query("SELECT data,updated_at FROM player_game_saves WHERE player_id=$1 AND server_id=$2",[playerId,serverId]);
-  return r.rows[0]?{data:r.rows[0].data,updatedAt:r.rows[0].updated_at}:null;
+  const r=await pool.query("SELECT data,updated_at FROM player_game_saves WHERE player_id=$1 AND server_id=$2",[playerId,serverId]);if(r.rows[0])return{data:r.rows[0].data,updatedAt:r.rows[0].updated_at,recovered:false};const backup=await pool.query('SELECT data,saved_at FROM player_game_save_backups WHERE player_id=$1 AND server_id=$2 ORDER BY saved_at DESC,id DESC LIMIT 1',[playerId,serverId]);return backup.rows[0]?{data:backup.rows[0].data,updatedAt:backup.rows[0].saved_at,recovered:true}:null;
 }
 
 async function close() {
