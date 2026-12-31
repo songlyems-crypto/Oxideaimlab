@@ -1,0 +1,16 @@
+{
+  "product": "WILDLAND SURVIVAL",
+  "releaseVersion": "2.1.0",
+  "androidVersionCode": 5,
+  "sourceBranch": "v2-rust-core",
+  "buildWorkflow": ".github/workflows/build-apk.yml",
+  "artifactName": "WildlandSurvival-APK",
+  "expectedArtifact": "app/build/outputs/apk/debug/app-debug.apk",
+  "releaseChecks": [
+    "Required web game assets exist before Android packaging",
+    "Gradle assembleDebug completes successfully",
+    "APK output exists and is non-empty",
+    "APK artifact is uploaded by GitHub Actions"
+  ],
+  "note": "A successful CI build verifies packaging only; it does not replace installation and device-runtime testing."
+}
