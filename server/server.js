@@ -147,6 +147,11 @@ const sleepersByServer = new Map();
 const buildsByServer = new Map();
 
 const buildLoads = new Map();
+const worldObjectsByServer = new Map();
+const worldObjectLoads = new Map();
+function validWorldObject(o) { return o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' && /^[0-9a-f-]{36}$/i.test(o.id) && ['foundation','wall','door','floor','roof','storage'].includes(o.type) && [o.x,o.y,o.z,o.rotation].every(Number.isFinite) && Math.abs(o.x)<=75 && Math.abs(o.y)<=50 && Math.abs(o.z)<=75 && Number.isInteger(o.level) && o.level>=1 && o.level<=3 && typeof o.doorOpen==='boolean' && o.storage && ['wood','stone','fiber'].every(k=>Number.isInteger(o.storage[k])&&o.storage[k]>=0&&o.storage[k]<=200) && o.storage.wood+o.storage.stone+o.storage.fiber<=200; }
+function sendWorldSnapshot(ws, serverId) { let pending=worldObjectLoads.get(serverId); if(!pending){ pending=database.loadWorldObjects(serverId).then(items=>{ const map=new Map(items.filter(validWorldObject).map(o=>[o.id,o])); for(const [id,o] of worldObjectsByServer.get(serverId)||[]) map.set(id,o); worldObjectsByServer.set(serverId,map); return [...map.values()]; }).catch(error=>{ console.error('World object restore failed:',error.message); return [...(worldObjectsByServer.get(serverId)||new Map()).values()]; }).finally(()=>worldObjectLoads.delete(serverId)); worldObjectLoads.set(serverId,pending); } pending.then(objects=>send(ws,'world_object_snapshot',{serverId,objects})); }
+
 function sendBuildSnapshot(ws, serverId) {
   if (buildsByServer.has(serverId)) {
     send(ws, "world_build_snapshot", { pieces: buildsByServer.get(serverId), serverId });
@@ -263,7 +268,7 @@ wss.on("connection", ws => {
         const members = serverPlayers.get(serverId);
         if (playerServers.get(playerId) === serverId) { send(ws, "server_joined", { server: getServerList().find(s => s.id === serverId), players: Array.from(members) });
         for (const otherId of members) { if (otherId !== playerId) { const otherState = playerStates.get(otherId); if (otherState) send(ws, "player_state", { playerId: otherId, state: otherState, serverId }); } }
-        sendBuildSnapshot(ws, serverId); return; }
+        sendBuildSnapshot(ws, serverId); sendWorldSnapshot(ws,serverId); return; }
         if (members.size >= def.maxPlayers) throw new Error("SERVER_FULL");
         const previous = playerServers.get(playerId);
         if (previous) { const old = serverPlayers.get(previous); if (old) { old.delete(playerId); for (const otherId of old) { const other = clients.get(otherId); if (other) send(other, "server_player_left", { playerId, serverId: previous }); } } }
@@ -386,6 +391,16 @@ wss.on("connection", ws => {
         for (const otherId of serverPlayers.get(serverId) || []) {
           if (otherId !== playerId) { const other = clients.get(otherId); if (other) send(other, "world_build_update", { playerId, action, piece, serverId }); }
         }
+        return;
+      }
+      if (msg.type === "world_object_update") {
+        const serverId=playerServers.get(playerId); if(!serverId) throw new Error("NOT_IN_SERVER");
+        if(msg.action!=="upsert"||!validWorldObject(msg.object)) throw new Error("INVALID_WORLD_OBJECT");
+        let objects=worldObjectsByServer.get(serverId); if(!objects){objects=new Map();worldObjectsByServer.set(serverId,objects);}
+        if(!objects.has(msg.object.id)&&objects.size>=250) throw new Error("WORLD_OBJECT_LIMIT");
+        const object={...msg.object,storage:{...msg.object.storage}}; objects.set(object.id,object);
+        database.upsertWorldObject(serverId,persistentIds.get(playerId)||null,object).catch(error=>console.error("World object save failed:",error.message));
+        for(const otherId of serverPlayers.get(serverId)||[]){if(otherId!==playerId){const other=clients.get(otherId);if(other)send(other,"world_object_update",{serverId,playerId,object});}}
         return;
       }
       if (msg.type === "player_state") {
