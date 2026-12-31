@@ -20,6 +20,7 @@ jobs:
           test -f unity/ProjectSettings/ProjectVersion.txt
           test -f unity/Packages/manifest.json
           test -f unity/Assets/Editor/WildlandStarterSceneGenerator.cs
+          test -f unity/Assets/Editor/WildlandAndroidBuild.cs
           test -f unity/Assets/Scripts/Player/SurvivalPlayerController.cs
           test -f unity/Assets/Scripts/Player/SurvivalStats.cs
           test -f unity/Assets/Scripts/Player/SurvivalInventory.cs
@@ -32,6 +33,9 @@ jobs:
           p=json.load(open('unity/Packages/manifest.json'))
           assert 'com.unity.render-pipelines.universal' in p['dependencies']
           from pathlib import Path
+          build_script=Path('unity/Assets/Editor/WildlandAndroidBuild.cs').read_text()
+          assert 'BuildPipeline.BuildPlayer' in build_script
+          assert 'BuildTarget.Android' in build_script
           for p in Path('unity/Assets').rglob('*.cs'):
               s=p.read_text()
               assert s.count('{') == s.count('}'), f'Unbalanced braces: {p}'
