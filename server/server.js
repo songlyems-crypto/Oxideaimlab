@@ -439,7 +439,7 @@ wss.on("connection", ws => {
           preset,
           appearance
         };
-        const serverId = playerServers.get(playerId),previous=playerStates.get(playerId),previousAt=lastStateAt.get(playerId)||now,elapsed=Math.max(.1,Math.min(2,(now-previousAt)/1000));if(previous&&serverId&&Math.hypot(state.x-previous.x,state.z-previous.z)>Math.max(18,elapsed*14)){send(ws,'error',{code:'MOVEMENT_UPDATE_REJECTED'});return}lastStateAt.set(playerId,now);playerStates.set(playerId, state);
+        const serverId = playerServers.get(playerId),previous=playerStates.get(playerId),previousAt=lastStateAt.get(playerId)||now,elapsed=Math.max(.1,Math.min(2,(now-previousAt)/1000));if(previous&&serverId&&lastStateAt.has(playerId)&&Math.hypot(state.x-previous.x,state.z-previous.z)>Math.max(18,elapsed*14)){send(ws,'error',{code:'MOVEMENT_UPDATE_REJECTED'});return}lastStateAt.set(playerId,now);playerStates.set(playerId, state);
         const persistentId = persistentIds.get(playerId);
         if (serverId && persistentId && now - (lastPersistAt.get(playerId) || 0) >= 10000) { lastPersistAt.set(playerId, now); database.savePlayerSnapshot(persistentId, serverId, state, false).catch(error => console.error('Player snapshot save failed:', error.message)); }
         if (serverId) {
