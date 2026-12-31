@@ -38,6 +38,11 @@ assert.ok(world.includes('barkTexture.anisotropy=4')&&world.includes('leafTextur
 assert.ok(read('js/environment.js').includes('getNearestFireDistance(x,z)')&&read('js/audio.js').includes('getNearestFireDistance?.(p.x,p.z)'),'Audio fire distance must avoid per-frame snapshots');
 const activity=read('app/src/main/java/com/oxideaimlab/MainActivity.java');
 assert.ok(activity.includes('setAllowFileAccess(true)')&&activity.includes('setAllowContentAccess(true)')&&activity.includes('onReceivedError')&&activity.includes('onConsoleMessage'),'Android WebView access and diagnostics must be explicit');
+assert.ok(engine.includes('rafId=requestAnimationFrame(frame)')&&engine.includes('cancelAnimationFrame(rafId)')&&engine.includes("removeEventListener('ws-low-memory',onLowMemory)")&&engine.includes("removeEventListener('webglcontextrestored',onContextRestored)"),'Engine stop must cancel animation and remove named listeners');
+assert.ok(network.includes('socket?.readyState===WebSocket.CONNECTING)return true'),'Server refresh must handle a connecting WebSocket without reconnecting');
+assert.ok(gradle.includes('targetSdk 35')&&gradle.includes("androidx.webkit:webkit:1.12.1"),'Modern target SDK and WebViewAssetLoader dependency must be configured');
+assert.ok(activity.includes('WebViewAssetLoader')&&activity.includes('appassets.androidplatform.net/assets/index.html')&&activity.includes('assetLoader.shouldInterceptRequest'),'Android game assets must use WebViewAssetLoader');
+assert.ok(gradle.includes("dependsOn('copyGameAssets')"),'Game assets must be copied during Gradle preBuild');
 assert.ok(ui.includes("b.textContent=inv.names[k]+'\\n'+v+' adet"),'Inventory item labels must use real line breaks');
 assert.ok(server.includes('Math.min(3,input.environment.weatherIndex)')&&server.includes('sendWorldSnapshot(ws,serverId)'),'Server must preserve all weather states and send initial world snapshot');
 assert.equal(server.split('JSON.parse(raw.toString())').length-1,1,'WebSocket payload should be parsed once');
