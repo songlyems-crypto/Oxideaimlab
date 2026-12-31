@@ -12,6 +12,10 @@ function sendJson(res,status,data) {
   res.writeHead(status,{"content-type":"application/json; charset=utf-8","access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS","cache-control":"no-store"});
   res.end(JSON.stringify(data));
 }
+function sendAdminJson(res,status,data) {
+  res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});
+  res.end(JSON.stringify(data));
+}
 function readJson(req) {
   return new Promise((resolve,reject)=>{
     let body="",size=0;
@@ -52,9 +56,9 @@ async function handleApi(req,res) {
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS"});res.end();return true;}
   if(path==="/admin/audit"&&req.method==="GET"){
     const expected=process.env.ADMIN_AUDIT_TOKEN||"",supplied=(req.headers.authorization||"").replace(/^Bearer /i,"");
-    if(!safeTokenEqual(supplied,expected)){sendJson(res,403,{error:"FORBIDDEN"});return true;}
-    try{sendJson(res,200,{logs:await database.readSecurityAudit(new URL(req.url,"http://localhost").searchParams.get("limit")),retentionDays:90})}
-    catch(error){sendJson(res,503,{error:error.message||"AUDIT_UNAVAILABLE"})}return true;
+    if(!safeTokenEqual(supplied,expected)){sendAdminJson(res,403,{error:"FORBIDDEN"});return true;}
+    try{sendAdminJson(res,200,{logs:await database.readSecurityAudit(new URL(req.url,"http://localhost").searchParams.get("limit")),retentionDays:90})}
+    catch(error){sendAdminJson(res,503,{error:error.message||"AUDIT_UNAVAILABLE"})}return true;
   }
   if(path.startsWith("/auth/")) {
     const ip=(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"unknown").toString().split(",")[0].trim();
@@ -487,11 +491,15 @@ const heartbeat = setInterval(() => {
 }, 25000);
 
 database.initializeDatabase(SERVER_DEFS.map(server => server.id))
+  .then(() => database.pruneSecurityAudit())
   .catch(error => console.error("PostgreSQL initialization failed:", error.message))
   .finally(() => server.listen(PORT, () => console.log("Wildland Survival server listening on " + PORT)));
+const auditCleanup=setInterval(()=>database.pruneSecurityAudit().catch(error=>console.error("Audit retention cleanup failed:",error.message)),24*60*60*1000);
+auditCleanup.unref?.();
 
 function shutdown() {
   clearInterval(heartbeat);
+  clearInterval(auditCleanup);
   wss.close();
   database.close().finally(() => server.close(() => process.exit(0)));
 }
