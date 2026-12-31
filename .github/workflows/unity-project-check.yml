@@ -56,6 +56,10 @@ jobs:
           assert 'CreateBushMesh()' in scene
           assert 'WildlandBush.prefab' in scene
           assert 'Forest Bush' in scene
+          assert 'CreateLake(new Vector3(70f,4.35f,240f))' in scene
+          assert 'CreateLake(Vector3 center)' in scene
+          assert 'Freshwater Lake' in scene
+          assert 'lakeDistance<24f' in scene
           for path in Path('unity/Assets').rglob('*.cs'):
               source=path.read_text()
               assert source.count('{') == source.count('}'), f'Unbalanced braces: {path}'
