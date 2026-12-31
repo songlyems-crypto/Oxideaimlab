@@ -1,26 +1,26 @@
 # WILDLAND SURVIVAL — Unity migration
 
-This directory is the isolated Unity 6 / URP client migration. The existing Three.js Android client and backend remain untouched while the Unity client is brought up in parallel.
+An isolated Unity 6 / URP migration workspace. The existing Three.js Android client and online backend remain untouched as the fallback during the port.
 
-## Editor setup
-
+## Open the project
 1. Install Unity 6.0 LTS with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
-2. Open this `unity/` directory as a Unity project.
-3. Wait for Package Manager to resolve `Packages/manifest.json`.
-4. Run **Wildland Survival → Create Starter Scene** from the Unity menu.
+2. In Unity Hub choose **Add project from disk** and select this `unity/` folder.
+3. Let Package Manager resolve the URP dependency.
+4. Use **Wildland Survival → Create Starter Scene**.
 5. Open `Assets/Scenes/WildlandPrototype.unity` and press Play.
 
-## Current migration scope
+## Included foundation
+- Procedural Unity Terrain and a placeholder forest scene generator.
+- First-person CharacterController movement with keyboard/mouse and touch-look input.
+- Basic health, hunger and thirst simulation.
+- Gatherable/respawning resource nodes, inventory and a campfire recipe.
+- Simple on-screen HUD with gather/craft actions.
+- CI checks for project structure and package manifest.
 
-- URP mobile renderer baseline.
-- Starter-scene generator (terrain, directional light, player capsule, camera and CharacterController).
-- Mobile-friendly first-person controller foundation.
-- Existing backend contract is intentionally not changed in this initial scaffold.
+## Still required before release
+Authored PBR environment/character assets, animation controller, proper joystick/touch UI, full crafting/building/inventory UI, save/load integration, backend WebSocket multiplayer port, audio, quality/device profiling, Android IL2CPP build, and physical-device QA. Primitive trees and resources are placeholders, not final art.
 
-## Android target
+## Build target
+Android ARM64, IL2CPP, URP. Tune render scale, shadow distance, texture sizes, LODs and terrain detail after profiling on actual target devices.
 
-Use Android / ARM64, IL2CPP, and URP. Start with conservative render scale, baked lighting, shadow distance, and texture sizes; raise quality only after profiling on target devices.
-
-## Important
-
-This is a project scaffold, not a completed port and not yet a verified APK. The existing web client remains the fallback until Unity gameplay systems, networking, UI, assets, and Android build are implemented and tested.
+**Status:** migration foundation only. No Unity Editor compilation or Android APK build is claimed until a Unity installation/license-enabled runner is available.
