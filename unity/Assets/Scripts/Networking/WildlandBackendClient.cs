@@ -34,7 +34,7 @@ namespace WildlandSurvival.Networking
     if((path=="/auth/login"||path=="/auth/register")&&req.responseCode>=200&&req.responseCode<300){try{var auth=JsonUtility.FromJson<AuthResponse>(req.downloadHandler.text);if(auth!=null&&!string.IsNullOrEmpty(auth.token))SessionToken=auth.token;}catch(Exception e){Debug.LogWarning("Auth response parse failed: "+e.Message);}}
    }
   }
-  static void Configure(UnityWebRequest req,string token){if(!string.IsNullOrEmpty(token))req.SetRequestHeader("Authorization","Bearer "+token);req.SetRequestHeader("Cache-Control","no-cache");}
+  static string EscapeJson(string value){return (value??string.Empty).Replace("\\\\","\\\\\\\\").Replace("\\\"","\\\\\\\"").Replace("\\n","\\\\n").Replace("\\r","\\\\r");}\n  static void Configure(UnityWebRequest req,string token){if(!string.IsNullOrEmpty(token))req.SetRequestHeader("Authorization","Bearer "+token);req.SetRequestHeader("Cache-Control","no-cache");}
   [Serializable] sealed class Credentials{public string username;public string password;}
   [Serializable] sealed class AuthResponse{public string token;public string playerKey;public string username;}
  }
