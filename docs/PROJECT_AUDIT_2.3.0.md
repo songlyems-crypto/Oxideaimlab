@@ -21,10 +21,11 @@ Audit target: `v2-rust-core` Android WebView / Three.js build.
 - A successful CI APK build proves packaging, not that the APK installs or runs correctly on the user's phone.
 - Physical-device checks remain open: first launch, WebGL scene rendering, touch controls, settings persistence, Android Back behavior, resume after backgrounding, sustained performance and memory/thermal behavior.
 - Multiplayer must still be tested with two separate clients; a WebSocket connection alone does not prove synchronized gameplay.
-- Live server/database health and persistence need a fresh deployment-side check. Previous project notes recorded only one of six logical server databases as connected; this must not be treated as fixed without a current health result.
+- The current Render blueprint defines one physical PostgreSQL database. Because `DATABASE_URL` takes precedence over per-server URLs, all six logical server modes share that database and are separated by `server_id`; they are not six independent databases. The live `/health` endpoint was not reachable during this audit, so actual database connectivity remains unverified.
 - Account registration/login and cloud-save restore need end-to-end verification.
 - The current workflow produces a debug APK. A separately signed release build and release-key process are not verified.
 - The web-based game branch is intentionally separate from the Unity migration branch; Unity Editor compilation is not part of this candidate.
 
 ## Release decision
 **Not approved for public release yet.** Automated checks and a newly generated APK artifact must pass, then the listed phone/backend acceptance tests must be completed. Do not describe untested items as complete.
+\n## Additional audit corrections\n- Fixed a graphics-settings defect: screen rotation/resize previously reset the selected quality and shadow preference. The engine now preserves the selected preset, shadow setting and camera range on resize.\n- Removed redundant push-triggered APK builds: the validated build workflow is canonical for `v2-rust-core`; the secondary Android workflow remains available for pull requests and manual runs.\n- Restricted the validated APK workflow to `v2-rust-core`, because `main` is an older baseline without the current game entry point.\n- Corrected server deployment documentation to use the current branch and fixed client endpoint.\n- Clarified the shared-database versus six-independent-databases configuration so health counts are not misinterpreted.\n
