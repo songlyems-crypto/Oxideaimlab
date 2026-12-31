@@ -21,7 +21,7 @@ namespace WildlandSurvival.Networking
   public void RefreshServers(){StartCoroutine(Get("/servers",null,(code,body)=>{if(code<200||code>=300){RequestCompleted?.Invoke(code,body);return;}try{var parsed=JsonUtility.FromJson<ServerListResponse>(body);ServersReceived?.Invoke(parsed?.servers??Array.Empty<ServerInfo>());}catch(Exception e){RequestCompleted?.Invoke(0,e.Message);}}));}
   public void Login(string username,string password){Post("/auth/login",JsonUtility.ToJson(new Credentials{username=username,password=password}),null);}
   public void Register(string username,string password){Post("/auth/register",JsonUtility.ToJson(new Credentials{username=username,password=password}),null);}
-  public void Save(string serverId,string dataJson){string payload="{\"serverId\":"+JsonUtility.ToJson(serverId)+",\"data\":"+dataJson+"}";Post("/game/save",payload,SessionToken);}
+  public void Save(string serverId,string dataJson){string payload="{\"serverId\":\""+EscapeJson(serverId)+"\",\"data\":"+dataJson+"}";Post("/game/save",payload,SessionToken);}
   public void Load(string serverId){string path="/game/load?serverId="+UnityWebRequest.EscapeURL(serverId);StartCoroutine(Get(path,SessionToken,(code,body)=>RequestCompleted?.Invoke(code,body)));}
   public void Logout(){Post("/auth/logout","{}",SessionToken);SessionToken=string.Empty;}
   void Post(string path,string json,string token){StartCoroutine(Send(path,json,token));}
