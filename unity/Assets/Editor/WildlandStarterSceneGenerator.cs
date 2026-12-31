@@ -42,6 +42,16 @@ namespace WildlandSurvival.Editor
     float ridges=Mathf.PerlinNoise(nx*2.1f+9,nz*2.1f+4)*.10f;
     float detail=Mathf.PerlinNoise(nx*18,nz*18)*.009f;
     heights[z,x]=Mathf.Clamp01(.025f+hills+ridges+detail);
+    float lakeDistance=Vector2.Distance(new Vector2(x/256f*320f,z/256f*320f),new Vector2(70f,240f));
+    float original=heights[z,x]*42f;
+    if(lakeDistance<24f){
+     float basinFloor=2.7f+1.55f*Mathf.Pow(lakeDistance/24f,2f);
+     heights[z,x]=basinFloor/42f;
+    }else if(lakeDistance<34f){
+     float edgeFloor=4.25f;
+     float blend=Mathf.SmoothStep(0f,1f,(lakeDistance-24f)/10f);
+     heights[z,x]=Mathf.Lerp(edgeFloor,original,blend)/42f;
+    }
    }
    data.SetHeights(0,0,heights);
    data.terrainLayers=CreateTerrainLayers();
@@ -51,6 +61,7 @@ namespace WildlandSurvival.Editor
    var terrain=terrainObj.GetComponent<Terrain>();terrain.heightmapPixelError=10;terrain.basemapDistance=650;
    terrain.drawInstanced=true;terrain.treeDistance=220;terrain.detailObjectDistance=70;
    ApplyTerrainSplat(data);
+   CreateLake(new Vector3(70f,4.35f,240f));
    var player=new GameObject("Player");float startY=terrain.SampleHeight(new Vector3(160,0,160));
    player.transform.position=new Vector3(160,startY+1.1f,160);
    var cc=player.AddComponent<CharacterController>();cc.height=1.8f;cc.radius=.32f;cc.center=new Vector3(0,.9f,0);
@@ -73,7 +84,7 @@ namespace WildlandSurvival.Editor
    Object.DestroyImmediate(pineObject);
    for(int i=0;i<150;i++){
     float x=Random.Range(10,310),z=Random.Range(10,310);
-    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<17)continue;
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<17||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<27)continue;
     float y=terrain.SampleHeight(new Vector3(x,0,z));
     var tree=(GameObject)PrefabUtility.InstantiatePrefab(pinePrefab);
     tree.name="Pine Tree";tree.transform.position=new Vector3(x,y,z);
@@ -84,7 +95,7 @@ namespace WildlandSurvival.Editor
    var rockMaterial=Mat("Forest Rock",new Color(.34f,.36f,.35f));
    for(int i=0;i<65;i++){
     float x=Random.Range(8,312),z=Random.Range(8,312);
-    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<13)continue;
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<13||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<25)continue;
     float y=terrain.SampleHeight(new Vector3(x,0,z));
     var rock=GameObject.CreatePrimitive(PrimitiveType.Sphere);rock.name="Low Poly Forest Rock";
     rock.transform.position=new Vector3(x,y+.22f,z);
@@ -104,7 +115,7 @@ namespace WildlandSurvival.Editor
    Object.DestroyImmediate(bushObject);
    for(int i=0;i<95;i++){
     float x=Random.Range(7,313),z=Random.Range(7,313);
-    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<12)continue;
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<12||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<25)continue;
     float y=terrain.SampleHeight(new Vector3(x,0,z));
     var bush=(GameObject)PrefabUtility.InstantiatePrefab(bushPrefab);
     bush.name="Forest Bush";bush.transform.position=new Vector3(x,y,z);
@@ -120,6 +131,45 @@ namespace WildlandSurvival.Editor
    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(PathName,true)};
    AssetDatabase.SaveAssets();Selection.activeGameObject=player;
    Debug.Log("WILDLAND SURVIVAL starter scene generated with procedural terrain, terrain layers, instanced grass, pine trees, bushes and rocks. Art remains a prototype.");
+  }
+  static void CreateLake(Vector3 center){
+   const int segments=64,rings=5;
+   const float radius=23.5f;
+   var vertices=new System.Collections.Generic.List<Vector3>();
+   var triangles=new System.Collections.Generic.List<int>();
+   vertices.Add(new Vector3(0,0,0));
+   for(int ring=1;ring<=rings;ring++){
+    float r=radius*ring/rings;
+    for(int i=0;i<segments;i++){
+     float angle=i*Mathf.PI*2f/segments;
+     vertices.Add(new Vector3(Mathf.Cos(angle)*r,0,Mathf.Sin(angle)*r));
+    }
+   }
+   for(int i=0;i<segments;i++){
+    int next=(i+1)%segments;
+    triangles.Add(0);triangles.Add(1+i);triangles.Add(1+next);
+   }
+   for(int ring=0;ring<rings-1;ring++){
+    int startA=1+ring*segments,startB=startA+segments;
+    for(int i=0;i<segments;i++){
+     int next=(i+1)%segments;
+     int a=startA+i,b=startA+next,c=startB+i,d=startB+next;
+     triangles.Add(a);triangles.Add(c);triangles.Add(b);
+     triangles.Add(b);triangles.Add(c);triangles.Add(d);
+    }
+   }
+   var mesh=new Mesh{name="Wildland Lake Surface"};
+   mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+   var water=new GameObject("Freshwater Lake");
+   water.transform.position=center;
+   var filter=water.AddComponent<MeshFilter>();filter.sharedMesh=mesh;
+   var renderer=water.AddComponent<MeshRenderer>();
+   var material=Mat("Lake Water",new Color(.075f,.31f,.38f));
+   if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",.22f);
+   if(material.HasProperty("_Smoothness"))material.SetFloat("_Smoothness",.88f);
+   renderer.sharedMaterial=material;
+   renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   renderer.receiveShadows=false;
   }
   static TerrainLayer[] CreateTerrainLayers(){
    const string textureFolder="Assets/Textures/Terrain";
