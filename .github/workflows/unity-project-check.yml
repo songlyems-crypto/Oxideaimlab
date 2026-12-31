@@ -36,9 +36,14 @@ jobs:
           build_script=Path('unity/Assets/Editor/WildlandAndroidBuild.cs').read_text()
           assert 'BuildPipeline.BuildPlayer' in build_script
           assert 'BuildTarget.Android' in build_script
+          controller=Path('unity/Assets/Scripts/Player/SurvivalPlayerController.cs').read_text()
+          assert 'Input.touchCount' in controller
+          assert 'lookUiExclusionStartX' in controller
+          assert 'lookUiExclusionHeight' in controller
+          assert 'TouchPhase.Moved' in controller
           for p in Path('unity/Assets').rglob('*.cs'):
               s=p.read_text()
               assert s.count('{') == s.count('}'), f'Unbalanced braces: {p}'
               assert chr(0) not in s
-          print('Unity project structure, package manifest and C# structural checks OK')
+          print('Unity project structure, package manifest, Android build entry point, mobile touch controls and C# structural checks OK')
           PY
