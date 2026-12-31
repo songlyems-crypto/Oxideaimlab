@@ -1,0 +1,18 @@
+(()=>{
+'use strict';
+const KEY='ws-v2-game-settings';
+const defaults={quality:'auto',shadows:true,sensitivity:1};
+let state={...defaults};
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');if(['auto','low','medium','high'].includes(saved.quality))state.quality=saved.quality;if(typeof saved.shadows==='boolean')state.shadows=saved.shadows;if(Number.isFinite(saved.sensitivity))state.sensitivity=Math.max(.5,Math.min(2,saved.sensitivity));}catch(_){state={...defaults}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){WS.ui?.debug('Ayarlar kaydedilemedi: '+e.message)}}
+function apply(){WS.runtime?.applyGraphics?.(state.quality,state.shadows);WS.runtime?.player?.setSensitivity?.(state.sensitivity)}
+function open(){const body=document.getElementById('panelBody');body.replaceChildren();const note=document.createElement('p');note.className='settings-note';note.textContent='Değişiklikler otomatik kaydedilir. Düşük grafik ayarı daha akıcı çalışmaya yardımcı olabilir.';body.append(note);
+const graphics=document.createElement('section');graphics.className='settings-group';const gh=document.createElement('h3');gh.textContent='GRAFİK';graphics.append(gh);const qLabel=document.createElement('label');qLabel.textContent='Grafik kalitesi';const q=document.createElement('select');for(const [value,label] of [['auto','Otomatik'],['low','Düşük'],['medium','Orta'],['high','Yüksek']]){const option=document.createElement('option');option.value=value;option.textContent=label;q.append(option)}q.value=state.quality;q.onchange=()=>{state.quality=q.value;save();apply()};qLabel.append(q);graphics.append(qLabel);
+const shadowLabel=document.createElement('label');shadowLabel.textContent='Gölgeler';const shadow=document.createElement('input');shadow.type='checkbox';shadow.checked=state.shadows;shadow.onchange=()=>{state.shadows=shadow.checked;save();apply()};shadowLabel.append(shadow);graphics.append(shadowLabel);body.append(graphics);
+const controls=document.createElement('section');controls.className='settings-group';const ch=document.createElement('h3');ch.textContent='KONTROLLER';controls.append(ch);const row=document.createElement('label');row.textContent='Kamera hassasiyeti';const range=document.createElement('input');range.type='range';range.min='.5';range.max='2';range.step='.1';range.value=String(state.sensitivity);const value=document.createElement('output');value.className='settings-value';value.textContent=Math.round(state.sensitivity*100)+'%';range.oninput=()=>{state.sensitivity=Number(range.value);value.textContent=Math.round(state.sensitivity*100)+'%';save();apply()};row.append(range,value);controls.append(row);body.append(controls);
+const reset=document.createElement('button');reset.className='recipe';reset.textContent='VARSAYILAN AYARLARA DÖN';reset.onclick=()=>{state={...defaults};save();apply();open()};body.append(reset);
+const close=document.createElement('button');close.className='recipe';close.textContent='DEVAM ET';close.onclick=()=>{document.getElementById('panel').hidden=true};body.append(close);
+document.getElementById('panelTitle').textContent='OYUN AYARLARI';document.getElementById('panel').hidden=false;}
+window.addEventListener('ws-back-button',()=>{const panel=document.getElementById('panel'),welcome=document.getElementById('welcome');if(panel&&!panel.hidden){panel.hidden=true;return}if(welcome?.hidden)open();else if(welcome)welcome.hidden=false});
+load();WS.settings={open,apply,get state(){return {...state}}};
+})();
