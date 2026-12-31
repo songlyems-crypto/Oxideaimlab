@@ -1,11 +1,11 @@
 # WILDLAND SURVIVAL 2.2.0 — Release Candidate Checklist
 
 ## Automated gates
-- [ ] Project integrity and JavaScript syntax checks pass.
-- [ ] Clean Android Gradle build passes.
-- [ ] APK archive integrity check passes.
-- [ ] APK contains the local HTML entry point, Three.js runtime and gameplay modules.
-- [ ] GitHub Actions publishes the installable debug APK artifact.
+- [x] Project integrity and JavaScript syntax checks pass.
+- [x] Clean Android Gradle build passes.
+- [x] APK archive integrity check passes.
+- [x] APK contains the local HTML entry point, Three.js runtime and gameplay modules.
+- [x] GitHub Actions publishes the installable debug APK artifact.
 
 ## Manual acceptance gates
 - [ ] Install and launch on a physical Android device.
@@ -18,4 +18,4 @@
 - [ ] Build and verify a separately signed release APK before public distribution.
 
 ## Current release status
-**Candidate — not approved for public release.** Automated CI cannot replace physical-device testing. The current workflow produces a debug APK; signing, installation and two-client acceptance must be completed separately.
+**Candidate — not approved for public release.** Automated gates passed on commit `2f8e692`; physical-device testing remains open. The current workflow produces a debug APK; signing, installation and two-client acceptance must be completed separately.
