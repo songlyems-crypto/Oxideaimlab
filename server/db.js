@@ -159,36 +159,46 @@ async function loadGameState(playerId, serverId) {
   const r=await pool.query("SELECT data,updated_at FROM player_game_saves WHERE player_id=$1 AND server_id=$2",[playerId,serverId]);if(r.rows[0])return{data:r.rows[0].data,updatedAt:r.rows[0].updated_at,recovered:false};const backup=await pool.query('SELECT data,saved_at FROM player_game_save_backups WHERE player_id=$1 AND server_id=$2 ORDER BY saved_at DESC,id DESC LIMIT 1',[playerId,serverId]);return backup.rows[0]?{data:backup.rows[0].data,updatedAt:backup.rows[0].saved_at,recovered:true}:null;
 }
 
+async function writeSecurityAudit(eventType,playerId=null,emailHash=null,ipMasked=null,ipHash=null) {
+ const pool=accountPool();if(!pool||!ready.has(SERVER_IDS[0]))return false;
+ await pool.query("INSERT INTO security_audit_logs(event_type,player_id,email_hash,ip_masked,ip_hash) VALUES($1,$2,$3,$4,$5)",[eventType,playerId,emailHash,ipMasked,ipHash]);
+ await pool.query("DELETE FROM security_audit_logs WHERE created_at < NOW() - INTERVAL '90 days'");return true;
+}
+async function readSecurityAudit(limit=100) {
+ const pool=accountPool();if(!pool||!ready.has(SERVER_IDS[0]))throw new Error("DATABASE_UNAVAILABLE");
+ const n=Math.max(1,Math.min(200,Number(limit)||100));
+ const r=await pool.query("SELECT id,event_type,player_id,email_hash,ip_masked,ip_hash,created_at FROM security_audit_logs ORDER BY created_at DESC LIMIT $1",[n]);return r.rows;
+}
 async function close() {
   await Promise.allSettled(Array.from(new Set(poolsByUrl.values()), pool => pool.end()));
 }
 
 function accountPool() { return poolFor(SERVER_IDS[0]); }
-async function createAccount(username, passwordHash, salt) {
+async function createAccount(username, email, passwordHash, salt) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
   const client=await pool.connect(); const playerId=crypto.randomUUID();
   try {
     await client.query("BEGIN");
     await client.query("INSERT INTO players(id,display_name) VALUES($1,$2)",[playerId,username]);
-    await client.query("INSERT INTO accounts(player_id,username,password_hash,password_salt,profile) VALUES($1,$2,$3,$4,$5::jsonb)",[playerId,username.toLowerCase(),passwordHash,salt,JSON.stringify({name:username,preset:"traveler"})]);
+    await client.query("INSERT INTO accounts(player_id,username,email,password_hash,password_salt,profile) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[playerId,username.toLowerCase(),email.toLowerCase(),passwordHash,salt,JSON.stringify({name:username,preset:"traveler"})]);
     await client.query("COMMIT");
     return {playerId,profile:{name:username,preset:"traveler"}};
-  } catch(error) { await client.query("ROLLBACK"); if(error.code==="23505") throw new Error("USERNAME_TAKEN"); throw error; }
+  } catch(error) { await client.query("ROLLBACK"); if(error.code==="23505") throw new Error(error.constraint==="accounts_email_unique_idx"?"EMAIL_TAKEN":"USERNAME_TAKEN"); throw error; }
   finally { client.release(); }
 }
 async function findAccount(username) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
-  const r=await pool.query("SELECT player_id,username,password_hash,password_salt,profile FROM accounts WHERE username=$1",[username.toLowerCase()]);
+  const r=await pool.query("SELECT player_id,username,email,password_hash,password_salt,profile FROM accounts WHERE username=$1 OR LOWER(email)=$1 LIMIT 1",[username.toLowerCase()]);
   return r.rows[0]||null;
 }
 async function createAccountSession(playerId, tokenHash, expiresAt) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
   await pool.query("INSERT INTO account_sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)",[tokenHash,playerId,expiresAt]);
 }
-async function rotateAccountSession(oldHash,newHash,expiresAt) { const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error('DATABASE_UNAVAILABLE'); const changed=await pool.query('UPDATE account_sessions AS s SET token_hash=$2,expires_at=$3 FROM accounts AS a WHERE s.player_id=a.player_id AND s.token_hash=$1 AND s.expires_at>NOW() RETURNING a.player_id,a.username,a.profile',[oldHash,newHash,expiresAt]); return changed.rows[0]||null; }
+async function rotateAccountSession(oldHash,newHash,expiresAt) { const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error('DATABASE_UNAVAILABLE'); const changed=await pool.query('UPDATE account_sessions AS s SET token_hash=$2,expires_at=$3 FROM accounts AS a WHERE s.player_id=a.player_id AND s.token_hash=$1 AND s.expires_at>NOW() RETURNING a.player_id,a.username,a.email,a.profile',[oldHash,newHash,expiresAt]); return changed.rows[0]||null; }
 async function getAccountSession(tokenHash) {
   const pool=accountPool(); if(!pool||!ready.has(SERVER_IDS[0])) throw new Error("DATABASE_UNAVAILABLE");
-  const r=await pool.query("SELECT a.player_id,a.username,a.profile FROM account_sessions s JOIN accounts a ON a.player_id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash]);
+  const r=await pool.query("SELECT a.player_id,a.username,a.email,a.profile FROM account_sessions s JOIN accounts a ON a.player_id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash]);
   return r.rows[0]||null;
 }
 async function deleteAccountSession(tokenHash) {
@@ -202,4 +212,4 @@ async function updateAccountProfile(playerId, profile) {
   return true;
 }
 
-module.exports = { createAccount, findAccount, createAccountSession, getAccountSession, rotateAccountSession, deleteAccountSession, updateAccountProfile, saveGameState, loadGameState, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, loadWorldObjects, upsertWorldObject, saveWorldResourceState, loadWorldResourceStates, close, SERVER_IDS };
+module.exports = { writeSecurityAudit, readSecurityAudit, createAccount, findAccount, createAccountSession, getAccountSession, rotateAccountSession, deleteAccountSession, updateAccountProfile, saveGameState, loadGameState, initializeDatabase, health, savePlayerSnapshot, loadPlayerSnapshot, getSleepingPlayers, loadWorldStructures, saveWorldStructure, removeWorldStructure, loadWorldObjects, upsertWorldObject, saveWorldResourceState, loadWorldResourceStates, close, SERVER_IDS };
