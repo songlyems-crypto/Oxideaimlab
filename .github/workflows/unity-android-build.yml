@@ -1,0 +1,93 @@
+name: WILDLAND SURVIVAL - Unity Android APK
+
+on:
+  push:
+    branches: [unity-migration]
+    paths:
+      - 'unity/**'
+      - '.github/workflows/unity-android-build.yml'
+  pull_request:
+    branches: [unity-migration]
+    paths:
+      - 'unity/**'
+      - '.github/workflows/unity-android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  license-check:
+    name: Check Unity build credentials
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Check required secrets without exposing their values
+        id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        shell: bash
+        run: |
+          if [[ -n "$UNITY_LICENSE" && -n "$UNITY_EMAIL" && -n "$UNITY_PASSWORD" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Unity credentials are configured."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Unity build skipped: add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in repository Actions secrets."
+            {
+              echo "## Android APK build not started"
+              echo "The workflow is installed, but Unity Personal license secrets are not configured."
+              echo "Add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD under repository Settings → Secrets and variables → Actions, then run this workflow again."
+              echo "Never put these values in source files or chat."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build-android:
+    name: Build Android APK
+    needs: license-check
+    if: needs.license-check.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: Unity-Library-Android-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+          restore-keys: |
+            Unity-Library-Android-
+
+      - name: Build WILDLAND SURVIVAL APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity
+          unityVersion: auto
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildMethod: WildlandSurvival.Editor.WildlandAndroidBuild.Build
+          buildsPath: build
+          buildName: WILDLAND-SURVIVAL
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WILDLAND-SURVIVAL-Android-APK
+          path: build/Android/*.apk
+          if-no-files-found: error
+          retention-days: 14
