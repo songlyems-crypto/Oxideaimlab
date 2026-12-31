@@ -26,6 +26,7 @@ jobs:
           test -f unity/Assets/Scripts/World/ResourceNode.cs
           test -f unity/Assets/Scripts/World/BuildingPlacement.cs
           test -f unity/Assets/Scripts/UI/SurvivalHud.cs
+          test -f unity/Assets/Scripts/Networking/WildlandBackendClient.cs
           python3 - <<'PY'
           import json
           p=json.load(open('unity/Packages/manifest.json'))
