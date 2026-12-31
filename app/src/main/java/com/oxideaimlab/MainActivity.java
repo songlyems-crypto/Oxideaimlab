@@ -17,8 +17,18 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle savedInstanceState) { super.onCreate(savedInstanceState); createGameView(savedInstanceState); }
 
     private void createGameView() { createGameView(null); }
+    private void disposeGameView() {
+        WebView old = webView;
+        webView = null;
+        if (old == null) return;
+        try {
+            old.stopLoading();
+            if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old);
+            old.destroy();
+        } catch (Exception ignored) {}
+    }
     private void createGameView(Bundle savedState) {
-        if (webView != null) { try { webView.destroy(); } catch (Exception ignored) {} }
+        disposeGameView();
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -45,5 +55,5 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle outState) { if (webView != null) webView.saveState(outState); super.onSaveInstanceState(outState); }
     @Override public void onLowMemory() { super.onLowMemory(); if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('ws-low-memory'))", null); }
     @Override public void onTrimMemory(int level) { super.onTrimMemory(level); if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('ws-low-memory'))", null); }
-    @Override protected void onDestroy() { if (webView != null) { webView.stopLoading(); webView.destroy(); webView = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { disposeGameView(); super.onDestroy(); }
 }
