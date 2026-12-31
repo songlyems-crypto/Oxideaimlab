@@ -11,6 +11,10 @@ import android.webkit.WebViewClient;
 import android.webkit.RenderProcessGoneDetail;
 import android.view.ViewGroup;
 import android.content.ComponentCallbacks2;
+import android.util.Log;
+import android.webkit.ConsoleMessage;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -33,16 +37,34 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
         settings.setSupportZoom(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(Build.VERSION.SDK_INT >= 26 ? new CrashAwareWebViewClient() : new WebViewClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(ConsoleMessage message) {
+                Log.d("WILDLAND_WEB", message.message() + " -- " + message.sourceId() + ":" + message.lineNumber());
+                return true;
+            }
+        });
+        webView.setWebViewClient(Build.VERSION.SDK_INT >= 26 ? new CrashAwareWebViewClient() : new LoggingWebViewClient());
         setContentView(webView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (savedState == null || webView.restoreState(savedState) == null) webView.loadUrl("file:///android_asset/index.html");
     }
 
+    private class LoggingWebViewClient extends WebViewClient {
+        @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            super.onReceivedError(view, request, error);
+            Log.e("WILDLAND_WEB", "Web resource error: " + error.getDescription() + " URL=" + request.getUrl());
+        }
+        @Override public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+            super.onReceivedError(view, errorCode, description, failingUrl);
+            Log.e("WILDLAND_WEB", "Web error " + errorCode + ": " + description + " URL=" + failingUrl);
+        }
+    }
+
     @TargetApi(26)
-    private class CrashAwareWebViewClient extends WebViewClient {
+    private class CrashAwareWebViewClient extends LoggingWebViewClient {
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             if (view != webView) return true;
             createGameView();
