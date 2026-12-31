@@ -24,6 +24,15 @@ const world=read('js/world.js'),network=read('js/network.js'),server=read('serve
 const engine=read('js/engine.js');
 assert.match(engine,/lowMemory=false,shadowClock=0/,'Shadow clock must be initialized before the render loop');
 assert.ok(engine.includes("$('jump').onclick=()=>{WS.runtime?.player.jump();WS.audio?.effect('jump')};"),'Jump audio must only play after the jump control is pressed');
+const inventory=read('js/inventory.js'),account=read('js/account.js'),build=read('js/build.js'),networkClient=read('js/network.js'),ui=read('js/ui.js');
+assert.ok(engine.includes('if(!start())return;'),'Boot must stop when WebGL startup fails');
+assert.ok(networkClient.includes('function makeId()')&&networkClient.includes("typeof ctx.roundRect==='function'"),'Network must support older Android WebView APIs');
+assert.ok(inventory.includes('Number.isFinite(toolDurability[k])?toolDurability[k]:100')&&inventory.includes('savedDurability'),'Tool durability must preserve zero and restore from storage');
+assert.ok(account.includes("error.code=data.error||'REQUEST_FAILED'")&&account.includes('WS.network?.selectedServerId'),'Account must retain session error codes and selected server');
+assert.ok(build.includes('function disposePreview()'),'Build preview geometry must be disposed');
+assert.ok(ui.includes("b.textContent=inv.names[k]+'\\n'+v+' adet"),'Inventory item labels must use real line breaks');
+assert.ok(server.includes('Math.min(3,input.environment.weatherIndex)')&&server.includes('sendWorldSnapshot(ws,serverId)'),'Server must preserve all weather states and send initial world snapshot');
+assert.equal((server.match(/JSON\\.parse\\(raw\\.toString\\(\\)\\)/g)||[]).length,1,'WebSocket payload should be parsed once');
 assert.ok(world.includes('snapshotResources')&&world.includes('applyResourceUpdate'),'World resource persistence/sync API missing');
 assert.ok(network.includes('world_resource_snapshot')&&network.includes('world_resource_update'),'Client resource sync handlers missing');
 assert.ok(server.includes("msg.type==='resource_gather'")&&server.includes('MOVEMENT_UPDATE_REJECTED'),'Server world-state validation missing');
