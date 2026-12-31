@@ -28,7 +28,13 @@ async function accountFromRequest(req) {
   const token=bearer(req); if(!token)return null;
   return database.getAccountSession(crypto.createHash("sha256").update(token).digest("hex"));
 }
-const authAttempts = new Map(),saveAttempts=new Map();function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}recent.push(now);saveAttempts.set(ip,recent);if(saveAttempts.size>5000)for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);return true}
+const auditHashSecret=process.env.AUDIT_HASH_SECRET||"";
+function auditIp(req){const x=req.headers["x-forwarded-for"];const ip=typeof x==="string"?x.split(",")[0].trim():req.socket.remoteAddress||"";return ip.replace(/^::ffff:/,"").slice(0,64)}
+function maskIp(ip){if(/^\d{1,3}(\.\d{1,3}){3}$/.test(ip))return ip.split(".").slice(0,3).join(".")+".0";if(ip.includes(":"))return ip.split(":").slice(0,4).join(":")+":*";return "unavailable"}
+function digestAudit(v){return auditHashSecret?crypto.createHmac("sha256",auditHashSecret).update(v).digest("hex"):null}
+async function recordAudit(req,event,playerId=null,email=null){const ip=auditIp(req);await database.writeSecurityAudit(event,playerId,email?digestAudit(email.toLowerCase()):null,maskIp(ip),digestAudit(ip))}
+function safeTokenEqual(a,b){if(typeof a!=="string"||typeof b!=="string"||!a||!b)return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)}
+\nconst authAttempts = new Map(),saveAttempts=new Map();function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}recent.push(now);saveAttempts.set(ip,recent);if(saveAttempts.size>5000)for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);return true}
 function sanitizeSaveData(input) {
   const out={}, itemKeys=new Set(['wood','stone','fiber','ore','metal','axe','pickaxe','campfire','torch','storage','cloth','food','cleanWater']);
   if(input.inventory&&typeof input.inventory==='object'&&!Array.isArray(input.inventory)){const items=input.inventory.items&&typeof input.inventory.items==='object'?input.inventory.items:{},clean={};for(const key of itemKeys)if(Number.isFinite(items[key]))clean[key]=Math.max(0,Math.min(9999,Math.floor(items[key])));out.inventory={items:clean,hotbar:Array.isArray(input.inventory.hotbar)?Array.from({length:6},(_,i)=>itemKeys.has(input.inventory.hotbar[i])?input.inventory.hotbar[i]:null):[],toolDurability:{axe:Number.isFinite(input.inventory.toolDurability?.axe)?Math.max(0,Math.min(100,input.inventory.toolDurability.axe)):100,pickaxe:Number.isFinite(input.inventory.toolDurability?.pickaxe)?Math.max(0,Math.min(100,input.inventory.toolDurability.pickaxe)):100}};}
@@ -42,6 +48,12 @@ function sanitizeSaveData(input) {
 async function handleApi(req,res) {
   const path=new URL(req.url,"http://localhost").pathname;
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-headers":"content-type, authorization","access-control-allow-methods":"GET, POST, PUT, OPTIONS"});res.end();return true;}
+  if(path==="/admin/audit"&&req.method==="GET"){
+    const expected=process.env.ADMIN_AUDIT_TOKEN||"",supplied=(req.headers.authorization||"").replace(/^Bearer /i,"");
+    if(!safeTokenEqual(supplied,expected)){sendJson(res,403,{error:"FORBIDDEN"});return true;}
+    try{sendJson(res,200,{logs:await database.readSecurityAudit(new URL(req.url,"http://localhost").searchParams.get("limit")),retentionDays:90})}
+    catch(error){sendJson(res,503,{error:error.message||"AUDIT_UNAVAILABLE"})}return true;
+  }
   if(path.startsWith("/auth/")) {
     const ip=(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"unknown").toString().split(",")[0].trim();
     const recent=(authAttempts.get(ip)||[]).filter(t=>Date.now()-t<60000);
@@ -49,30 +61,30 @@ async function handleApi(req,res) {
     recent.push(Date.now());authAttempts.set(ip,recent);if(authAttempts.size>5000)for(const[key,times]of authAttempts)if(!times.some(t=>Date.now()-t<60000))authAttempts.delete(key);
     try {
       if(path==="/auth/register"&&req.method==="POST") {
-        const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",password=typeof body.password==="string"?body.password:"";
-        if(!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {sendJson(res,400,{error:"USERNAME_INVALID",message:"Kullanıcı adı 3-18 karakter olmalı; harf, rakam ve alt çizgi kullan."});return true;}
+        const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",email=typeof body.email==="string"?body.email.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
+        if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254){await recordAudit(req,"register_rejected",null,email||null);sendJson(res,400,{error:"EMAIL_INVALID",message:"Geçerli bir e-posta adresi gir."});return true;}\n        if(!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {sendJson(res,400,{error:"USERNAME_INVALID",message:"Kullanıcı adı 3-18 karakter olmalı; harf, rakam ve alt çizgi kullan."});return true;}
         if(Buffer.byteLength(password,"utf8")<10||Buffer.byteLength(password,"utf8")>72) {sendJson(res,400,{error:"PASSWORD_INVALID",message:"Parola 10-72 bayt uzunluğunda olmalı."});return true;}
         const salt=crypto.randomBytes(16).toString("hex"),hash=(await scrypt(password,salt)).toString("hex");
-        const account=await database.createAccount(username,hash,salt);
+        const account=await database.createAccount(username,email,hash,salt);await recordAudit(req,"register_success",account.playerId,email);
         const token=crypto.randomBytes(32).toString("hex"),expiresAt=new Date(Date.now()+7*24*60*60*1000);
         await database.createAccountSession(account.playerId,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
-        sendJson(res,201,{token,playerKey:account.playerId,username,profile:account.profile,expiresAt});return true;
+        sendJson(res,201,{token,playerKey:account.playerId,username,email,profile:account.profile,expiresAt});return true;
       }
       if(path==="/auth/login"&&req.method==="POST") {
-        const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",password=typeof body.password==="string"?body.password:"";
+        const body=await readJson(req),username=typeof body.login==="string"?body.login.trim().toLowerCase():typeof body.username==="string"?body.username.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
         if(!username||!password||Buffer.byteLength(password,"utf8")>72){sendJson(res,400,{error:"CREDENTIALS_INVALID",message:"Kullanıcı adı veya parola geçersiz."});return true;}
         const account=await database.findAccount(username);
-        if(!account){sendJson(res,401,{error:"LOGIN_FAILED",message:"Kullanıcı adı veya parola hatalı."});return true;}
+        if(!account){await recordAudit(req,"login_failed");sendJson(res,401,{error:"LOGIN_FAILED",message:"E-posta/kullanıcı adı veya parola hatalı."});return true;}
         const candidate=await scrypt(password,account.password_salt),expected=Buffer.from(account.password_hash,"hex");
-        if(candidate.length!==expected.length||!crypto.timingSafeEqual(candidate,expected)){sendJson(res,401,{error:"LOGIN_FAILED",message:"Kullanıcı adı veya parola hatalı."});return true;}
+        if(candidate.length!==expected.length||!crypto.timingSafeEqual(candidate,expected)){await recordAudit(req,"login_failed",account.player_id,account.email);sendJson(res,401,{error:"LOGIN_FAILED",message:"E-posta/kullanıcı adı veya parola hatalı."});return true;}\n        await recordAudit(req,"login_success",account.player_id,account.email);
         const token=crypto.randomBytes(32).toString("hex"),expiresAt=new Date(Date.now()+7*24*60*60*1000);
         await database.createAccountSession(account.player_id,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
-        sendJson(res,200,{token,playerKey:account.player_id,username:account.username,profile:account.profile,expiresAt});return true;
+        sendJson(res,200,{token,playerKey:account.player_id,username:account.username,email:account.email,profile:account.profile,expiresAt});return true;
       }
       if(path==="/auth/refresh"&&req.method==="POST") { const current=bearer(req);if(!current){sendJson(res,401,{error:'SESSION_INVALID'});return true;}const next=crypto.randomBytes(32).toString('hex'),expiresAt=new Date(Date.now()+7*24*60*60*1000),account=await database.rotateAccountSession(crypto.createHash('sha256').update(current).digest('hex'),crypto.createHash('sha256').update(next).digest('hex'),expiresAt);if(!account){sendJson(res,401,{error:'SESSION_INVALID'});return true;}sendJson(res,200,{token:next,playerKey:account.player_id,username:account.username,profile:account.profile,expiresAt});return true;}
       if(path==="/auth/me"&&req.method==="GET") {
         const account=await accountFromRequest(req);if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
-        sendJson(res,200,{playerKey:account.player_id,username:account.username,profile:account.profile});return true;
+        sendJson(res,200,{playerKey:account.player_id,username:account.username,email:account.email,profile:account.profile});return true;
       }
       if(path==="/auth/profile"&&req.method==="PUT") {
         const account=await accountFromRequest(req);if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
@@ -83,12 +95,12 @@ async function handleApi(req,res) {
         sendJson(res,200,{profile});return true;
       }
       if(path==="/auth/logout"&&req.method==="POST") {
-        const token=bearer(req);if(token)await database.deleteAccountSession(crypto.createHash("sha256").update(token).digest("hex"));
+        const token=bearer(req),account=await accountFromRequest(req);if(token)await database.deleteAccountSession(crypto.createHash("sha256").update(token).digest("hex"));if(account)await recordAudit(req,"logout",account.player_id,account.email);
         sendJson(res,200,{ok:true});return true;
       }
       sendJson(res,404,{error:"NOT_FOUND"});return true;
     } catch(error) {
-      const status=error.message==="USERNAME_TAKEN"?409:error.message==="DATABASE_UNAVAILABLE"?503:error.message==="BODY_TOO_LARGE"?413:400;
+      const status=(error.message==="USERNAME_TAKEN"||error.message==="EMAIL_TAKEN")?409:error.message==="DATABASE_UNAVAILABLE"?503:error.message==="BODY_TOO_LARGE"?413:400;
       sendJson(res,status,{error:error.message||"REQUEST_FAILED"});return true;
     }
   }
