@@ -1,0 +1,25 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const exists=p=>fs.existsSync(path.join(root,p));
+const html=read('index.html');
+const scripts=[...html.matchAll(/<script\\s+src=["']([^"']+)["']/g)].map(m=>m[1].replace(/^\\.\\//,''));
+assert.ok(scripts.length>=10,'Game script list looks incomplete');
+for(const file of scripts){assert.ok(exists(file),'Missing HTML script: '+file);if(file.endsWith('.js'))execFileSync(process.execPath,['--check',path.join(root,file)],{stdio:'inherit'});}
+for(const dir of ['js','css','assets/textures/terrain','assets/models/environment','assets/audio/ambience'])assert.ok(exists(dir),'Missing packaged game directory: '+dir);
+for(const file of fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')))execFileSync(process.execPath,['--check',path.join(root,'js',file)],{stdio:'inherit'});
+for(const file of fs.readdirSync(path.join(root,'server')).filter(f=>f.endsWith('.js')))execFileSync(process.execPath,['--check',path.join(root,'server',file)],{stdio:'inherit'});
+const manifest=JSON.parse(read('release/manifest.json'));
+assert.equal(manifest.product,'WILDLAND SURVIVAL');
+assert.ok(manifest.releaseVersion&&manifest.androidVersionCode>0);
+const world=read('js/world.js'),network=read('js/network.js'),server=read('server/server.js'),db=read('server/db.js');
+assert.ok(world.includes('snapshotResources')&&world.includes('applyResourceUpdate'),'World resource persistence/sync API missing');
+assert.ok(network.includes('world_resource_snapshot')&&network.includes('world_resource_update'),'Client resource sync handlers missing');
+assert.ok(server.includes("msg.type==='resource_gather'")&&server.includes('MOVEMENT_UPDATE_REJECTED'),'Server world-state validation missing');
+assert.ok(db.includes('saveWorldResourceState')&&db.includes('player_game_save_backups'),'Database recovery/sync functions missing');
+assert.ok(html.includes('./js/quests.js'),'Quest module is not loaded by index.html');
+console.log('WILDLAND SURVIVAL validation passed: '+scripts.length+' HTML scripts, JavaScript syntax, required assets, multiplayer resource sync and release metadata.');
