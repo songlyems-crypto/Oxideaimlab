@@ -14,10 +14,14 @@ namespace WildlandSurvival.Editor
  public static class WildlandStarterSceneGenerator
  {
   const string Folder="Assets/Scenes",PathName=Folder+"/WildlandPrototype.unity";
+  const string TerrainAssetPath=Folder+"/WildlandTerrain.asset";
+  const string MaterialFolder="Assets/Materials";
   [MenuItem("Wildland Survival/Create Starter Scene")]
   public static void CreateStarterScene()
   {
    if(!Directory.Exists(Folder))Directory.CreateDirectory(Folder);
+   if(!Directory.Exists(MaterialFolder))Directory.CreateDirectory(MaterialFolder);
+   AssetDatabase.Refresh();
    Scene scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
    RenderSettings.ambientSkyColor=new Color(.43f,.57f,.70f);
@@ -28,7 +32,9 @@ namespace WildlandSurvival.Editor
    var sun=new GameObject("Sun - Outdoor Lighting");var light=sun.AddComponent<Light>();
    light.type=LightType.Directional;light.intensity=1.15f;light.color=new Color(1f,.91f,.79f);light.shadows=LightShadows.Soft;
    sun.transform.rotation=Quaternion.Euler(38,-28,0);
+   if(AssetDatabase.LoadAssetAtPath<TerrainData>(TerrainAssetPath)!=null)AssetDatabase.DeleteAsset(TerrainAssetPath);
    var data=new TerrainData{heightmapResolution=257,size=new Vector3(320,42,320)};
+   AssetDatabase.CreateAsset(data,TerrainAssetPath);
    var heights=new float[257,257];
    for(int z=0;z<257;z++)for(int x=0;x<257;x++){
     float nx=x/256f,nz=z/256f;
@@ -81,7 +87,15 @@ namespace WildlandSurvival.Editor
    var node=root.AddComponent<ResourceNode>();var so=new SerializedObject(node);
    so.FindProperty("resourceType").enumValueIndex=(int)type;so.ApplyModifiedPropertiesWithoutUndo();
   }
-  static Material Mat(string n,Color c){var shader=Shader.Find("Universal Render Pipeline/Lit");if(shader==null)shader=Shader.Find("Standard");return new Material(shader){name=n,color=c};}
+  static Material Mat(string n,Color c){
+   string safe=n.Replace("/","-").Replace("\\","-");
+   string path=MaterialFolder+"/"+safe+".mat";
+   var existing=AssetDatabase.LoadAssetAtPath<Material>(path);
+   if(existing!=null){existing.color=c;EditorUtility.SetDirty(existing);return existing;}
+   var shader=Shader.Find("Universal Render Pipeline/Lit");if(shader==null)shader=Shader.Find("Standard");
+   var material=new Material(shader){name=n,color=c};
+   AssetDatabase.CreateAsset(material,path);return material;
+  }
  }
 }
 #endif
