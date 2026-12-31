@@ -2,7 +2,7 @@ name: Server checks
 
 on:
   push:
-    branches: [main, "fix/**"]
+    branches: [main, "fix/**", "v2-rust-core"]
     paths:
       - "server/**"
       - ".github/workflows/server-check.yml"
