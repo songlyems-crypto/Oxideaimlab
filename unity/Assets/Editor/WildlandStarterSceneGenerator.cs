@@ -44,9 +44,12 @@ namespace WildlandSurvival.Editor
     heights[z,x]=Mathf.Clamp01(.025f+hills+ridges+detail);
    }
    data.SetHeights(0,0,heights);
+   data.terrainLayers=CreateTerrainLayers();
+   data.alphamapResolution=128;
    var terrainObj=Terrain.CreateTerrainGameObject(data);terrainObj.name="Wilderness Terrain";
    var terrain=terrainObj.GetComponent<Terrain>();terrain.heightmapPixelError=10;terrain.basemapDistance=650;
    terrain.drawInstanced=true;terrain.treeDistance=220;terrain.detailObjectDistance=70;
+   ApplyTerrainSplat(data);
    var player=new GameObject("Player");float startY=terrain.SampleHeight(new Vector3(160,0,160));
    player.transform.position=new Vector3(160,startY+1.1f,160);
    var cc=player.AddComponent<CharacterController>();cc.height=1.8f;cc.radius=.32f;cc.center=new Vector3(0,.9f,0);
@@ -78,6 +81,54 @@ namespace WildlandSurvival.Editor
    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(PathName,true)};
    AssetDatabase.SaveAssets();Selection.activeGameObject=player;
    Debug.Log("Starter scene generated. Tree/resource meshes are placeholders; production art and terrain textures are still required.");
+  }
+  static TerrainLayer[] CreateTerrainLayers(){
+   const string textureFolder="Assets/Textures/Terrain";
+   if(!Directory.Exists("Assets/Textures"))Directory.CreateDirectory("Assets/Textures");
+   if(!Directory.Exists(textureFolder))Directory.CreateDirectory(textureFolder);
+   AssetDatabase.Refresh();
+   var grass=CreateTerrainTexture(textureFolder+"/Wildland_Grass.png",new Color(.20f,.31f,.13f),new Color(.34f,.40f,.19f));
+   var dirt=CreateTerrainTexture(textureFolder+"/Wildland_Dirt.png",new Color(.25f,.19f,.12f),new Color(.39f,.30f,.19f));
+   var rock=CreateTerrainTexture(textureFolder+"/Wildland_Rock.png",new Color(.27f,.28f,.27f),new Color(.48f,.47f,.43f));
+   return new[]{CreateTerrainLayer("Wildland Grass",grass),CreateTerrainLayer("Wildland Dirt",dirt),CreateTerrainLayer("Wildland Rock",rock)};
+  }
+  static Texture2D CreateTerrainTexture(string path,Color dark,Color light){
+   if(!File.Exists(path)){
+    var texture=new Texture2D(256,256,TextureFormat.RGB24,false,true);
+    var pixels=new Color[256*256];
+    for(int y=0;y<256;y++)for(int x=0;x<256;x++){
+     float n=Mathf.PerlinNoise(x*.035f,y*.035f)*.65f+Mathf.PerlinNoise(x*.11f+17,y*.11f+31)*.35f;
+     pixels[y*256+x]=Color.Lerp(dark,light,n);
+    }
+    texture.SetPixels(pixels);texture.Apply();
+    File.WriteAllBytes(path,texture.EncodeToPNG());Object.DestroyImmediate(texture);
+    AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate);
+   }
+   var importer=(TextureImporter)AssetImporter.GetAtPath(path);
+   if(importer!=null){importer.wrapMode=TextureWrapMode.Repeat;importer.filterMode=FilterMode.Bilinear;importer.mipmapEnabled=true;importer.SaveAndReimport();}
+   return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+  }
+  static TerrainLayer CreateTerrainLayer(string layerName,Texture2D texture){
+   string path="Assets/Materials/"+layerName.Replace(" ","")+".terrainlayer";
+   var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
+   if(existing!=null){existing.diffuseTexture=texture;existing.tileSize=new Vector2(18,18);EditorUtility.SetDirty(existing);return existing;}
+   var layer=new TerrainLayer{diffuseTexture=texture,tileSize=new Vector2(18,18)};
+   AssetDatabase.CreateAsset(layer,path);return layer;
+  }
+  static void ApplyTerrainSplat(TerrainData data){
+   int resolution=data.alphamapResolution;
+   var maps=new float[resolution,resolution,3];
+   for(int z=0;z<resolution;z++)for(int x=0;x<resolution;x++){
+    float u=x/(float)(resolution-1),v=z/(float)(resolution-1);
+    float steep=data.GetSteepness(u,v);
+    float height=data.GetInterpolatedHeight(u,v)/data.size.y;
+    float rock=Mathf.Clamp01(Mathf.InverseLerp(25f,48f,steep)+Mathf.InverseLerp(.57f,.78f,height)*.55f);
+    float dirt=(1f-rock)*Mathf.Clamp01(1f-Mathf.InverseLerp(.10f,.28f,height))*.62f;
+    float grass=Mathf.Max(.02f,1f-rock-dirt);
+    float total=grass+dirt+rock;
+    maps[z,x,0]=grass/total;maps[z,x,1]=dirt/total;maps[z,x,2]=rock/total;
+   }
+   data.SetAlphamaps(0,0,maps);
   }
   static void CreateResource(string n,ResourceNode.ResourceType type,Vector3 pos,PrimitiveType primitive,Color color,Terrain terrain){
    pos.y=terrain.SampleHeight(pos);var root=new GameObject(n);root.transform.position=pos;
