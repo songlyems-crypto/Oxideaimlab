@@ -88,7 +88,7 @@ namespace WildlandSurvival.Editor
     if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<17||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<27)continue;
     float y=terrain.SampleHeight(new Vector3(x,0,z));
     var tree=(GameObject)PrefabUtility.InstantiatePrefab(pinePrefab);
-    tree.name="Pine Tree";tree.transform.position=new Vector3(x,y,z);
+    tree.name="Pine Tree";tree.transform.position=new Vector3(x,y,z);MarkEnvironmentStatic(tree);
     float scale=Random.Range(.78f,1.42f);
     tree.transform.localScale=new Vector3(scale,Random.Range(.88f,1.28f)*scale,scale);
     tree.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(-2f,2f));
@@ -100,7 +100,7 @@ namespace WildlandSurvival.Editor
     if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<20||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<29)continue;
     float y=terrain.SampleHeight(new Vector3(x,0,z));
     var tree=(GameObject)PrefabUtility.InstantiatePrefab(broadleafPrefab);
-    tree.name="Broadleaf Tree";tree.transform.position=new Vector3(x,y,z);
+    tree.name="Broadleaf Tree";tree.transform.position=new Vector3(x,y,z);MarkEnvironmentStatic(tree);
     float scale=Random.Range(.85f,1.3f);
     tree.transform.localScale=new Vector3(scale,Random.Range(.9f,1.2f)*scale,scale);
     tree.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),0);
@@ -117,7 +117,7 @@ namespace WildlandSurvival.Editor
     var rock=GameObject.CreatePrimitive(PrimitiveType.Sphere);rock.name="Low Poly Forest Rock";
     rock.transform.position=new Vector3(x,y+.22f,z);
     rock.transform.localScale=new Vector3(Random.Range(.35f,1.15f),Random.Range(.25f,.72f),Random.Range(.35f,1.05f));
-    rock.transform.rotation=Random.rotation;rock.GetComponent<Renderer>().sharedMaterial=rockMaterials[Random.Range(0,rockMaterials.Length)];
+    rock.transform.rotation=Random.rotation;rock.GetComponent<Renderer>().sharedMaterial=rockMaterials[Random.Range(0,rockMaterials.Length)];\n    rock.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;MarkEnvironmentStatic(rock);
     Object.DestroyImmediate(rock.GetComponent<Collider>());
    }
    // Smaller pebble clusters add ground detail while keeping colliders disabled.
@@ -130,7 +130,7 @@ namespace WildlandSurvival.Editor
     pebble.transform.position=new Vector3(x,y+.035f,z);
     pebble.transform.localScale=new Vector3(Random.Range(.10f,.24f),Random.Range(.045f,.11f),Random.Range(.10f,.22f));
     pebble.transform.rotation=Quaternion.Euler(Random.Range(-12f,12f),Random.Range(0,360),Random.Range(-12f,12f));
-    pebble.GetComponent<Renderer>().sharedMaterial=pebbleMaterials[Random.Range(0,pebbleMaterials.Length)];
+    pebble.GetComponent<Renderer>().sharedMaterial=pebbleMaterials[Random.Range(0,pebbleMaterials.Length)];\n    pebble.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;MarkEnvironmentStatic(pebble);
     Object.DestroyImmediate(pebble.GetComponent<Collider>());
    }
    // Fallen timber gives the forest floor larger, readable landmarks.
@@ -144,7 +144,7 @@ namespace WildlandSurvival.Editor
     log.transform.position=new Vector3(x,y+.22f,z);
     log.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(78f,102f));
     log.transform.localScale=new Vector3(Random.Range(.13f,.19f),Random.Range(.65f,1.15f),Random.Range(.13f,.19f));
-    log.GetComponent<Renderer>().sharedMaterial=logMaterial;
+    log.GetComponent<Renderer>().sharedMaterial=logMaterial;\n    log.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;MarkEnvironmentStatic(log);
     Object.DestroyImmediate(log.GetComponent<Collider>());
    }
    // Small stylized mushrooms add color accents; all decorative colliders are removed.
@@ -171,7 +171,7 @@ namespace WildlandSurvival.Editor
     cap.transform.localPosition=new Vector3(0,.23f*scale,0);
     cap.transform.localScale=new Vector3(.22f*scale,.105f*scale,.22f*scale);
     cap.GetComponent<Renderer>().sharedMaterial=mushroomCaps[Random.Range(0,mushroomCaps.Length)];
-    Object.DestroyImmediate(cap.GetComponent<Collider>());
+    Object.DestroyImmediate(cap.GetComponent<Collider>());\n    stem.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;\n    cap.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;MarkEnvironmentStatic(mushroom);
    }
    // Scatter compact, combined-mesh bushes to add mid-ground vegetation without many draw calls.
    var bushMesh=CreateBushMesh();
@@ -188,7 +188,7 @@ namespace WildlandSurvival.Editor
     if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<12||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<25)continue;
     float y=terrain.SampleHeight(new Vector3(x,0,z));
     var bush=(GameObject)PrefabUtility.InstantiatePrefab(bushPrefab);
-    bush.name="Forest Bush";bush.transform.position=new Vector3(x,y,z);
+    bush.name="Forest Bush";bush.transform.position=new Vector3(x,y,z);MarkEnvironmentStatic(bush);
     float scale=Random.Range(.7f,1.35f);
     bush.transform.localScale=new Vector3(scale,Random.Range(.7f,1.05f)*scale,scale);
     bush.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),0);
@@ -201,6 +201,11 @@ namespace WildlandSurvival.Editor
    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(PathName,true)};
    AssetDatabase.SaveAssets();Selection.activeGameObject=player;
    Debug.Log("WILDLAND SURVIVAL starter scene generated with procedural terrain, sky, lake, grass, mixed trees, bushes, rocks, fallen logs and mushrooms. Art remains a prototype.");
+  }
+  static void MarkEnvironmentStatic(GameObject root){
+   var flags=StaticEditorFlags.BatchingStatic|StaticEditorFlags.OccludeeStatic;
+   foreach(Transform child in root.GetComponentsInChildren<Transform>(true))
+    GameObjectUtility.SetStaticEditorFlags(child.gameObject,flags);
   }
   static void ConfigureSkyAndLighting(){
    var skyShader=Shader.Find("Skybox/Procedural");
