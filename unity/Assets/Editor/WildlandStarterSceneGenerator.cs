@@ -92,6 +92,26 @@ namespace WildlandSurvival.Editor
     rock.transform.rotation=Random.rotation;rock.GetComponent<Renderer>().sharedMaterial=rockMaterial;
     Object.DestroyImmediate(rock.GetComponent<Collider>());
    }
+   // Scatter compact, combined-mesh bushes to add mid-ground vegetation without many draw calls.
+   var bushMesh=CreateBushMesh();
+   var bushObject=new GameObject("Wildland Bush Mesh Asset");
+   var bushFilter=bushObject.AddComponent<MeshFilter>();bushFilter.sharedMesh=bushMesh;
+   var bushRenderer=bushObject.AddComponent<MeshRenderer>();
+   bushRenderer.sharedMaterial=Mat("Forest Bush",new Color(.16f,.29f,.12f));
+   bushRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   string bushPrefabPath="Assets/Models/WildlandBush.prefab";
+   var bushPrefab=PrefabUtility.SaveAsPrefabAsset(bushObject,bushPrefabPath);
+   Object.DestroyImmediate(bushObject);
+   for(int i=0;i<95;i++){
+    float x=Random.Range(7,313),z=Random.Range(7,313);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<12)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));
+    var bush=(GameObject)PrefabUtility.InstantiatePrefab(bushPrefab);
+    bush.name="Forest Bush";bush.transform.position=new Vector3(x,y,z);
+    float scale=Random.Range(.7f,1.35f);
+    bush.transform.localScale=new Vector3(scale,Random.Range(.7f,1.05f)*scale,scale);
+    bush.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),0);
+   }
    var hud=new GameObject("Survival HUD");var hudComp=hud.AddComponent<SurvivalHud>();
    var so=new SerializedObject(hudComp);so.FindProperty("stats").objectReferenceValue=player.GetComponent<SurvivalStats>();
    so.FindProperty("inventory").objectReferenceValue=player.GetComponent<SurvivalInventory>();
@@ -99,7 +119,7 @@ namespace WildlandSurvival.Editor
    EditorSceneManager.SaveScene(scene,PathName);
    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(PathName,true)};
    AssetDatabase.SaveAssets();Selection.activeGameObject=player;
-   Debug.Log("Starter scene generated. Tree/resource meshes are placeholders; production art and terrain textures are still required.");
+   Debug.Log("WILDLAND SURVIVAL starter scene generated with procedural terrain, terrain layers, instanced grass, pine trees, bushes and rocks. Art remains a prototype.");
   }
   static TerrainLayer[] CreateTerrainLayers(){
    const string textureFolder="Assets/Textures/Terrain";
@@ -187,6 +207,29 @@ namespace WildlandSurvival.Editor
     maps[z,x,0]=grass/total;maps[z,x,1]=dirt/total;maps[z,x,2]=rock/total;
    }
    data.SetAlphamaps(0,0,maps);
+  }
+  static Mesh CreateBushMesh(){
+   const string meshPath="Assets/Models/WildlandBush.mesh";
+   if(!Directory.Exists("Assets/Models"))Directory.CreateDirectory("Assets/Models");
+   var existing=AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+   if(existing!=null)AssetDatabase.DeleteAsset(meshPath);
+   var parts=new System.Collections.Generic.List<CombineInstance>();
+   var temp=new System.Collections.Generic.List<GameObject>();
+   Vector3[] offsets={new Vector3(-.30f,0,0),new Vector3(.28f,.02f,.08f),new Vector3(0,.12f,-.25f),new Vector3(.02f,.20f,.20f)};
+   Vector3[] scales={new Vector3(.62f,.55f,.62f),new Vector3(.58f,.62f,.58f),new Vector3(.58f,.52f,.58f),new Vector3(.52f,.58f,.52f)};
+   for(int i=0;i<offsets.Length;i++){
+    var part=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+    part.transform.position=offsets[i];part.transform.localScale=scales[i];
+    var filter=part.GetComponent<MeshFilter>();
+    parts.Add(new CombineInstance{mesh=filter.sharedMesh,transform=part.transform.localToWorldMatrix});
+    temp.Add(part);
+   }
+   var mesh=new Mesh{name="Wildland Low Poly Bush"};
+   mesh.CombineMeshes(parts.ToArray(),true,true);
+   mesh.RecalculateBounds();mesh.RecalculateNormals();
+   foreach(var part in temp)Object.DestroyImmediate(part);
+   AssetDatabase.CreateAsset(mesh,meshPath);
+   return mesh;
   }
   static Mesh CreatePineMesh(){
    const string meshPath="Assets/Models/WildlandPine.mesh";
