@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS players (
 CREATE TABLE IF NOT EXISTS accounts (
   player_id UUID PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
   username VARCHAR(18) NOT NULL UNIQUE,
+  email VARCHAR(254),
   password_hash VARCHAR(128) NOT NULL,
   password_salt VARCHAR(64) NOT NULL,
   profile JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -117,3 +118,13 @@ CREATE TABLE IF NOT EXISTS world_objects (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS world_objects_server_idx ON world_objects(server_id,created_at);
+
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS email VARCHAR(254);
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_email_unique_idx ON accounts (LOWER(email)) WHERE email IS NOT NULL;
+CREATE TABLE IF NOT EXISTS security_audit_logs (
+ id BIGSERIAL PRIMARY KEY,event_type VARCHAR(40) NOT NULL,
+ player_id UUID REFERENCES players(id) ON DELETE SET NULL,
+ email_hash CHAR(64),ip_masked VARCHAR(64),ip_hash CHAR(64),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS security_audit_logs_created_idx ON security_audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS security_audit_logs_player_idx ON security_audit_logs(player_id,created_at DESC);
