@@ -20,6 +20,7 @@ tasks.register('copyGameAssets', Copy) {
     from(rootProject.file('index.html'))
     from(rootProject.file('css')) { into 'css' }
     from(rootProject.file('js')) { into 'js' }
+    from(rootProject.file('assets')) { into 'assets' }
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 
