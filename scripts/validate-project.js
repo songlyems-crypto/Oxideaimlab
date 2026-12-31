@@ -29,6 +29,16 @@ assert.ok(read('server/schema.sql').includes('email VARCHAR(254)')&&read('server
 assert.ok(db.includes('createAccount(username, email, passwordHash, salt)')&&db.includes('LOWER(email)=$1'),'Accounts must store email and support email login');
 assert.ok(server.includes('/admin/audit')&&server.includes('ADMIN_AUDIT_TOKEN')&&server.includes('login_success')&&server.includes('login_failed'),'Audit log must be admin-only and record login events');
 assert.ok(account.includes('accountEmail')&&account.includes('E-posta veya kullanıcı adı'),'Account UI must collect email and allow email login');
+const touchLayout=read('js/control-layout.js');
+assert.ok(inventory.includes('stackCaps')&&inventory.includes('stacks:Object.fromEntries')&&inventory.includes('function moveStack'),'Inventory must preserve capped, reorderable item stacks');
+assert.ok(ui.includes('text/ws-item')&&ui.includes('inv.moveStack')&&ui.includes('ondrop=e'),'Inventory must support drag assignment and stack reordering');
+assert.ok(engine.includes("joy.dataset.controlId='joystick'")&&engine.includes("b.dataset.controlId='hotbar-'")&&engine.includes('WS.controlLayout?.refresh?.()'),'All touch controls must be addressable by the layout editor');
+assert.ok(account.includes('controls:WS.controlLayout?.snapshot?.()')&&account.includes('settings:WS.settings?.snapshot?.()')&&account.includes('function queueSave()'),'Account saves must include controls and settings');
+assert.ok(read('js/settings.js').includes('WS.controlLayout?.beginEdit?.()')&&touchLayout.includes('function updateScale(v)')&&touchLayout.includes('function beginEdit()'),'Touch control editor must support dragging and per-control sizing');
+assert.ok(server.includes('account.player_id!==key')&&server.includes('stacks,selected')&&server.includes('out.controls={}'),'Persistent multiplayer identity and extended save data must be validated');
+assert.ok(html.includes('control-layout.js'),'Touch control editor must be loaded by the game');
+execFileSync(process.execPath,[path.join(root,'scripts/test-inventory.js')],{stdio:'inherit'});
+
 
 assert.ok(engine.includes('if(!start())return;'),'Boot must stop when WebGL startup fails');
 assert.ok(networkClient.includes('function makeId()')&&networkClient.includes("typeof ctx.roundRect==='function'"),'Network must support older Android WebView APIs');
