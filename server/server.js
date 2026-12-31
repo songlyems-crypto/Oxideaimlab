@@ -69,6 +69,7 @@ async function handleApi(req,res) {
         await database.createAccountSession(account.player_id,crypto.createHash("sha256").update(token).digest("hex"),expiresAt);
         sendJson(res,200,{token,playerKey:account.player_id,username:account.username,profile:account.profile,expiresAt});return true;
       }
+      if(path==="/auth/refresh"&&req.method==="POST") { const current=bearer(req);if(!current){sendJson(res,401,{error:'SESSION_INVALID'});return true;}const next=crypto.randomBytes(32).toString('hex'),expiresAt=new Date(Date.now()+7*24*60*60*1000),account=await database.rotateAccountSession(crypto.createHash('sha256').update(current).digest('hex'),crypto.createHash('sha256').update(next).digest('hex'),expiresAt);if(!account){sendJson(res,401,{error:'SESSION_INVALID'});return true;}sendJson(res,200,{token:next,playerKey:account.player_id,username:account.username,profile:account.profile,expiresAt});return true;}
       if(path==="/auth/me"&&req.method==="GET") {
         const account=await accountFromRequest(req);if(!account){sendJson(res,401,{error:"SESSION_INVALID"});return true;}
         sendJson(res,200,{playerKey:account.player_id,username:account.username,profile:account.profile});return true;
