@@ -133,6 +133,46 @@ namespace WildlandSurvival.Editor
     pebble.GetComponent<Renderer>().sharedMaterial=pebbleMaterials[Random.Range(0,pebbleMaterials.Length)];
     Object.DestroyImmediate(pebble.GetComponent<Collider>());
    }
+   // Fallen timber gives the forest floor larger, readable landmarks.
+   var logMaterial=Mat("Fallen Log Bark",new Color(.25f,.16f,.095f));
+   var cutWoodMaterial=Mat("Fallen Log End",new Color(.48f,.34f,.20f));
+   for(int i=0;i<24;i++){
+    float x=Random.Range(10,310),z=Random.Range(10,310);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<15||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<27)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));
+    var log=GameObject.CreatePrimitive(PrimitiveType.Cylinder);log.name="Fallen Forest Log";
+    log.transform.position=new Vector3(x,y+.22f,z);
+    log.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(78f,102f));
+    log.transform.localScale=new Vector3(Random.Range(.13f,.19f),Random.Range(.65f,1.15f),Random.Range(.13f,.19f));
+    log.GetComponent<Renderer>().sharedMaterial=logMaterial;
+    Object.DestroyImmediate(log.GetComponent<Collider>());
+   }
+   // Small stylized mushrooms add color accents; all decorative colliders are removed.
+   var mushroomStem=Mat("Mushroom Stem",new Color(.78f,.70f,.53f));
+   var mushroomCaps=new[]{
+    Mat("Mushroom Cap Red",new Color(.62f,.19f,.12f)),
+    Mat("Mushroom Cap Ochre",new Color(.67f,.43f,.16f))
+   };
+   for(int i=0;i<42;i++){
+    float x=Random.Range(8,312),z=Random.Range(8,312);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<14||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<25)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));
+    var mushroom=new GameObject("Forest Mushroom");
+    mushroom.transform.position=new Vector3(x,y,z);
+    float scale=Random.Range(.7f,1.25f);
+    var stem=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+    stem.name="Mushroom Stem";stem.transform.SetParent(mushroom.transform,false);
+    stem.transform.localPosition=new Vector3(0,.10f*scale,0);
+    stem.transform.localScale=new Vector3(.055f*scale,.12f*scale,.055f*scale);
+    stem.GetComponent<Renderer>().sharedMaterial=mushroomStem;
+    Object.DestroyImmediate(stem.GetComponent<Collider>());
+    var cap=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+    cap.name="Mushroom Cap";cap.transform.SetParent(mushroom.transform,false);
+    cap.transform.localPosition=new Vector3(0,.23f*scale,0);
+    cap.transform.localScale=new Vector3(.22f*scale,.105f*scale,.22f*scale);
+    cap.GetComponent<Renderer>().sharedMaterial=mushroomCaps[Random.Range(0,mushroomCaps.Length)];
+    Object.DestroyImmediate(cap.GetComponent<Collider>());
+   }
    // Scatter compact, combined-mesh bushes to add mid-ground vegetation without many draw calls.
    var bushMesh=CreateBushMesh();
    var bushObject=new GameObject("Wildland Bush Mesh Asset");
@@ -160,7 +200,7 @@ namespace WildlandSurvival.Editor
    EditorSceneManager.SaveScene(scene,PathName);
    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(PathName,true)};
    AssetDatabase.SaveAssets();Selection.activeGameObject=player;
-   Debug.Log("WILDLAND SURVIVAL starter scene generated with procedural terrain, sky, lake, grass, pine and broadleaf trees, bushes and rocks. Art remains a prototype.");
+   Debug.Log("WILDLAND SURVIVAL starter scene generated with procedural terrain, sky, lake, grass, mixed trees, bushes, rocks, fallen logs and mushrooms. Art remains a prototype.");
   }
   static void ConfigureSkyAndLighting(){
    var skyShader=Shader.Find("Skybox/Procedural");
