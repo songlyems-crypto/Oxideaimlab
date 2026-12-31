@@ -15,7 +15,7 @@
 - Erişim için Authorization: Bearer <ADMIN_AUDIT_TOKEN> gerekir. Limit 1–200 aralığındadır.
 
 ## Render ortam değişkenleri
-Render Dashboard → wildland-survival-server → Environment:
+Render Dashboard → mevcut WILDLAND SURVIVAL sunucu servisi → Environment:
 1. ADMIN_AUDIT_TOKEN: uzun, rastgele ve yalnızca yönetici tarafından saklanan bir gizli değer.
 2. AUDIT_HASH_SECRET: ayrı, uzun ve rastgele bir gizli değer. Bu değer e-posta/IP özetlerini anahtarlı HMAC ile üretir.
 
