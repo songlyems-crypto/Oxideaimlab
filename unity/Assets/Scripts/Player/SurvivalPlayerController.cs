@@ -58,7 +58,6 @@ namespace WildlandSurvival.Player
                     moveInput = Vector2.ClampMagnitude(delta, 1f);
                 }
                 else if (position.x >= Screen.width * .45f &&
-                         position.y >= Screen.height * lookUiExclusionHeight &&
                          !(position.x >= Screen.width * lookUiExclusionStartX &&
                            position.y <= Screen.height * lookUiExclusionHeight))
                 {
