@@ -21,4 +21,4 @@
 - [ ] Build and verify a separately signed release APK before public distribution.
 
 ## Current release status
-**Candidate — not approved for public release.** Automated gates passed in GitHub Actions run `52898751272`; the latest graphics-resize correction is being rechecked. Physical-device testing remains open. The current workflow produces a debug APK; signing, installation and two-client acceptance must be completed separately.
+**Candidate — not approved for public release.** Automated gates passed in GitHub Actions run `52899025772` after the graphics-resize correction. Artifact `18301299501` was downloaded and its APK ZIP integrity and required packaged files were verified. Physical-device testing remains open. The current workflow produces a debug APK; signing, installation and two-client acceptance must be completed separately.
