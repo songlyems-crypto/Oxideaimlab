@@ -10,12 +10,14 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebViewClient;
 import android.webkit.RenderProcessGoneDetail;
 import android.view.ViewGroup;
+import android.content.ComponentCallbacks2;
 
 public class MainActivity extends Activity {
     private WebView webView;
-    @Override public void onCreate(Bundle savedInstanceState) { super.onCreate(savedInstanceState); createGameView(); }
+    @Override public void onCreate(Bundle savedInstanceState) { super.onCreate(savedInstanceState); createGameView(savedInstanceState); }
 
-    private void createGameView() {
+    private void createGameView() { createGameView(null); }
+    private void createGameView(Bundle savedState) {
         if (webView != null) { try { webView.destroy(); } catch (Exception ignored) {} }
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
@@ -26,7 +28,7 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(Build.VERSION.SDK_INT >= 26 ? new CrashAwareWebViewClient() : new WebViewClient());
         setContentView(webView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        webView.loadUrl("file:///android_asset/index.html");
+        if (savedState == null || webView.restoreState(savedState) == null) webView.loadUrl("file:///android_asset/index.html");
     }
 
     @TargetApi(26)
@@ -38,7 +40,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onPause() { if (webView != null) webView.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (webView != null) webView.onResume(); }
+    @Override protected void onPause() { if (webView != null) { webView.evaluateJavascript("window.dispatchEvent(new Event('ws-app-pause'))", null); webView.onPause(); webView.pauseTimers(); } super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (webView != null) { webView.resumeTimers(); webView.onResume(); webView.evaluateJavascript("window.dispatchEvent(new Event('ws-app-resume'))", null); } }
+    @Override protected void onSaveInstanceState(Bundle outState) { if (webView != null) webView.saveState(outState); super.onSaveInstanceState(outState); }
+    @Override public void onLowMemory() { super.onLowMemory(); if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('ws-low-memory'))", null); }
+    @Override public void onTrimMemory(int level) { super.onTrimMemory(level); if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('ws-low-memory'))", null); }
     @Override protected void onDestroy() { if (webView != null) { webView.stopLoading(); webView.destroy(); webView = null; } super.onDestroy(); }
 }
