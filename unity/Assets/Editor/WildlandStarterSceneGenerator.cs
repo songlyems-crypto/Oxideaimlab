@@ -29,6 +29,7 @@ namespace WildlandSurvival.Editor
    RenderSettings.ambientGroundColor=new Color(.12f,.15f,.11f);
    RenderSettings.fog=true;RenderSettings.fogColor=new Color(.58f,.66f,.68f);
    RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.0025f;
+   ConfigureSkyAndLighting();
    var sun=new GameObject("Sun - Outdoor Lighting");var light=sun.AddComponent<Light>();
    light.type=LightType.Directional;light.intensity=1.15f;light.color=new Color(1f,.91f,.79f);light.shadows=LightShadows.Soft;
    sun.transform.rotation=Quaternion.Euler(38,-28,0);
@@ -92,6 +93,18 @@ namespace WildlandSurvival.Editor
     tree.transform.localScale=new Vector3(scale,Random.Range(.88f,1.28f)*scale,scale);
     tree.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(-2f,2f));
    }
+   // Add a second broadleaf tree silhouette to break up the pine-only skyline.
+   var broadleafPrefab=CreateBroadleafPrefab();
+   for(int i=0;i<48;i++){
+    float x=Random.Range(12,308),z=Random.Range(12,308);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<20||Vector2.Distance(new Vector2(x,z),new Vector2(70,240))<29)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));
+    var tree=(GameObject)PrefabUtility.InstantiatePrefab(broadleafPrefab);
+    tree.name="Broadleaf Tree";tree.transform.position=new Vector3(x,y,z);
+    float scale=Random.Range(.85f,1.3f);
+    tree.transform.localScale=new Vector3(scale,Random.Range(.9f,1.2f)*scale,scale);
+    tree.transform.rotation=Quaternion.Euler(0,Random.Range(0,360),0);
+   }
    var rockMaterial=Mat("Forest Rock",new Color(.34f,.36f,.35f));
    for(int i=0;i<65;i++){
     float x=Random.Range(8,312),z=Random.Range(8,312);
@@ -130,7 +143,43 @@ namespace WildlandSurvival.Editor
    EditorSceneManager.SaveScene(scene,PathName);
    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(PathName,true)};
    AssetDatabase.SaveAssets();Selection.activeGameObject=player;
-   Debug.Log("WILDLAND SURVIVAL starter scene generated with procedural terrain, terrain layers, instanced grass, pine trees, bushes and rocks. Art remains a prototype.");
+   Debug.Log("WILDLAND SURVIVAL starter scene generated with procedural terrain, sky, lake, grass, pine and broadleaf trees, bushes and rocks. Art remains a prototype.");
+  }
+  static void ConfigureSkyAndLighting(){
+   var skyShader=Shader.Find("Skybox/Procedural");
+   if(skyShader!=null){
+    const string skyPath="Assets/Materials/WildlandProceduralSky.mat";
+    var sky=AssetDatabase.LoadAssetAtPath<Material>(skyPath);
+    if(sky==null){sky=new Material(skyShader){name="Wildland Procedural Sky"};AssetDatabase.CreateAsset(sky,skyPath);}
+    if(sky.HasProperty("_SunSize"))sky.SetFloat("_SunSize",.035f);
+    if(sky.HasProperty("_AtmosphereThickness"))sky.SetFloat("_AtmosphereThickness",1.15f);
+    if(sky.HasProperty("_SkyTint"))sky.SetColor("_SkyTint",new Color(.62f,.72f,.82f));
+    if(sky.HasProperty("_GroundColor"))sky.SetColor("_GroundColor",new Color(.22f,.25f,.20f));
+    RenderSettings.skybox=sky;
+   }
+   RenderSettings.ambientIntensity=1.05f;
+   RenderSettings.reflectionIntensity=.72f;
+   RenderSettings.defaultReflectionMode=DefaultReflectionMode.Skybox;
+  }
+  static GameObject CreateBroadleafPrefab(){
+   if(!Directory.Exists("Assets/Models"))Directory.CreateDirectory("Assets/Models");
+   var root=new GameObject("Wildland Broadleaf Tree");
+   var trunk=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+   trunk.name="Broadleaf Trunk";trunk.transform.SetParent(root.transform,false);
+   trunk.transform.localPosition=new Vector3(0,.9f,0);trunk.transform.localScale=new Vector3(.20f,.9f,.20f);
+   Object.DestroyImmediate(trunk.GetComponent<Collider>());
+   var canopy=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+   canopy.name="Broadleaf Canopy";canopy.transform.SetParent(root.transform,false);
+   canopy.transform.localPosition=new Vector3(0,2.05f,0);canopy.transform.localScale=new Vector3(1.65f,1.55f,1.65f);
+   Object.DestroyImmediate(canopy.GetComponent<Collider>());
+   var trunkRenderer=trunk.GetComponent<MeshRenderer>();
+   var canopyRenderer=canopy.GetComponent<MeshRenderer>();
+   trunkRenderer.sharedMaterial=Mat("Broadleaf Bark",new Color(.27f,.18f,.10f));
+   canopyRenderer.sharedMaterial=Mat("Broadleaf Leaves",new Color(.24f,.38f,.16f));
+   string path="Assets/Models/WildlandBroadleaf.prefab";
+   var prefab=PrefabUtility.SaveAsPrefabAsset(root,path);
+   Object.DestroyImmediate(root);
+   return prefab;
   }
   static void CreateLake(Vector3 center){
    const int segments=64,rings=5;
