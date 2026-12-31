@@ -103,7 +103,7 @@ async function handleApi(req,res) {
       if(!body.data||typeof body.data!=="object"||Array.isArray(body.data)){sendJson(res,400,{error:"SAVE_INVALID"});return true;}
       const data=sanitizeSaveData(body.data);
       const encoded=JSON.stringify(data);
-      if(Buffer.byteLength(encoded,"utf8")>48000){sendJson(res,413,{error:"SAVE_TOO_LARGE"});return true;}
+      if(Buffer.byteLength(encoded,"utf8")>60000){sendJson(res,413,{error:"SAVE_TOO_LARGE"});return true;}
       await database.saveGameState(account.player_id,serverId,data);
       sendJson(res,200,{ok:true,serverId,savedAt:new Date().toISOString()});return true;
     } catch(error){sendJson(res,error.message==="DATABASE_UNAVAILABLE"?503:400,{error:error.message||"SAVE_FAILED"});return true;}
