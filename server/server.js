@@ -32,9 +32,11 @@ const auditHashSecret=process.env.AUDIT_HASH_SECRET||"";
 function auditIp(req){const x=req.headers["x-forwarded-for"];const ip=typeof x==="string"?x.split(",")[0].trim():req.socket.remoteAddress||"";return ip.replace(/^::ffff:/,"").slice(0,64)}
 function maskIp(ip){if(/^\d{1,3}(\.\d{1,3}){3}$/.test(ip))return ip.split(".").slice(0,3).join(".")+".0";if(ip.includes(":"))return ip.split(":").slice(0,4).join(":")+":*";return "unavailable"}
 function digestAudit(v){return auditHashSecret?crypto.createHmac("sha256",auditHashSecret).update(v).digest("hex"):null}
-async function recordAudit(req,event,playerId=null,email=null){const ip=auditIp(req);await database.writeSecurityAudit(event,playerId,email?digestAudit(email.toLowerCase()):null,maskIp(ip),digestAudit(ip))}
+async function recordAudit(req,event,playerId=null,email=null){const ip=auditIp(req);try{await database.writeSecurityAudit(event,playerId,email?digestAudit(email.toLowerCase()):null,maskIp(ip),digestAudit(ip))}catch(error){console.error("Security audit write failed:",error.message)}}
 function safeTokenEqual(a,b){if(typeof a!=="string"||typeof b!=="string"||!a||!b)return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)}
-\nconst authAttempts = new Map(),saveAttempts=new Map();function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}recent.push(now);saveAttempts.set(ip,recent);if(saveAttempts.size>5000)for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);return true}
+\nconst authAttempts = new Map(),saveAttempts=new Map();
+function allowAuthRequest(ip){const now=Date.now(),recent=(authAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=12){authAttempts.set(ip,recent);return false;}if(!authAttempts.has(ip)&&authAttempts.size>=5000){for(const[key,times]of authAttempts)if(!times.some(t=>now-t<60000))authAttempts.delete(key);if(authAttempts.size>=5000)return false;}recent.push(now);authAttempts.set(ip,recent);return true;}
+function allowSaveRequest(ip){const now=Date.now(),recent=(saveAttempts.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=20){saveAttempts.set(ip,recent);return false}recent.push(now);saveAttempts.set(ip,recent);if(saveAttempts.size>5000)for(const[key,times]of saveAttempts)if(!times.some(t=>now-t<60000))saveAttempts.delete(key);return true}
 function sanitizeSaveData(input) {
   const out={}, itemKeys=new Set(['wood','stone','fiber','ore','metal','axe','pickaxe','campfire','torch','storage','cloth','food','cleanWater']);
   if(input.inventory&&typeof input.inventory==='object'&&!Array.isArray(input.inventory)){const items=input.inventory.items&&typeof input.inventory.items==='object'?input.inventory.items:{},clean={};for(const key of itemKeys)if(Number.isFinite(items[key]))clean[key]=Math.max(0,Math.min(9999,Math.floor(items[key])));out.inventory={items:clean,hotbar:Array.isArray(input.inventory.hotbar)?Array.from({length:6},(_,i)=>itemKeys.has(input.inventory.hotbar[i])?input.inventory.hotbar[i]:null):[],toolDurability:{axe:Number.isFinite(input.inventory.toolDurability?.axe)?Math.max(0,Math.min(100,input.inventory.toolDurability.axe)):100,pickaxe:Number.isFinite(input.inventory.toolDurability?.pickaxe)?Math.max(0,Math.min(100,input.inventory.toolDurability.pickaxe)):100}};}
@@ -56,9 +58,7 @@ async function handleApi(req,res) {
   }
   if(path.startsWith("/auth/")) {
     const ip=(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"unknown").toString().split(",")[0].trim();
-    const recent=(authAttempts.get(ip)||[]).filter(t=>Date.now()-t<60000);
-    if(recent.length>=12){sendJson(res,429,{error:"RATE_LIMITED",message:"Çok fazla deneme yapıldı. Bir dakika sonra tekrar dene."});return true;}
-    recent.push(Date.now());authAttempts.set(ip,recent);if(authAttempts.size>5000)for(const[key,times]of authAttempts)if(!times.some(t=>Date.now()-t<60000))authAttempts.delete(key);
+    if(!allowAuthRequest(ip)){sendJson(res,429,{error:"RATE_LIMITED",message:"Çok fazla deneme yapıldı. Bir dakika sonra tekrar dene."});return true;}
     try {
       if(path==="/auth/register"&&req.method==="POST") {
         const body=await readJson(req),username=typeof body.username==="string"?body.username.trim():"",email=typeof body.email==="string"?body.email.trim().toLowerCase():"",password=typeof body.password==="string"?body.password:"";
