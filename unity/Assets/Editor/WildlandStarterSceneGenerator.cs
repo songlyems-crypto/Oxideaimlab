@@ -43,7 +43,7 @@ namespace WildlandSurvival.Editor
    var player=new GameObject("Player");float startY=terrain.SampleHeight(new Vector3(160,0,160));
    player.transform.position=new Vector3(160,startY+1.1f,160);
    var cc=player.AddComponent<CharacterController>();cc.height=1.8f;cc.radius=.32f;cc.center=new Vector3(0,.9f,0);
-   player.AddComponent<SurvivalPlayerController>();player.AddComponent<SurvivalStats>();player.AddComponent<SurvivalInventory>();
+   player.AddComponent<SurvivalPlayerController>();player.AddComponent<SurvivalStats>();player.AddComponent<SurvivalInventory>();player.AddComponent<BuildingPlacement>();
    var camObj=new GameObject("Player Camera");camObj.tag="MainCamera";camObj.transform.SetParent(player.transform,false);camObj.transform.localPosition=new Vector3(0,.65f,0);
    var cam=camObj.AddComponent<Camera>();cam.fieldOfView=75;cam.nearClipPlane=.05f;cam.farClipPlane=650;camObj.AddComponent<AudioListener>();
    CreateResource("Wood Node",ResourceNode.ResourceType.Wood,new Vector3(153,0,171),PrimitiveType.Cylinder,new Color(.30f,.21f,.13f),terrain);
