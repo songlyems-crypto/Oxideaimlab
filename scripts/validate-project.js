@@ -22,6 +22,7 @@ assert.ok(gradle.includes("versionName '"+manifest.releaseVersion+"'"),'Android 
 assert.ok(exists('release/RC_CHECKLIST.md'),'Release acceptance checklist missing');
 const world=read('js/world.js'),network=read('js/network.js'),server=read('server/server.js'),db=read('server/db.js');
 const engine=read('js/engine.js');
+assert.match(engine,/lowMemory=false,shadowClock=0/,'Shadow clock must be initialized before the render loop');
 assert.ok(engine.includes("$('jump').onclick=()=>{WS.runtime?.player.jump();WS.audio?.effect('jump')};"),'Jump audio must only play after the jump control is pressed');
 assert.ok(world.includes('snapshotResources')&&world.includes('applyResourceUpdate'),'World resource persistence/sync API missing');
 assert.ok(network.includes('world_resource_snapshot')&&network.includes('world_resource_update'),'Client resource sync handlers missing');
