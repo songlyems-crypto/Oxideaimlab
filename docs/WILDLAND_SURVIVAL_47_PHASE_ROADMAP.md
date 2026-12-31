@@ -42,24 +42,24 @@ Durum notu: "Kodlandı" etiketi, ilgili değişikliğin depoya işlendiğini bel
 31. Depolama, kapılar ve erişim izinleri.
 32. Harita, işaretçiler ve keşif günlüğü.
 33. İlgi noktaları, terk edilmiş kamplar ve çevresel hikâye anlatımı.
-34. Dinamik ganimet ve kaynak yenilenme dengesi.
-35. Görevler, keşif hedefleri ve ilerleme ödülleri.
+34. Dinamik ganimet ve kaynak yenilenme dengesi — kodlandı; kaynak tükenmesi, farklı yenilenme süreleri ve kayıt desteği eklendi.
+35. Görevler, keşif hedefleri ve ilerleme ödülleri — kodlandı; görev ilerlemesi ve ödüller kayıtlı.
 
 ## Çok oyunculu, sunucu ve hesap
-36. Sunucu listesi, filtreleme ve bağlantı hata yönetimi.
-37. Oyuncu oturumu, kimlik doğrulama ve güvenli oturum yenileme.
-38. Sunucu tarafı envanter ve ilerleme tutarlılığı.
-39. Oyuncu hareketi ve dünya durumunun ağ senkronizasyonu.
-40. Yeniden bağlanma, bağlantı kopması ve gecikme toleransı.
-41. Sunucu yetkilendirmesi, oran sınırlama ve kötüye kullanım önlemleri.
-42. Kayıt, yedekleme ve veri kurtarma akışları.
+36. Sunucu listesi, filtreleme ve bağlantı hata yönetimi — mevcut sunucu listesi, sağlık kontrolü ve yeniden bağlanma altyapısı korundu.
+37. Oyuncu oturumu, kimlik doğrulama ve güvenli oturum yenileme — kodlandı; dönen oturum anahtarı ve otomatik yenileme eklendi.
+38. Sunucu tarafı envanter ve ilerleme tutarlılığı — kodlandı; eşya, alet dayanıklılığı, görev ve kaynak verileri bulut kayıtlarına dahil edildi.
+39. Oyuncu hareketi ve dünya durumunun ağ senkronizasyonu — kodlandı; kaynak değişimleri ve yenilenme zamanları ortak sunucuda eşitleniyor.
+40. Yeniden bağlanma, bağlantı kopması ve gecikme toleransı — mevcut üstel geri-deneme ve durum doğrulama altyapısı korundu.
+41. Sunucu yetkilendirmesi, oran sınırlama ve kötüye kullanım önlemleri — kodlandı; kayıt API sınırları, mesaj hızı ve hareket doğrulaması güçlendirildi.
+42. Kayıt, yedekleme ve veri kurtarma akışları — kodlandı; PostgreSQL son beş bulut kaydını yedekliyor.
 
 ## Kalite, dağıtım ve son doğrulama
-43. Android yaşam döngüsü, arka plan ve kaynak yönetimi.
-44. Bellek, FPS, ısınma ve pil profili iyileştirmeleri.
-45. Otomatik kod, varlık ve bütünlük testleri.
-46. Temiz Android derlemesi, APK kurulumu ve gerçek cihaz regresyonu.
-47. Sürüm adayı, hata düzeltme, yayın kontrol listesi ve son kabul testi.
+43. Android yaşam döngüsü, arka plan ve kaynak yönetimi — kodlandı; WebView duraklatma/devam, durum geri yükleme ve bellek uyarıları eklendi.
+44. Bellek, FPS, ısınma ve pil profili iyileştirmeleri — kodlandı; dinamik çözünürlük sınırı ve düşük bellek grafik profili eklendi; cihaz ölçümü bekliyor.
+45. Otomatik kod, varlık ve bütünlük testleri — otomatik proje doğrulama betiği ve CI kontrolü eklendi.
+46. Temiz Android derlemesi ve APK paket bütünlüğü — CI temiz derleme ve APK içeriği kontrolü eklendi; fiziksel cihaz kurulumu bekliyor.
+47. Sürüm adayı, hata düzeltme, yayın kontrol listesi ve son kabul testi — 2.2.0 RC hazırlandı; fiziksel cihaz, iki istemci ve imzalı sürüm onayı bekliyor.
 
 ## Tamamlanma ölçütü
 Bir faz ancak kod değişikliği depoya işlendiğinde, ilgili CI kontrolleri geçtiğinde ve gerekiyorsa Android cihaz testi kaydedildiğinde tamamlandı sayılır. CI geçmesi cihazda sorunsuz çalıştığını tek başına kanıtlamaz.
