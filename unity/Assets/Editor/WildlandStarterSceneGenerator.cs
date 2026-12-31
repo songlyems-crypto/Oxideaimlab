@@ -5,74 +5,82 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using WildlandSurvival.Player;
+using WildlandSurvival.UI;
+using WildlandSurvival.World;
 
 namespace WildlandSurvival.Editor
 {
-    public static class WildlandStarterSceneGenerator
-    {
-        private const string SceneFolder = "Assets/Scenes";
-        private const string ScenePath = SceneFolder + "/WildlandPrototype.unity";
-
-        [MenuItem("Wildland Survival/Create Starter Scene")]
-        public static void CreateStarterScene()
-        {
-            if (!Directory.Exists(SceneFolder)) Directory.CreateDirectory(SceneFolder);
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.42f, 0.52f, 0.62f);
-            RenderSettings.ambientEquatorColor = new Color(0.30f, 0.34f, 0.30f);
-            RenderSettings.ambientGroundColor = new Color(0.12f, 0.14f, 0.12f);
-
-            GameObject sun = new GameObject("Sun - Outdoor Lighting");
-            Light sunLight = sun.AddComponent<Light>();
-            sunLight.type = LightType.Directional;
-            sunLight.intensity = 1.15f;
-            sunLight.color = new Color(1f, 0.91f, 0.78f);
-            sun.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
-
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Prototype Ground";
-            ground.transform.localScale = new Vector3(20f, 1f, 20f);
-            ground.GetComponent<Renderer>().sharedMaterial = MakeMaterial("Ground - temporary", new Color(0.20f, 0.29f, 0.18f));
-
-            GameObject player = new GameObject("Player");
-            player.transform.position = new Vector3(0f, 1.1f, 0f);
-            CharacterController controller = player.AddComponent<CharacterController>();
-            controller.height = 1.8f;
-            controller.radius = 0.32f;
-            controller.center = new Vector3(0f, 0f, 0f);
-            player.AddComponent<SurvivalPlayerController>();
-
-            GameObject cameraObject = new GameObject("Player Camera");
-            cameraObject.tag = "MainCamera";
-            cameraObject.transform.SetParent(player.transform, false);
-            cameraObject.transform.localPosition = new Vector3(0f, 0.65f, 0f);
-            Camera camera = cameraObject.AddComponent<Camera>();
-            camera.fieldOfView = 75f;
-            camera.nearClipPlane = 0.05f;
-            cameraObject.AddComponent<AudioListener>();
-
-            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            marker.name = "Distant Test Landmark";
-            marker.transform.position = new Vector3(0f, 1f, 12f);
-            marker.transform.localScale = new Vector3(2f, 2f, 2f);
-            marker.GetComponent<Renderer>().sharedMaterial = MakeMaterial("Landmark - temporary", new Color(0.35f, 0.28f, 0.19f));
-
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
-            AssetDatabase.SaveAssets();
-            Selection.activeGameObject = player;
-            Debug.Log("WILDLAND SURVIVAL starter scene created. Replace prototype primitives with production assets during migration.");
-        }
-
-        private static Material MakeMaterial(string materialName, Color color)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            Material material = new Material(shader) { name = materialName, color = color };
-            return material;
-        }
-    }
+ public static class WildlandStarterSceneGenerator
+ {
+  const string Folder="Assets/Scenes",PathName=Folder+"/WildlandPrototype.unity";
+  [MenuItem("Wildland Survival/Create Starter Scene")]
+  public static void CreateStarterScene()
+  {
+   if(!Directory.Exists(Folder))Directory.CreateDirectory(Folder);
+   Scene scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+   RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
+   RenderSettings.ambientSkyColor=new Color(.43f,.57f,.70f);
+   RenderSettings.ambientEquatorColor=new Color(.31f,.37f,.30f);
+   RenderSettings.ambientGroundColor=new Color(.12f,.15f,.11f);
+   RenderSettings.fog=true;RenderSettings.fogColor=new Color(.58f,.66f,.68f);
+   RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.0025f;
+   var sun=new GameObject("Sun - Outdoor Lighting");var light=sun.AddComponent<Light>();
+   light.type=LightType.Directional;light.intensity=1.15f;light.color=new Color(1f,.91f,.79f);light.shadows=LightShadows.Soft;
+   sun.transform.rotation=Quaternion.Euler(38,-28,0);
+   var data=new TerrainData{heightmapResolution=257,size=new Vector3(320,42,320)};
+   var heights=new float[257,257];
+   for(int z=0;z<257;z++)for(int x=0;x<257;x++){
+    float nx=x/256f,nz=z/256f;
+    float hills=Mathf.PerlinNoise(nx*4.2f+2,nz*4.2f+7)*.07f;
+    float ridges=Mathf.PerlinNoise(nx*2.1f+9,nz*2.1f+4)*.10f;
+    float detail=Mathf.PerlinNoise(nx*18,nz*18)*.009f;
+    heights[z,x]=Mathf.Clamp01(.025f+hills+ridges+detail);
+   }
+   data.SetHeights(0,0,heights);
+   var terrainObj=Terrain.CreateTerrainGameObject(data);terrainObj.name="Wilderness Terrain";
+   var terrain=terrainObj.GetComponent<Terrain>();terrain.heightmapPixelError=10;terrain.basemapDistance=650;
+   terrain.drawInstanced=true;terrain.treeDistance=220;terrain.detailObjectDistance=70;
+   var player=new GameObject("Player");float startY=terrain.SampleHeight(new Vector3(160,0,160));
+   player.transform.position=new Vector3(160,startY+1.1f,160);
+   var cc=player.AddComponent<CharacterController>();cc.height=1.8f;cc.radius=.32f;cc.center=new Vector3(0,.9f,0);
+   player.AddComponent<SurvivalPlayerController>();player.AddComponent<SurvivalStats>();player.AddComponent<SurvivalInventory>();
+   var camObj=new GameObject("Player Camera");camObj.tag="MainCamera";camObj.transform.SetParent(player.transform,false);camObj.transform.localPosition=new Vector3(0,.65f,0);
+   var cam=camObj.AddComponent<Camera>();cam.fieldOfView=75;cam.nearClipPlane=.05f;cam.farClipPlane=650;camObj.AddComponent<AudioListener>();
+   CreateResource("Wood Node",ResourceNode.ResourceType.Wood,new Vector3(153,0,171),PrimitiveType.Cylinder,new Color(.30f,.21f,.13f),terrain);
+   CreateResource("Stone Node",ResourceNode.ResourceType.Stone,new Vector3(173,0,164),PrimitiveType.Sphere,new Color(.42f,.44f,.43f),terrain);
+   CreateResource("Fiber Node",ResourceNode.ResourceType.Fiber,new Vector3(146,0,143),PrimitiveType.Sphere,new Color(.22f,.39f,.17f),terrain);
+   Random.InitState(81723);
+   for(int i=0;i<130;i++){
+    float x=Random.Range(12,308),z=Random.Range(12,308);
+    if(Vector2.Distance(new Vector2(x,z),new Vector2(160,160))<15)continue;
+    float y=terrain.SampleHeight(new Vector3(x,0,z));float h=Random.Range(3.2f,5.8f);
+    var trunk=GameObject.CreatePrimitive(PrimitiveType.Cylinder);trunk.name="Pine Trunk - placeholder";
+    trunk.transform.position=new Vector3(x,y+h*.32f,z);trunk.transform.localScale=new Vector3(.28f,h*.32f,.28f);
+    trunk.GetComponent<Renderer>().sharedMaterial=Mat("Bark",new Color(.25f,.16f,.09f));
+    var crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);crown.name="Pine Crown - placeholder";
+    crown.transform.position=new Vector3(x,y+h*.83f,z);crown.transform.localScale=new Vector3(2.5f,h*.65f,2.5f);
+    crown.GetComponent<Renderer>().sharedMaterial=Mat("Pine",new Color(.12f,.27f,.14f));
+    Object.DestroyImmediate(trunk.GetComponent<Collider>());Object.DestroyImmediate(crown.GetComponent<Collider>());
+   }
+   var hud=new GameObject("Survival HUD");var hudComp=hud.AddComponent<SurvivalHud>();
+   var so=new SerializedObject(hudComp);so.FindProperty("stats").objectReferenceValue=player.GetComponent<SurvivalStats>();
+   so.FindProperty("inventory").objectReferenceValue=player.GetComponent<SurvivalInventory>();
+   so.FindProperty("viewCamera").objectReferenceValue=cam;so.ApplyModifiedPropertiesWithoutUndo();
+   EditorSceneManager.SaveScene(scene,PathName);
+   EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(PathName,true)};
+   AssetDatabase.SaveAssets();Selection.activeGameObject=player;
+   Debug.Log("Starter scene generated. Tree/resource meshes are placeholders; production art and terrain textures are still required.");
+  }
+  static void CreateResource(string n,ResourceNode.ResourceType type,Vector3 pos,PrimitiveType primitive,Color color,Terrain terrain){
+   pos.y=terrain.SampleHeight(pos);var root=new GameObject(n);root.transform.position=pos;
+   var mesh=GameObject.CreatePrimitive(primitive);mesh.transform.SetParent(root.transform,false);
+   mesh.transform.localPosition=new Vector3(0,primitive==PrimitiveType.Cylinder?1.15f:.55f,0);
+   mesh.transform.localScale=primitive==PrimitiveType.Cylinder?new Vector3(.55f,1.15f,.55f):new Vector3(1.15f,.8f,1.15f);
+   mesh.GetComponent<Renderer>().sharedMaterial=Mat(n+" Material",color);
+   var node=root.AddComponent<ResourceNode>();var so=new SerializedObject(node);
+   so.FindProperty("resourceType").enumValueIndex=(int)type;so.ApplyModifiedPropertiesWithoutUndo();
+  }
+  static Material Mat(string n,Color c){var shader=Shader.Find("Universal Render Pipeline/Lit");if(shader==null)shader=Shader.Find("Standard");return new Material(shader){name=n,color=c};}
+ }
 }
 #endif
