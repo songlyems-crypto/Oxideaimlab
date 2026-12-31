@@ -147,19 +147,24 @@ namespace WildlandSurvival.Editor
    }
    for(int i=0;i<segments;i++){
     int next=(i+1)%segments;
-    triangles.Add(0);triangles.Add(1+i);triangles.Add(1+next);
+    triangles.Add(0);triangles.Add(1+next);triangles.Add(1+i);
    }
    for(int ring=0;ring<rings-1;ring++){
     int startA=1+ring*segments,startB=startA+segments;
     for(int i=0;i<segments;i++){
      int next=(i+1)%segments;
      int a=startA+i,b=startA+next,c=startB+i,d=startB+next;
-     triangles.Add(a);triangles.Add(c);triangles.Add(b);
-     triangles.Add(b);triangles.Add(c);triangles.Add(d);
+     triangles.Add(a);triangles.Add(b);triangles.Add(c);
+     triangles.Add(b);triangles.Add(d);triangles.Add(c);
     }
    }
+   if(!Directory.Exists("Assets/Models"))Directory.CreateDirectory("Assets/Models");
+   const string lakeMeshPath="Assets/Models/WildlandLake.mesh";
+   var oldMesh=AssetDatabase.LoadAssetAtPath<Mesh>(lakeMeshPath);
+   if(oldMesh!=null)AssetDatabase.DeleteAsset(lakeMeshPath);
    var mesh=new Mesh{name="Wildland Lake Surface"};
    mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+   AssetDatabase.CreateAsset(mesh,lakeMeshPath);
    var water=new GameObject("Freshwater Lake");
    water.transform.position=center;
    var filter=water.AddComponent<MeshFilter>();filter.sharedMesh=mesh;
