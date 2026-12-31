@@ -40,3 +40,5 @@
 .inventory-stack-list{display:grid;gap:6px;margin:8px 0}.inventory-stack-row{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:6px;padding:7px;background:#26352b;border:1px solid #647b58;border-radius:7px;font-size:11px}.inventory-stack-amount{width:64px;min-width:0;padding:8px 5px;border:1px solid #72816a;border-radius:6px;background:#101914;color:#f4f2e8}.inventory-stack-row button{padding:8px 10px;font-size:9px}.inventory-detail h4{margin:12px 0 5px;font-size:11px;color:#d8c78c}
 
 .inventory-hotbar-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.inventory-hotbar-tools button{min-width:0;padding:9px 5px;font-size:9px}.inventory-hotbar-tools button:first-child{background:#354b36}
+
+.build-search,.build-filter{display:block;width:100%;margin:6px 0;padding:10px;border:1px solid #72816a;border-radius:7px;background:#1b2a20;color:#f4f2e8;font-size:12px}.build-structure-list{display:grid;gap:5px;max-height:190px;overflow:auto}.build-structure-list .recipe{margin:0}
