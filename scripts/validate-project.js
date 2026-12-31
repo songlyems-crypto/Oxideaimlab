@@ -53,6 +53,9 @@ assert.equal(server.split('JSON.parse(raw.toString())').length-1,1,'WebSocket pa
 assert.ok(world.includes('snapshotResources')&&world.includes('applyResourceUpdate'),'World resource persistence/sync API missing');
 assert.ok(network.includes('world_resource_snapshot')&&network.includes('world_resource_update'),'Client resource sync handlers missing');
 assert.ok(server.includes("msg.type==='resource_gather'")&&server.includes('MOVEMENT_UPDATE_REJECTED'),'Server world-state validation missing');
+assert.ok(world.includes("type:'wood'")&&world.includes("amount:3+Math.floor(rand()*3),max:5")&&world.includes("type:'stone'")&&world.includes("amount:3+Math.floor(rand()*3),max:5")&&world.includes("type:'fiber'")&&world.includes("amount:2+Math.floor(rand()*3),max:4"),'Resource respawn caps must cover all generated starting amounts');
+assert.ok(read('js/environment.js').includes("daylight<.22?58:0")&&read('js/environment.js').includes("weather==='Karlı'?34"),'Cold weather must be able to reduce survival temperature below the health-damage threshold');
+assert.ok(server.includes('if(authAttempts.size>5000)for(const[key,times]of authAttempts)'),'Authentication rate-limit map must prune expired IP entries');
 assert.ok(db.includes('saveWorldResourceState')&&db.includes('player_game_save_backups'),'Database recovery/sync functions missing');
 assert.ok(html.includes('./js/quests.js'),'Quest module is not loaded by index.html');
 assert.ok(html.includes('data-panel="settings"')&&html.includes('./js/settings.js'),'Settings button/module missing');
