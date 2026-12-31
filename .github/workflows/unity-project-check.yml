@@ -64,6 +64,11 @@ jobs:
           assert 'CreateBroadleafPrefab()' in scene
           assert 'WildlandBroadleaf.prefab' in scene
           assert 'Broadleaf Tree' in scene
+          assert 'Forest Rock Moss' in scene
+          assert 'Forest Rock Slate' in scene
+          assert 'Forest Rock Warm' in scene
+          assert 'Forest Pebble' in scene
+          assert 'range(90)' in scene
           assert 'lakeDistance<24f' in scene
           for path in Path('unity/Assets').rglob('*.cs'):
               source=path.read_text()
