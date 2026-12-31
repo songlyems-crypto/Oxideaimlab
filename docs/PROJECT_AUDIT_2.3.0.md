@@ -27,7 +27,7 @@ Audit target: `v2-rust-core` Android WebView / Three.js build.
 - The web-based game branch is intentionally separate from the Unity migration branch; Unity Editor compilation is not part of this candidate.
 
 ## Release decision
-**Not approved for public release yet.** Automated checks and a newly generated APK artifact must pass, then the listed phone/backend acceptance tests must be completed. Do not describe untested items as complete.
+**Not approved for public release yet.** Automated checks passed in GitHub Actions run `52899025772`; artifact `18301299501` was downloaded and inspected. The APK ZIP integrity and required HTML, Three.js, settings, quests, network and Android entries are present. Physical-device, live-backend and two-client acceptance tests must still be completed. Do not describe untested items as complete.
 
 ## Additional audit corrections
 - Fixed a graphics-settings defect: screen rotation/resize previously reset the selected quality and shadow preference. The engine now preserves the selected preset, shadow setting and camera range on resize.
