@@ -50,6 +50,12 @@ jobs:
           assert 'JsonUtility.ToJson' in save and 'JsonUtility.FromJson' in save
           scene=Path('unity/Assets/Editor/WildlandStarterSceneGenerator.cs').read_text()
           assert 'AddComponent<SurvivalSaveSystem>' in scene
+          assert 'ConfigureGrassDetails(data)' in scene
+          assert 'CreateTerrainLayers()' in scene
+          assert 'CreatePineMesh()' in scene
+          assert 'CreateBushMesh()' in scene
+          assert 'WildlandBush.prefab' in scene
+          assert 'Forest Bush' in scene
           for path in Path('unity/Assets').rglob('*.cs'):
               source=path.read_text()
               assert source.count('{') == source.count('}'), f'Unbalanced braces: {path}'
